@@ -1,0 +1,31 @@
+{
+  "app": {
+    "name": "Refrigerants RFC",
+    "description": "Previsión móvil, stock, coste y cuota F-Gas de gases refrigerantes"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "rfc": "RFC",
+    "purchases": "Compras",
+    "sales": "Ventas",
+    "purchaseForecast": "Purchase Forecast",
+    "salesForecast": "Sales Forecast",
+    "products": "Productos",
+    "companies": "Empresas",
+    "settings": "Configuración",
+    "users": "Usuarios"
+  },
+  "header": {
+    "language": "Idioma",
+    "openMenu": "Abrir menú",
+    "closeMenu": "Cerrar menú"
+  },
+  "locale": {
+    "es": "Español",
+    "en": "English"
+  },
+  "placeholder": {
+    "title": "Próximamente",
+    "body": "Esta pantalla se implementará en la fase {phase} del plan."
+  }
+}
