@@ -20,7 +20,7 @@ Documentos que debes leer antes de trabajar:
 - Trabaja **fase a fase** según `docs/PLAN.md`. Al terminar cada fase: ejecuta tests, lint y build, resume lo hecho, enumera los criterios de aceptación cumplidos y **para y espera mi OK** antes de empezar la siguiente.
 - Antes de empezar una fase, si algo de las reglas es ambiguo, pregúntame en lugar de suponer.
 - No cambies reglas de negocio de `docs/DOMAIN_RULES.md` sin preguntarme. Si detectas una incoherencia, avísame.
-- Commits pequeños y descriptivos, en inglés. Una rama por fase (`phase-N-nombre`) con PR a `main`.
+- Commits pequeños y descriptivos, en inglés, **directamente en `main`**. No crear ramas ni PR (decisión de 2026-12-11).
 - Consulta la documentación actual de cada librería (Next.js, Supabase, next-intl, etc.) antes de usarla: no asumas APIs de versiones antiguas.
 
 ## Stack
