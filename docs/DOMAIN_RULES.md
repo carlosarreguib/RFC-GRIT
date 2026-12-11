@@ -1,0 +1,270 @@
+# DOMAIN_RULES.md – Reglas de negocio (réplica del Excel RFC_Refrigerants.xlsx)
+
+Fuente de verdad del motor de cálculo (`src/engine/`). Cada regla indica de qué parte del Excel sale. Si una regla y el Excel no coinciden, manda este documento (las desviaciones intencionadas están en la sección 9).
+
+Unidades: kg en las líneas; **t (mT) = kg / 1000** en el RFC; precios y WAC en €/kg; valor de stock en k€ = t × €/kg; cuota en tCO2eq = kg × GWP / 1000.
+
+---
+
+## 0. Glosario
+- **Año RFC**: 12 meses empezando en `settings.opening_date` (hoy 01/01/2027).
+- **Mes actual (`currentMonth`)**: primer día del mes de `settings.current_month_override` si existe; si no, primer día del mes de hoy (Europe/Madrid). Debe ser inyectable en el motor.
+- **Status / Basis**: cada línea tiene un estado; el estado determina su *basis* (Confirmed, Forecast, Pipeline, Lost, Opening, Adjustment).
+- **Counted kg**: kg que realmente cuentan para stock, importes contados y cuota.
+- **Posición de stock**: unidad de inventario. Producto de stock + origen (solo para HFC con split EU/CN) o grado (refrigerante / aerosol en R-1234ze).
+- **WAC**: coste medio ponderado móvil por posición y mes.
+- **Reclaimed (Rec.)**: producto reciclado. En ventas, la *product key* añade " (Rec.)".
+- **Canal**: derivado del mercado (ES/PT → Integration; EU y Non-EU → Distribution).
+
+---
+
+## 1. Datos maestros y valores semilla
+
+### 1.1 Statuses (Excel: Lists!tblStatuses) – probabilidad editable por admin
+| Status | Basis | Probability |
+|---|---|---|
+| Request | Pipeline | 0.10 |
+| Quotation | Pipeline | 0.30 |
+| Agreement | Pipeline | 0.70 |
+| Forecast | Forecast | 1.00 |
+| Purchase Order | Confirmed | 1.00 |
+| Delivered | Confirmed | 1.00 |
+| Lost | Lost | 0.00 |
+
+### 1.2 Otras listas
+- Tipos de compra: `Purchase`, `Opening`, `Adjustment`. Tipos de venta: `Sale`, `Adjustment`.
+- Mercados → canal: `ES/PT` → `Integration`; `EU` → `Distribution`; `Non-EU` → `Distribution`.
+- Orígenes: `EU`, `CN`.
+- Comerciales (reps): `FM`, `JT`, `MM`, `CA` (editable).
+- Incoterms: `DAP`, `DDP`, `FCA`, `CPT`, `CIF`, `EXW`, `FOB`.
+- Categorías: `HFC`, `HFO`, `HC`, `Others` (este orden se usa para ordenar calendarios).
+- Reclaimed: `Yes` / `No` (en BD: boolean).
+- Empresas: nombre único, rol (`Customer`, `Supplier`, `Both`), mercado (solo clientes).
+
+### 1.3 Settings (Excel: Settings)
+- `opening_date` = 2027-01-01
+- `current_month_override` = null
+- `pipeline_threshold` = 0.60 (null = desactivado)
+- `quotas`: año 2023–2040 → cuota anual tCO2eq (hoy todas vacías).
+
+### 1.4 Productos (Excel: Products!tblProducts, 66 productos)
+Campos de entrada: `name` (único), `trade_name`, `category`, `is_stock`, `split_eu_cn`, `default_eu_pct` (0–1), `gwp_ar4`, `std_cost_eur_kg` (opcional), receta.
+
+- **Productos de stock (14)**: R-134a, R-410A, R-125, R-32, R-227ea, R-1234ze, R-1234ze (A), R-1234yf, R-448A, R-449A, R-513A, R-454B, R-454C, R-455A.
+- **Split EU/CN (5)**: R-134a, R-410A, R-125, R-32, R-227ea (default_eu_pct = 1).
+- **Grado aerosol**: R-1234ze (A) es el grado aerosol de R-1234ze. Modélalo de forma genérica: `products.aerosol_grade_product_id` (en R-1234ze apunta a R-1234ze (A)).
+- **Receta**: lista de (componente, share 0–1). Componentes posibles:
+  - De stock (13): R-134a, R-410A, R-125, R-32, R-227ea, R-1234ze, R-1234yf, R-448A, R-449A, R-513A, R-454B, R-454C, R-455A. (El contenido de ze se registra siempre contra R-1234ze; R-1234ze (A) tiene receta 100 % R-1234ze.)
+  - Base no-stock (7): CO2, R-143a, R-152a, R-290, R-600, R-600a, R-601a.
+  - `self_pct` = max(0, 1 − Σ shares) → el propio producto como componente no-stock.
+  - `recipe_total` = Σ shares + self_pct; debe ser 1 (validación: ningún share < 0 ni > 1 y Σ shares ≤ 1).
+  - Ejemplos: R-404A = 0.04 R-134a + 0.44 R-125 + 0.52 R-143a. R-407C = 0.52 R-134a + 0.46 R-410A + 0.02 R-125 (así está en el Excel; respétalo).
+
+---
+
+## 2. Reglas por línea (Purchases y Sales)
+
+### R1. Probabilidad efectiva
+`eff_prob` = probabilidad manual de la línea si existe; si no, probabilidad del status; si no hay status, 0.
+
+### R2. Basis
+1. type = Opening → `Opening`
+2. type = Adjustment → `Adjustment`
+3. si basis del status = Pipeline **y** `pipeline_threshold` no es null **y** eff_prob ≥ threshold → `Confirmed`
+4. si no → basis del status
+
+### R3. Month key / Year / Month
+Fecha de la línea (compras: `delivery_date`; ventas: `date`) → primer día de su mes, año y número de mes.
+
+### R4. Importes
+- Compras: `amount` = qty × price si type ∈ {Purchase, Opening}; si no, 0.
+- Ventas: `amount` = qty × price si type = Sale; si no, 0.
+- `weighted_amount` = amount × eff_prob (ambas tablas).
+
+### R5. Counted kg (regla clave: "consumo de previsiones")
+- basis ∈ {Opening, Adjustment, Confirmed} → qty (null = 0).
+- basis = Forecast:
+  - si month_key < currentMonth → 0 (las previsiones de meses pasados caducan).
+  - si no → qty × max(0, F − C) / F, donde, para la misma clave (**compras**: producto + origen + month_key; **ventas**: producto + canal + month_key):
+    - F = Σ qty de las líneas con basis Forecast,
+    - C = Σ qty de las líneas con basis Confirmed y type Purchase (compras) / Sale (ventas) **más** las líneas type Adjustment de la misma clave (un ajuste refleja el stock real medido en planta, así que también consume la previsión; decisión de 2026-12-11). Las líneas Opening no consumen.
+  - Es decir, la previsión es un "presupuesto" que se va consumiendo con las líneas confirmadas reales.
+- basis ∈ {Pipeline, Lost} → 0.
+- `counted_amount` = amount × counted_kg / qty (0 si qty = 0).
+
+### R6. Reparto a posiciones de stock – compras
+Para cada componente de stock c con share s (receta del producto):
+- c con split EU/CN → posición `c EU` si origin = EU, `c CN` si origin = CN: counted_kg × s.
+- c = R-1234ze → si el producto es R-1234ze (A): posición `R-1234ze (A)`; si no: posición `R-1234ze`. Cantidad: counted_kg × s. El origen es opcional para estos dos productos.
+- resto de componentes de stock → posición `c`: counted_kg × s.
+- Línea Opening de R-1234ze / R-1234ze (A) con qty vacía → kg "pendiente" (null), no 0.
+
+### R7. Reparto a posiciones de stock – ventas
+- Componentes con split: `eu` = % EU de la línea para ese componente (columna por componente) o, si está vacío, `default_eu_pct` del componente (por defecto 1). `c EU` = counted × s × eu; `c CN` = counted × s × (1 − eu).
+- R-1234ze: `a` (fracción aerosol) = 1 si el producto es R-1234ze (A); 0 si el producto es R-1234ze; si no, `aerosol_pct` de la línea.
+  - Si la receta contiene ze y `a` no es un número entre 0 y 1 → la línea es **inválida para ze**: sus kg de ze quedan null (pendiente) y su coste queda vacío.
+  - `R-1234ze` = counted × s × (1 − a); `R-1234ze (A)` = counted × s × a.
+- Resto de componentes de stock: counted × s.
+- Productos que hoy contienen ze en receta (requieren `aerosol_pct` en ventas): R-450A, R-456A, R-470A, R-470B, R-480A, R-481A, RS-100.
+
+### R8. Sales origin (etiqueta de origen de la venta)
+Sobre los componentes con split: A = Σ s × eu; B = Σ s × (1 − eu).
+A + B = 0 → `n/a`; B = 0 → `EU`; A = 0 → `CN`; si no → `Mixed`.
+
+### R9. CO2 equivalente y cuota
+- Compras: `tco2eq` = qty × GWP / 1000 (usa qty, no counted).
+- Compras: `quota_tco2eq` = counted_kg × GWP / 1000 **solo si** type = Purchase y origin = CN; si no, 0.
+- Ventas (solo para la lista de movimientos): `tco2eq` = qty × GWP / 1000; `quota_tco2eq` = 0.
+
+---
+
+## 3. RFC: stock y WAC por posición (Excel: hoja RFC, secciones 1, 1b y 2)
+
+### 3.1 Posiciones (19) y totales (6)
+R-134a EU, R-134a CN, [R-134a Total], R-410A EU, R-410A CN, [R-410A Total], R-125 EU, R-125 CN, [R-125 Total], R-32 EU, R-32 CN, [R-32 Total], R-227ea EU, R-227ea CN, [R-227ea Total], R-1234ze, R-1234ze (A), [R-1234ze Total], R-1234yf, R-448A, R-449A, R-513A, R-454B, R-454C, R-455A.
+Derívalas de los datos maestros (is_stock, split_eu_cn, aerosol_grade_product_id), no las escribas a mano. Total = suma de sus posiciones (null si alguna es null).
+
+### 3.2 Flujo mensual (para cada posición p y mes m del año RFC; todo en t)
+- `opening[m0]` = Σ kg de p de las líneas **type Opening con month_key = opening_date** / 1000. Null si la posición no tiene ninguna línea Opening con qty numérica (estado "Pending opening stock").
+- `opening[m>0]` = `closing[m−1]`.
+- `purchases_confirmed` = Σ kg de p, compras type Purchase, basis Confirmed, month_key = m.
+- `purchases_forecast` = ídem con basis Forecast.
+- `adjustments_in` = Σ kg de p, compras type Adjustment, month_key = m.
+- `sales_confirmed` = Σ kg de p, ventas type Sale, basis Confirmed, month_key = m.
+- `sales_forecast` = ídem basis Forecast.
+- `adjustments_out` = Σ kg de p, ventas type Adjustment, month_key = m.
+- `reclaimed_sales` (informativo) = Σ kg de p, ventas type Sale con reclaimed = true, month_key = m.
+- `closing` = opening + purchases_confirmed + purchases_forecast + adjustments_in − sales_confirmed − sales_forecast − adjustments_out.
+- Si alguna línea de venta con month_key entre opening_date y m es inválida para ze (R7), las posiciones R-1234ze y R-1234ze (A) quedan null desde ese mes ("Pending aerosol %").
+
+### 3.3 WAC (€/kg)
+- `wac_open` = Σ(kg Opening × price) / Σ kg Opening de la posición. Null si no hay kg o si alguna línea Opening con kg > 0 no tiene precio.
+- Para cada mes m, con `prev` = WAC del mes anterior (o `wac_open` en m0), `base` = max(opening[m], 0), `pk` = purchases_confirmed + purchases_forecast (t), `pv` = Σ(kg de p × price) / 1000 de las compras type Purchase con month_key = m (las de basis Pipeline/Lost aportan 0 porque sus kg contados son 0):
+  - si existe alguna compra del mes con kg de p > 0 y sin precio → WAC null ("Pending cost").
+  - si base + pk ≤ 0 → WAC = prev.
+  - si prev es null → WAC = pv / pk si pk > 0; si no, null.
+  - si no → WAC = (base × prev + pv) / (base + pk).
+- `stock_value_k€` = closing × WAC (null si alguno es null).
+
+### 3.4 Estado y resumen
+- Estado por mes: `Pending opening stock` → `Pending aerosol %` → `Pending cost` → `BREAK` si round(closing, 3) < 0 → `OK`.
+- Resumen por fila (posiciones y totales): primer mes con round(closing, 3) < 0, stock mínimo, mes del mínimo.
+- "Posiciones con rotura" (KPI) = posiciones (sin contar los Totales) que tienen primer mes de rotura.
+
+---
+
+## 4. Costes de producto y coste / margen de venta
+
+### R10. Coste de referencia del producto (Products: Cost ref)
+- `std_cost` si existe; si no, el precio de la compra type Purchase con counted_kg > 0 y price > 0 con la **fecha de entrega más reciente** del producto (empate → la creada más tarde). Si no hay, null.
+
+### R11. Coste no-stock del producto (Products: Non-stock cost)
+- Para los componentes base no-stock (CO2, R-143a, R-152a, R-290, R-600, R-600a, R-601a) y para `self_pct` (valorado al coste de referencia del propio producto):
+  - si algún componente con share ≥ 0.05 (o self_pct ≥ 0.05) no tiene coste de referencia → null;
+  - si no → Σ share × coste_ref (los componentes < 5 % sin coste cuentan como 0).
+
+### R12. Coste y margen de una venta
+- Solo si type = Sale, counted_kg > 0 y date ≥ opening_date (y el mes está dentro del año RFC).
+- `cost` = Σ_posiciones (kg de la línea en p × WAC[p, month_key]) + counted_kg × non_stock_cost(producto).
+- `cost` = null si: la línea es inválida para ze; non_stock_cost es null; o alguna posición con kg > 0 no tiene WAC ese mes.
+- `margin` = counted_amount − cost (null si cost es null o price = 0). `margin_pct` = margin / counted_amount.
+
+---
+
+## 5. Lista unificada de movimientos, filtros y KPIs (Excel: RFC sección 3 + Dashboard)
+
+### 5.1 Movimiento (una fila por línea de compra o venta)
+Campos: source (Purchases/Sales), type (Purchase, Opening, Adjustment in | Sale, Adjustment out), date, month_key, year, month, product, product_key, category, reclaimed, company (proveedor o cliente), rep (Resp. en compras), market (solo ventas), channel (solo ventas), origin (compras: EU/CN; ventas: sales origin), incoterm, status, basis, qty_kg, price, amount, counted_kg, counted_amount, weighted_amount, cost, margin, tco2eq, quota_tco2eq, notes. Orden: por fecha.
+
+### 5.2 Filtros del Dashboard (todos con "All")
+Type, Product, Category, Year, Month, Status (All, Counted = counted_kg ≠ 0, Confirmed = basis Confirmed, Forecast = basis Forecast, o un status concreto), Company, Sales rep, Market, Channel, Origin (EU, CN, Mixed, n/a), Reclaimed, Incoterm, Min/Max kg (sobre qty), Min/Max €/kg (sobre price; sin precio = 0), Stock product (solo para la proyección de stock).
+- `mask_all` = todos los filtros; `mask_no_date` = todos menos Year y Month.
+- `chart_year` = Year del filtro o, si es All, el año de currentMonth.
+
+### 5.3 KPIs (sobre `mask_all`)
+- Ventas contadas (t y k€): Σ counted_kg / counted_amount de type Sale.
+- Compras contadas (t y k€): ídem type Purchase (no incluye Opening).
+- Margen (k€) = Σ margin de ventas. Margen % = Σ margin / Σ counted_amount de las ventas que tienen margen.
+- Precio medio venta = Σ counted_amount / Σ counted_kg (ventas). Ídem compras.
+- Nº de líneas = nº de movimientos filtrados.
+- Bruto ofertado (k€) = Σ amount de ventas (todos los estados).
+- Pipeline ponderado (k€) = Σ weighted_amount de ventas con basis Pipeline.
+- Conversión = (nº ventas Purchase Order + Delivered) / (nº Purchase Order + Delivered + Lost).
+- Ventas recicladas (t) = Σ counted_kg ventas con reclaimed.
+- Posiciones con rotura (del RFC, sin filtros).
+- Cuota restante (tCO2eq) = cuota anual de chart_year − acumulado previsto a diciembre (ver 5.5).
+- Nº de ventas con margen.
+
+### 5.4 Gráficos y bloques (por mes de chart_year salvo que se indique)
+1. Ventas vs compras contadas (t) por mes – `mask_no_date`.
+2. Top 10 clientes por ventas contadas (k€) – `mask_all`; cliente vacío → "(sin cliente)".
+3. Cuota F-Gas: consumo CN acumulado vs cuota anual – sin filtros (ver 5.5).
+4. Margen por mes (k€) – `mask_no_date`.
+5. Proyección de stock del año RFC para "Stock product": si es All → serie "EU + posiciones simples" (Σ posiciones no-total − Σ posiciones CN; null si R-1234ze o R-1234ze (A) son null) y serie "CN" (Σ posiciones CN); si es un producto con split → su posición EU y su posición CN; si no → su posición.
+6. Alarmas de stock: rejilla posiciones × meses del año RFC (negativos en rojo) + lista de roturas (posición, primer mes < 0, mínimo, mes del mínimo) o "Sin roturas previstas".
+7. Tabla de ventas contadas y margen por mes de chart_year (sin filtros).
+
+### 5.5 Tabla de cuota F-Gas (chart_year, sin filtros)
+Por mes: consumo real = Σ quota_tco2eq de compras basis Confirmed; consumo previsto = Σ quota_tco2eq de todas las compras (Confirmed + Forecast contadas); acumulado previsto; cuota anual; cuota restante = cuota − acumulado; % usado = acumulado / cuota. Vacíos si no hay cuota.
+
+### 5.6 Controles de calidad de datos
+- Compras con campos obligatorios vacíos (ver sección 8).
+- Ventas con campos obligatorios vacíos.
+- Productos con receta ≠ 100 % (redondeo a 6 decimales).
+
+---
+
+## 6. Purchase Forecast (calendario de compras)
+Filtros: Year (sin All), Origin (All/EU/CN), Category, Product, Supplier, View (Counted / Confirmed only / Forecast only). Solo líneas type Purchase; valores = counted_kg.
+- Tabla por origen (kg × 12 meses + total): fila EU y fila CN **excluyen** R-1234ze y R-1234ze (A); fila Total incluye todo (también líneas con origen vacío). Si Origin ≠ All, la fila Total es la de ese origen incluyendo ze con ese origen.
+- Tabla de cuota CN por mes (View aplicada; filtros de producto no): tCO2eq, acumulado, cuota anual, cuota restante, % usado.
+- Calendario por producto: productos con counted_kg > 0 en el año tras filtros, agrupados y ordenados por categoría (HFC, HFO, HC, Others) y nombre; 12 meses + total kg + tCO2eq (total × GWP / 1000).
+- Formato: mes actual con borde rojo; meses futuros sombreados (previsión); ceros atenuados.
+
+## 7. Sales Forecast (calendario de ventas)
+Filtros: Year, Channel, Market, Category, Product, Customer, Sales rep, Reclaimed, View. Solo type Sale; valores = counted_kg.
+- Tabla por canal (Distribution, Integration, Total, "de las cuales recicladas") × 12 meses + total.
+- Calendario por product key (los reciclados como "R-xxx (Rec.)"), ordenado por categoría y nombre, 12 meses + total.
+- Mismo formato de mes actual / futuro.
+
+---
+
+## 8. Campos obligatorios (validación en formularios/rejillas y control de calidad)
+**Compras**: type, delivery_date, product, reclaimed, qty (en Opening puede estar vacía = pendiente, nunca 0 ficticio), origin (excepto R-1234ze y R-1234ze (A)), price en Opening de los grados ze; si type = Purchase: supplier, price y status.
+**Ventas**: type, date, product, reclaimed, qty, market; `aerosol_pct` entre 0 y 1 si la receta contiene ze y el producto no es R-1234ze ni R-1234ze (A); status salvo Adjustment; customer y price salvo Adjustment o status Forecast.
+Rangos: qty > 0; price ≥ 0; probabilidades y porcentajes entre 0 y 1; fechas entre 2020-01-01 y 2040-12-31.
+
+---
+
+## 9. Desviaciones intencionadas respecto al Excel (correcciones)
+1. **Sales Forecast, enero, fila Integration**: en el Excel (celda D17) filtra por "Distribution". La app debe calcular Integration correctamente.
+2. **Stock de apertura**: el Excel suma *todas* las líneas Opening sin mirar la fecha (al cambiar de año se duplicaría). La app solo usa las Opening con month_key = opening_date.
+3. **Lógica ze**: usar la de las celdas actuales del Excel (R7), no la de la plantilla antigua de la tabla.
+4. **Estados "pendiente" generalizados**: las reglas de "Pending opening stock / Pending cost" que el Excel aplica solo a ze se aplican a todas las posiciones (qty vacía ≠ 0).
+5. **Etiquetas**: en el Dashboard las filas ze se llaman "R-1234ze" y "R-1234ze (A)" (el Excel las rotulaba "EU/CN" por error).
+6. **Purchase Forecast**: la fila Total usa los mismos criterios que EU/CN (en el Excel una compra sin proveedor o categoría podía contar en EU/CN y no en Total).
+7. **Consumo de previsiones por ajustes** (decisión del negocio, 2026-12-11): las líneas type Adjustment consumen previsión (ver R5). Si el Excel no lo hace, puede haber diferencias en counted_kg de previsiones; los tests dorados deben documentarlas.
+8. **Opening con qty = 0** (decisión del negocio, 2026-12-11): una línea Opening con qty = 0 cuenta como *pendiente de inventario* ("Pending opening stock"), no como stock 0 confirmado. Los valores 0 de la sección 10 para esas posiciones se mostrarán como pendientes; se revisará en la Fase 2.
+
+---
+
+## 10. Valores de referencia para tests (calculados por el Excel)
+Condiciones: currentMonth = 2026-12-01, opening_date = 2027-01-01, pipeline_threshold = 0.60, datos tal como están en el Excel.
+
+**Ventas 2026** (type Sale, year 2026): counted_kg = 607 869.7; counted_amount = 20 600 850.17; Distribution = 237 155.0 kg; Integration = 370 714.7 kg (el Excel muestra 368 930.7 por el error de la sección 9.1; el valor correcto es 370 714.7); amount bruto = 55 200 364.41; pipeline ponderado = 5 543 343.707; conversión = 0.984447900466563; recicladas = 59 141.6 kg.
+**Compras 2026** (type Purchase): counted_kg = 728 222; counted_amount = 15 696 603.40; EU sin ze = 463 885; CN sin ze = 233 900; quota_tco2eq = 214 505.5 (de las cuales Confirmed = 173 719.5); diciembre CN = 40 786.
+**Cuota CN por año** (counted): 2023 = 349 117.4; 2024 = 221 520; 2025 = 177 760; 2026 = 214 505.5.
+**Dashboard con Year = 2026 y resto All**: nº líneas = 3 617; precio medio venta = 33.8902402439207; precio medio compra = 21.5546954088176; posiciones con rotura = 4; top 1 cliente Westfalen AG = 5 672.099 k€; top 2 Salvador Escoda = 3 162.0295 k€.
+**RFC 2027 (closing, t)**: R-134a EU = −18.5 los 12 meses; R-410A EU = 0, 0, −10.8 (desde marzo); R-410A CN = 0, 0, −7.2 (desde marzo); R-513A = 0 hasta julio y −0.165 desde agosto; R-1234ze = 1.0; R-1234ze (A) = 0.01; resto = 0. WAC: R-1234ze = 4.15; R-1234ze (A) = 2.00; resto null. Valor stock R-1234ze = 4.15 k€.
+**Por línea**: además, el script de fixtures extrae del Excel los valores calculados de cada línea (basis, eff_prob, amount, counted_kg, counted_amount, kg por posición, sales origin, tco2eq, quota) y los tests deben coincidir con tolerancia 1e-6.
+
+---
+
+## 11. Mapeo de migración desde el Excel (solo columnas de entrada)
+- **Settings**: C5 opening_date, C7 override, C9 pipeline_threshold; tabla `tblQuota` (E4:F22).
+- **Lists**: tablas `tblStatuses`, `tblPurchaseTypes`, `tblSalesTypes`, `tblMarkets`, `tblOrigins`, `tblReps`, `tblIncoterms`, `tblReclaimed`, `tblCompanies` (353 empresas). Las columnas X:AO son calculadas: ignorarlas.
+- **Products** (`tblProducts`, cabecera fila 4, A5:AF70): entrada A–H (Product, Trade name, Category, Stock, Split EU/CN, Default EU %, GWP (AR4), Std cost) y J–AC (receta). Calculadas: I, AD, AE, AF. Nota en A71 sobre ze.
+- **Purchases** (`tblPurchases`, cabecera fila 4, 240 filas): entrada A–N (Type, Resp., Order, Delivery, Product, Recl., Qty (kg), Origin, Supplier, Price (€/kg) – la cabecera contiene un salto de línea –, Incoterm, Status, Prob., Notes) y AS (Source). Resto calculado.
+- **Sales** (`tblSales`, cabecera fila 3, 7 091 filas): entrada A–S (Type, Rep., Date, Product, Rec., Qty (kg), Market, Customer, Price (€/kg), Incoterm, Status, Probability, M–Q = % EU de R-134a, R-410A, R-125, R-32, R-227ea, R = % aerosol del ze, Notes). Las notas a veces son números: guárdalas como texto. Resto calculado.
+- Recuentos esperados tras importar: 66 productos, 353 empresas, 240 compras (221 Purchase + 19 Opening), 7 091 ventas.
+- Las 17 líneas Opening de 2027 con qty = 0 se importan tal cual y se listan en el informe de migración como "pendientes de inventario".
