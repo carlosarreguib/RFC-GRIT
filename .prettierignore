@@ -1,0 +1,10 @@
+node_modules
+.next
+coverage
+playwright-report
+test-results
+data
+tests/fixtures
+package-lock.json
+src/types/database.ts
+docs

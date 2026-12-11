@@ -1,0 +1,31 @@
+{
+  "app": {
+    "name": "Refrigerants RFC",
+    "description": "Rolling forecast, stock, cost and F-Gas quota model for refrigerant gases"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "rfc": "RFC",
+    "purchases": "Purchases",
+    "sales": "Sales",
+    "purchaseForecast": "Purchase Forecast",
+    "salesForecast": "Sales Forecast",
+    "products": "Products",
+    "companies": "Companies",
+    "settings": "Settings",
+    "users": "Users"
+  },
+  "header": {
+    "language": "Language",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
+  },
+  "locale": {
+    "es": "Español",
+    "en": "English"
+  },
+  "placeholder": {
+    "title": "Coming soon",
+    "body": "This screen will be implemented in phase {phase} of the plan."
+  }
+}
