@@ -13,7 +13,8 @@
     "products": "Productos",
     "companies": "Empresas",
     "settings": "Configuración",
-    "users": "Usuarios"
+    "users": "Usuarios",
+    "yearClose": "Cierre de año"
   },
   "header": {
     "language": "Idioma",
@@ -590,5 +591,90 @@
     "pendingTitle": "{count, plural, one {# posición con rotura prevista está pendiente de inventario} other {# posiciones con rotura prevista están pendientes de inventario}}",
     "pendingHint": "Su stock inicial no está cargado (apertura con 0 kg), así que se proyecta desde 0. Carga el inventario real para ver si hay rotura de verdad.",
     "loadInventory": "Cargar inventario"
+  },
+  "yearClose": {
+    "title": "Cierre de año",
+    "subtitle": "Asistente para cerrar el año RFC {year} y abrir el {newYear} con el stock real. Solo administradores.",
+    "steps": "Pasos del cierre",
+    "step1": {
+      "title": "Revisión previa",
+      "intro": "Antes de cerrar {year}, revisa estos puntos. Son avisos: no impiden el cierre.",
+      "stale": "Hay {purchases} compras y {sales} ventas con fecha pasada que siguen en Request, Quotation, Agreement o Forecast.",
+      "staleOk": "No hay líneas con fecha pasada en pipeline o forecast.",
+      "pending": "{count, plural, one {# posición sigue} other {# posiciones siguen}} con la apertura pendiente de inventario: {list}.",
+      "pendingOk": "Todas las posiciones tienen apertura cargada.",
+      "quotaMissing": "La cuota F-Gas de {year} no está informada (puedes indicarla en el último paso).",
+      "quotaOk": "La cuota F-Gas de {year} está informada.",
+      "exists": "Ya existen {count, plural, one {# línea Opening} other {# líneas Opening}} con fecha {date}: el cierre las duplicaría. Bórralas antes de continuar."
+    },
+    "step2": {
+      "title": "Propuesta",
+      "intro": "Stock de cierre de {month} y coste medio ponderado (WAC) por posición. Es lo que el RFC proyecta hoy."
+    },
+    "step3": {
+      "title": "Inventario real",
+      "intro": "Ajusta los kg y el coste (€/kg) de cada posición con el inventario real. Las diferencias frente a la propuesta se muestran a la derecha.",
+      "invalid": "Revisa los campos marcados: los kg deben ser un número ≥ 0 y el coste es obligatorio si hay stock."
+    },
+    "step4": {
+      "title": "Confirmación",
+      "positions": "Posiciones",
+      "changed": "Posiciones modificadas",
+      "totalKg": "Stock total (kg)",
+      "totalValue": "Valor del stock",
+      "newOpening": "Nueva fecha de apertura",
+      "quota": "Cuota F-Gas {year} (tCO2eq)",
+      "quotaHint": "Opcional. Si la dejas vacía no se modifica la cuota de ese año."
+    },
+    "col": {
+      "position": "Posición",
+      "closingKg": "Stock de cierre (kg)",
+      "proposedKg": "Propuesto (kg)",
+      "wac": "WAC (€/kg)",
+      "realKg": "Real (kg)",
+      "realCost": "Coste (€/kg)",
+      "diffKg": "Dif. kg",
+      "diffValue": "Dif. valor (€)",
+      "notes": "Notas",
+      "total": "Total"
+    },
+    "flag": {
+      "negative": "Stock negativo: se propone 0",
+      "pending": "Apertura pendiente",
+      "costNeeded": "Falta el coste"
+    },
+    "back": "Atrás",
+    "next": "Siguiente",
+    "confirm": "Cerrar el año {year}",
+    "closing": "Cerrando…",
+    "dialog": {
+      "title": "¿Cerrar el año {year}?",
+      "body": "Se crearán las líneas Opening de {newYear} (fecha {date}) y la fecha de apertura avanzará un año. Se puede deshacer mientras no se registren movimientos en el año nuevo.",
+      "confirm": "Cerrar año",
+      "cancel": "Cancelar"
+    },
+    "done": "Año cerrado. El RFC {year} arranca el {date} con los stocks confirmados.",
+    "goToRfc": "Ver el RFC",
+    "history": "Cierres anteriores",
+    "historyRow": "Año {year} cerrado el {when}; nueva apertura {date}",
+    "undone": "deshecho",
+    "undo": {
+      "heading": "Deshacer el cierre de {year}",
+      "help": "El último cierre (apertura {date}) se puede deshacer porque todavía no hay movimientos nuevos en el año abierto.",
+      "button": "Deshacer el cierre de {year}",
+      "title": "¿Deshacer el cierre de {year}?",
+      "body": "Se borrarán las líneas Opening creadas por el cierre, se restaurará la fecha de apertura y la cuota anterior.",
+      "confirm": "Deshacer"
+    },
+    "errors": {
+      "forbidden": "Solo un administrador puede cerrar el año.",
+      "invalid": "Los datos no son válidos. Revisa los campos.",
+      "stale": "La página está desactualizada (el año ya cambió). Recárgala.",
+      "exists": "Ya existen líneas Opening en el año nuevo.",
+      "notUndoable": "Este cierre ya no se puede deshacer.",
+      "notLatest": "Solo se puede deshacer el último cierre.",
+      "movements": "Ya hay movimientos en el año nuevo: no se puede deshacer.",
+      "generic": "No se pudo completar la operación. Inténtalo de nuevo."
+    }
   }
 }

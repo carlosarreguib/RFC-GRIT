@@ -2,6 +2,7 @@ import {
   BarChart3,
   Building2,
   CalendarRange,
+  CalendarCheck,
   CalendarClock,
   LayoutDashboard,
   Package,
@@ -26,7 +27,8 @@ export type NavItem = {
     | "products"
     | "companies"
     | "settings"
-    | "users";
+    | "users"
+    | "yearClose";
   icon: LucideIcon;
   /** plan phase that implements the screen (shown in the placeholder) */
   phase: number;
@@ -43,6 +45,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/companies", labelKey: "companies", icon: Building2, phase: 6 },
   { href: "/settings", labelKey: "settings", icon: Settings, phase: 6 },
   { href: "/users", labelKey: "users", icon: Users, phase: 4 },
+  { href: "/year-close", labelKey: "yearClose", icon: CalendarCheck, phase: 10 },
 ];
 
 export const BRAND_ICON = BarChart3;

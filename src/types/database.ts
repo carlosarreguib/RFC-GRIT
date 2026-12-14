@@ -555,6 +555,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      close_year: {
+        Args: { p_lines: Json; p_quota: number; p_snapshot: Json }
+        Returns: string
+      }
       current_app_role: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["user_role"]
@@ -565,6 +569,7 @@ export type Database = {
         Args: { p_items: Json; p_product_id: string }
         Returns: undefined
       }
+      undo_year_close: { Args: { p_id: string }; Returns: undefined }
     }
     Enums: {
       channel_kind: "Integration" | "Distribution"

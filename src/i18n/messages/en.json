@@ -13,7 +13,8 @@
     "products": "Products",
     "companies": "Companies",
     "settings": "Settings",
-    "users": "Users"
+    "users": "Users",
+    "yearClose": "Year close"
   },
   "header": {
     "language": "Language",
@@ -590,5 +591,90 @@
     "pendingTitle": "{count, plural, one {# position with a forecast break is pending inventory} other {# positions with a forecast break are pending inventory}}",
     "pendingHint": "Their opening stock is not loaded yet (opening with 0 kg), so the stock is projected from 0. Load the real inventory to see whether the break is real.",
     "loadInventory": "Load inventory"
+  },
+  "yearClose": {
+    "title": "Year close",
+    "subtitle": "Wizard to close RFC year {year} and open {newYear} with the real stock. Admins only.",
+    "steps": "Close steps",
+    "step1": {
+      "title": "Pre-check",
+      "intro": "Before closing {year}, review these points. They are warnings: they do not block the close.",
+      "stale": "{purchases} purchases and {sales} sales dated in the past are still Request, Quotation, Agreement or Forecast.",
+      "staleOk": "No past-dated lines are left in pipeline or forecast.",
+      "pending": "{count, plural, one {# position still has} other {# positions still have}} the opening stock pending inventory: {list}.",
+      "pendingOk": "Every position has its opening stock loaded.",
+      "quotaMissing": "The {year} F-Gas quota is not set (you can enter it in the last step).",
+      "quotaOk": "The {year} F-Gas quota is set.",
+      "exists": "{count, plural, one {# Opening line already exists} other {# Opening lines already exist}} dated {date}: closing would duplicate them. Delete them before continuing."
+    },
+    "step2": {
+      "title": "Proposal",
+      "intro": "Closing stock of {month} and weighted average cost (WAC) per position. This is what the RFC projects today."
+    },
+    "step3": {
+      "title": "Real inventory",
+      "intro": "Adjust the kg and cost (€/kg) of each position to the real inventory. Differences against the proposal are shown on the right.",
+      "invalid": "Check the highlighted fields: kg must be a number ≥ 0 and the cost is required when there is stock."
+    },
+    "step4": {
+      "title": "Confirmation",
+      "positions": "Positions",
+      "changed": "Modified positions",
+      "totalKg": "Total stock (kg)",
+      "totalValue": "Stock value",
+      "newOpening": "New opening date",
+      "quota": "F-Gas quota {year} (tCO2eq)",
+      "quotaHint": "Optional. If left empty, that year's quota is not changed."
+    },
+    "col": {
+      "position": "Position",
+      "closingKg": "Closing stock (kg)",
+      "proposedKg": "Proposed (kg)",
+      "wac": "WAC (€/kg)",
+      "realKg": "Real (kg)",
+      "realCost": "Cost (€/kg)",
+      "diffKg": "Δ kg",
+      "diffValue": "Δ value (€)",
+      "notes": "Notes",
+      "total": "Total"
+    },
+    "flag": {
+      "negative": "Negative stock: proposed as 0",
+      "pending": "Opening pending",
+      "costNeeded": "Cost missing"
+    },
+    "back": "Back",
+    "next": "Next",
+    "confirm": "Close year {year}",
+    "closing": "Closing…",
+    "dialog": {
+      "title": "Close year {year}?",
+      "body": "The {newYear} Opening lines (dated {date}) will be created and the opening date will move forward one year. It can be undone as long as no movements are entered in the new year.",
+      "confirm": "Close year",
+      "cancel": "Cancel"
+    },
+    "done": "Year closed. RFC {year} starts on {date} with the confirmed stocks.",
+    "goToRfc": "View the RFC",
+    "history": "Previous closes",
+    "historyRow": "Year {year} closed on {when}; new opening {date}",
+    "undone": "undone",
+    "undo": {
+      "heading": "Undo the {year} close",
+      "help": "The latest close (opening {date}) can be undone because there are no new movements in the open year yet.",
+      "button": "Undo the {year} close",
+      "title": "Undo the {year} close?",
+      "body": "The Opening lines created by the close will be deleted, and the opening date and the previous quota restored.",
+      "confirm": "Undo"
+    },
+    "errors": {
+      "forbidden": "Only an admin can close the year.",
+      "invalid": "The data is not valid. Check the fields.",
+      "stale": "The page is out of date (the year already changed). Reload it.",
+      "exists": "Opening lines already exist in the new year.",
+      "notUndoable": "This close can no longer be undone.",
+      "notLatest": "Only the latest close can be undone.",
+      "movements": "There are already movements in the new year: it cannot be undone.",
+      "generic": "The operation could not be completed. Try again."
+    }
   }
 }
