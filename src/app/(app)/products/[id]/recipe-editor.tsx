@@ -77,7 +77,7 @@ export function RecipeEditor({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="overflow-x-auto rounded-md border">
+      <div tabIndex={0} className="overflow-x-auto rounded-md border">
         <table className="w-full text-sm" data-testid="recipe-table">
           <thead className="bg-muted text-left text-xs">
             <tr>

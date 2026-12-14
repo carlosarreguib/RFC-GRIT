@@ -140,7 +140,7 @@ export function StockAlertsBanner() {
               {t("loadInventory")}
             </Link>
           </div>
-          <p className="text-muted-foreground mt-1 text-xs">
+          <p className="mt-1 text-xs text-amber-900 dark:text-amber-200">
             {pending.map((a) => a.position).join(", ")}. {t("pendingHint")}
           </p>
         </section>

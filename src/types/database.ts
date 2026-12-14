@@ -559,6 +559,7 @@ export type Database = {
         Args: { p_lines: Json; p_quota: number; p_snapshot: Json }
         Returns: string
       }
+      data_version: { Args: Record<PropertyKey, never>; Returns: string }
       current_app_role: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["user_role"]

@@ -88,7 +88,7 @@ export default async function RfcPage() {
 
       <div>
         <h2 className="mb-2 text-lg font-semibold">{t("stockSummary")}</h2>
-        <div className="overflow-x-auto rounded-md border">
+        <div tabIndex={0} className="overflow-x-auto rounded-md border">
           <table className="w-full text-sm" data-testid="rfc-stock-summary">
             <thead className="bg-muted text-xs">
               <tr>
@@ -132,7 +132,7 @@ export default async function RfcPage() {
 
       <div>
         <h2 className="mb-2 text-lg font-semibold">{t("wacSummary")}</h2>
-        <div className="overflow-x-auto rounded-md border">
+        <div tabIndex={0} className="overflow-x-auto rounded-md border">
           <table className="w-full text-sm" data-testid="rfc-wac-summary">
             <thead className="bg-muted text-xs">
               <tr>
@@ -189,7 +189,7 @@ export default async function RfcPage() {
                     />
                   )}
                 </summary>
-                <div className="overflow-x-auto border-t">
+                <div tabIndex={0} className="overflow-x-auto border-t">
                   <table className="w-full text-sm">
                     <thead className="bg-muted text-xs">
                       <tr>

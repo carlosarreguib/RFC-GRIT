@@ -37,7 +37,15 @@
     "saved": "Guardado",
     "cancel": "Cancelar",
     "none": "—",
-    "you": "tú"
+    "you": "tú",
+    "errorTitle": "Algo ha fallado",
+    "errorBody": "No se ha podido cargar esta pantalla. Inténtalo de nuevo; si sigue fallando, avisa a un administrador.",
+    "errorRef": "Referencia: {digest}",
+    "retry": "Reintentar",
+    "notFoundTitle": "Página no encontrada",
+    "notFoundBody": "La dirección no existe o ya no está disponible.",
+    "home": "Ir al Dashboard",
+    "loading": "Cargando…"
   },
   "auth": {
     "loginTitle": "Iniciar sesión",

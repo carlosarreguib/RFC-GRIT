@@ -423,7 +423,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         <CardHeader>
           <CardTitle>{t("alarms.grid")}</CardTitle>
         </CardHeader>
-        <CardContent className="overflow-x-auto">
+        <CardContent tabIndex={0} className="overflow-x-auto">
           <table className="w-full text-xs" data-testid="alarm-grid">
             <thead className="bg-muted">
               <tr>
@@ -459,7 +459,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <CardHeader>
             <CardTitle>{t("tables.quota", { year: yr })}</CardTitle>
           </CardHeader>
-          <CardContent className="overflow-x-auto">
+          <CardContent tabIndex={0} className="overflow-x-auto">
             <table className="w-full text-xs" data-testid="quota-table">
               <thead className="bg-muted">
                 <tr>
@@ -512,7 +512,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <CardHeader>
             <CardTitle>{t("tables.sales", { year: yr })}</CardTitle>
           </CardHeader>
-          <CardContent className="overflow-x-auto">
+          <CardContent tabIndex={0} className="overflow-x-auto">
             <table className="w-full text-xs" data-testid="sales-table">
               <thead className="bg-muted">
                 <tr>

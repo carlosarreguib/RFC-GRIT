@@ -518,6 +518,38 @@ export function LineGrid<R extends BaseRow>(props: LineGridProps<R>) {
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
   }, []);
+  // react-datasheet-grid renders unlabeled <input>s: name each one after its column header
+  // (WCAG 4.1.2). The grid is virtualized, so new rows are labeled as they appear.
+  useEffect(() => {
+    const root = wrapRef.current;
+    if (!root) return;
+    let frame = 0;
+    const label = () => {
+      frame = 0;
+      const headers = [...root.querySelectorAll<HTMLElement>(".dsg-cell-header")].map(
+        (h) => h.querySelector("button span")?.textContent?.trim() || h.textContent?.trim() || "",
+      );
+      for (const row of root.querySelectorAll<HTMLElement>(".dsg-row")) {
+        if (row.querySelector(".dsg-cell-header")) continue;
+        [...row.children].forEach((cell, i) => {
+          const name = headers[i];
+          if (!name) return;
+          for (const input of cell.querySelectorAll("input:not([aria-label])"))
+            input.setAttribute("aria-label", name);
+        });
+      }
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(label);
+    };
+    const observer = new MutationObserver(schedule);
+    observer.observe(root, { childList: true, subtree: true });
+    schedule();
+    return () => {
+      observer.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
   useLayoutEffect(() => {
     const g = wrapRef.current?.querySelector<HTMLElement>(".dsg-cell-gutter");
     if (g) wrapRef.current!.style.setProperty("--gutter-w", `${g.getBoundingClientRect().width}px`);

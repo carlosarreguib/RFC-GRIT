@@ -62,7 +62,7 @@ export default async function UsersPage() {
         <CardHeader>
           <CardTitle>{t("users.list")}</CardTitle>
         </CardHeader>
-        <CardContent className="overflow-x-auto">
+        <CardContent tabIndex={0} className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-muted-foreground text-left">
               <tr>

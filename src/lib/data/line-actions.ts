@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import type { FieldIssue } from "@/engine";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
@@ -31,6 +32,8 @@ export async function actor() {
   return getCurrentUser();
 }
 
+const uuid = z.uuid();
+
 type LineTable = "purchases" | "sales";
 
 /**
@@ -44,6 +47,7 @@ export async function updateWithConcurrency(
   values: Record<string, unknown>,
   canTouchType: (storedType: string) => boolean,
 ): Promise<SaveOutcome> {
+  if (!uuid.safeParse(id).success) return { ok: false, error: "invalid" };
   const supabase = await createClient();
   const { data: current, error: readError } = await supabase
     .from(table)
@@ -82,6 +86,7 @@ export async function deleteWithConcurrency(
   expectedUpdatedAt: string | null,
   canTouchType: (storedType: string) => boolean,
 ): Promise<{ ok: boolean; error?: SaveError }> {
+  if (!uuid.safeParse(id).success) return { ok: false, error: "invalid" };
   const supabase = await createClient();
   const { data: current, error: readError } = await supabase
     .from(table)

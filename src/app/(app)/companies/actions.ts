@@ -31,6 +31,7 @@ export async function saveCompany(input: unknown, isNew: boolean): Promise<Actio
 
 export async function deleteCompany(id: string): Promise<ActionResult> {
   if (!(await userWithRole(WRITERS))) return { ok: false, error: "forbidden" };
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: "invalid" };
   const supabase = await createClient();
   const { error } = await supabase.from("companies").delete().eq("id", id);
   return error ? { ok: false, error: mapDbError(error, "delete") } : { ok: true };

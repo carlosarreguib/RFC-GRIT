@@ -175,3 +175,47 @@ describe("close_year / undo_year_close", () => {
     ).rejects.toThrow(/Only an admin/);
   });
 });
+
+describe("data_version (cache key of the engine data)", () => {
+  const version = (user: string, mutate?: string) =>
+    db.asUser(user, async (q) => {
+      const a = (await q("select public.data_version() as v")).rows[0]!.v as string;
+      if (mutate) await q(mutate);
+      const b = (await q("select public.data_version() as v")).rows[0]!.v as string;
+      return [a, b];
+    });
+
+  it("is stable when nothing changes and available to every signed-in role", async () => {
+    for (const r of ["admin", "compras", "comercial", "consulta"] as const) {
+      const [a, b] = await version(u(r));
+      expect(a).toBe(b);
+    }
+  });
+
+  it("changes with an insert, an update and a delete of a line, and with master data", async () => {
+    for (const sql of [
+      `insert into sales (type, product_id, qty, date) select 'Sale', id, 1, '2027-02-01' from products limit 1`,
+      `update products set gwp_ar4 = coalesce(gwp_ar4, 0) + 1`,
+      `update settings set pipeline_threshold = 0.5`,
+      `update quotas set quota_tco2eq = 7 where year = 2028`,
+    ]) {
+      const [a, b] = await version(u("admin"), sql);
+      expect(a, sql).not.toBe(b);
+    }
+  });
+
+  it("changes when a line is deleted", async () => {
+    await db.pg.query(
+      "insert into sales (type, product_id, qty, date, notes) select 'Sale', id, 1, '2027-02-01', 'dv' from products limit 1",
+    );
+    const [a, b] = await version(u("admin"), "delete from sales where notes = 'dv'");
+    expect(a).not.toBe(b);
+    await db.pg.query("delete from sales where notes = 'dv'");
+  });
+
+  it("anonymous users cannot call it", async () => {
+    await expect(db.asAnon((q) => q("select public.data_version()"))).rejects.toThrow(
+      /permission denied/i,
+    );
+  });
+});

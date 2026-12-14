@@ -37,7 +37,15 @@
     "saved": "Saved",
     "cancel": "Cancel",
     "none": "—",
-    "you": "you"
+    "you": "you",
+    "errorTitle": "Something went wrong",
+    "errorBody": "This screen could not be loaded. Try again; if it keeps failing, tell an administrator.",
+    "errorRef": "Reference: {digest}",
+    "retry": "Try again",
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The address does not exist or is no longer available.",
+    "home": "Go to the Dashboard",
+    "loading": "Loading…"
   },
   "auth": {
     "loginTitle": "Sign in",

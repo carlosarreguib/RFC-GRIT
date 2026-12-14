@@ -138,8 +138,13 @@
 }
 .line-grid .dsg-cell-header {
   background: var(--muted);
+  color: var(--foreground);
   font-size: 0.75rem;
   font-weight: 600;
+}
+.line-grid .dsg-cell-gutter {
+  background: var(--muted);
+  color: var(--foreground);
 }
 .line-grid .dsg-cell {
   font-size: 0.8125rem;

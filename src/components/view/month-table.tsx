@@ -49,7 +49,7 @@ export function MonthTable({
   };
 
   return (
-    <div className="overflow-x-auto rounded-md border">
+    <div tabIndex={0} className="overflow-x-auto rounded-md border">
       <table className="w-full text-sm" data-testid={testId}>
         <thead className="bg-muted text-xs">
           <tr>
@@ -85,7 +85,7 @@ export function MonthTable({
               {r.months.map((v, i) => (
                 <td
                   key={i}
-                  className={`p-1.5 text-right ${cell(i + 1)} ${v === 0 ? "text-muted-foreground/50" : ""}`}
+                  className={`p-1.5 text-right ${cell(i + 1)} ${v === 0 ? "text-muted-foreground" : ""}`}
                 >
                   {decimals === undefined ? f.nMax(v, 1) : f.n(v, decimals)}
                 </td>

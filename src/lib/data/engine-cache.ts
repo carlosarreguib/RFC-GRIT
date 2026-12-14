@@ -10,18 +10,42 @@ import { createClient } from "@/lib/supabase/server";
 import { loadEngineInput } from "./load-engine-input";
 
 /**
- * Loads every input table with the signed-in user's session (RLS: all roles read everything),
- * runs the engine and memoizes the result for the current request. Pages and route handlers
- * re-run it after every write because Next does not cache them across requests.
+ * The last engine result of this server instance, with the data version it was computed from.
+ * `data_version()` (one cheap round trip) says whether any input table changed since; if not,
+ * the ~10 paginated reads and the engine run are skipped. Every signed-in user reads the same
+ * data (RLS), so the result can be shared; the version call itself needs a valid session.
  */
-export const getEngineResult = cache(async (): Promise<EngineResult> => {
-  const supabase = await createClient();
+let memo: { key: string; result: Promise<EngineResult> } | null = null;
+
+async function compute(supabase: Awaited<ReturnType<typeof createClient>>): Promise<EngineResult> {
   const input = await loadEngineInput(supabase);
   const currentMonth = resolveCurrentMonth(
     input.settings.currentMonthOverride ?? null,
     todayInBusinessZone(new Date()),
   );
   return runEngine(input, { currentMonth });
+}
+
+/**
+ * Loads every input table with the signed-in user's session (RLS: all roles read everything),
+ * runs the engine and memoizes the result for the current request and, while no input table
+ * changes (`data_version`), across requests. Without the version function (migration not
+ * applied) it simply recomputes on every request.
+ */
+export const getEngineResult = cache(async (): Promise<EngineResult> => {
+  const supabase = await createClient();
+  const { data: version, error } = await supabase.rpc("data_version");
+  if (error || !version) return compute(supabase);
+
+  // the month of "today" is part of the key: the current month changes without any data change
+  const key = `${version}|${todayInBusinessZone(new Date()).slice(0, 7)}`;
+  if (memo?.key === key) return memo.result;
+  const result = compute(supabase);
+  memo = { key, result };
+  result.catch(() => {
+    if (memo?.result === result) memo = null;
+  });
+  return result;
 });
 
 /** Companies / reps / incoterms are master data the grids need as dropdown options. */

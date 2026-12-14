@@ -198,7 +198,7 @@ export function YearCloseWizard(props: {
               ? t("step2.intro", { month: proposal.lastMonth.slice(0, 7) })
               : t("step3.intro")}
           </p>
-          <div className="overflow-x-auto rounded-md border">
+          <div tabIndex={0} className="overflow-x-auto rounded-md border">
             <table className="w-full text-sm">
               <caption className="sr-only">{t(`step${step as 2 | 3}.title`)}</caption>
               <thead className="bg-muted/50 text-left">

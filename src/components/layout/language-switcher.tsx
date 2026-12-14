@@ -19,7 +19,7 @@ export function LanguageSwitcher() {
           type="button"
           disabled={pending}
           aria-pressed={current === locale}
-          aria-label={t(`locale.${locale}`)}
+          aria-label={`${locale.toUpperCase()} – ${t(`locale.${locale}`)}`}
           title={t(`locale.${locale}`)}
           onClick={() => startTransition(() => setLocale(locale))}
           className={cn(

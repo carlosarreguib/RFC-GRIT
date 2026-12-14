@@ -269,7 +269,7 @@ export function EditableTable<T extends { id: string }>(props: Props<T>) {
           {t("count", { shown: visible.length, total: rows.length })}
         </span>
       </div>
-      <div className="overflow-x-auto rounded-md border">
+      <div tabIndex={0} className="overflow-x-auto rounded-md border">
         <table className="w-full text-sm">
           <thead className="bg-muted text-left text-xs">
             <tr>
