@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { setCurrentMonthOverride } from "./actions";
@@ -20,6 +21,7 @@ export function CurrentMonthControl({
 }) {
   const t = useTranslations("rfc");
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [value, setValue] = useState(currentMonth.slice(0, 7));
   const [pending, start] = useTransition();
   const [failed, setFailed] = useState(false);
@@ -28,7 +30,10 @@ export function CurrentMonthControl({
     start(async () => {
       const res = await setCurrentMonthOverride(ym);
       setFailed(!res.ok);
-      if (res.ok) router.refresh();
+      if (res.ok) {
+        router.refresh();
+        void queryClient.invalidateQueries({ queryKey: ["alerts"] });
+      }
     });
 
   return (

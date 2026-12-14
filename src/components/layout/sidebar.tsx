@@ -16,7 +16,7 @@ export function Sidebar({ onNavigate, role }: { onNavigate?: () => void; role: R
     <div className="flex h-full flex-col gap-2 p-3">
       <div className="flex items-center gap-2 px-2 py-3 font-semibold">
         <Brand className="text-primary size-5" aria-hidden />
-        <span>{t("app.name")}</span>
+        <span translate="no">{t("app.name")}</span>
       </div>
       <nav className="flex flex-col gap-1" aria-label={t("app.name")}>
         {NAV_ITEMS.filter((item) => item.href !== "/users" || canManageUsers(role)).map(

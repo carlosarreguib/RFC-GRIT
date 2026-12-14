@@ -35,3 +35,8 @@ Lecciones: `DataSheetGrid` (por defecto) es la variante **estática** y congela 
 - Excel con `exceljs` en el servidor: cabecera en negrita con filtro y fila fija, anchos, formatos numéricos (kg `#,##0.000`, importes `#,##0.00`, porcentajes `0.0%`) y fechas reales; las cabeceras salen en el idioma del usuario. La exportación completa (solo admin) trae cada tabla de entrada en su hoja, con Compras y Ventas en el orden de columnas del Excel original.
 - PDF con `@react-pdf/renderer` (A4 apaisado): cabecera con nombre de la app, fecha y hora (Europe/Madrid) y usuario; pie con paginación. Los gráficos del Dashboard se dibujan con primitivas SVG del propio PDF (no se pasa por imagen). Solo se usan caracteres que tiene Helvetica (sin ≠, →, ≥).
 - Los tests leen de vuelta los ficheros generados (exceljs y `unpdf`) y comparan las cifras con las de la sección 10.
+
+## Avisos de rotura y guías de interfaz (Fase 9)
+- Los avisos no se guardan: `stockAlerts(rfc)` (motor) los deriva del RFC en cada petición. Sin tablas, sin cron, sin email.
+- Las posiciones con rotura y apertura pendiente de inventario salen en un aviso aparte y más suave (no se ocultan: el KPI del Dashboard las cuenta). Cambiarlo es un cambio de presentación, no de regla de negocio.
+- Se aplicaron las guías `web-design-guidelines` (instaladas con `npx skills add vercel-labs/agent-skills`, no versionadas): enlace de salto al contenido, `transition` explícito en lugar de `transition-all`, `prefers-reduced-motion`, `color-scheme`/`theme-color`, `text-wrap: balance`, `touch-action: manipulation`, `translate="no"` en el nombre de marca, iconos decorativos con `aria-hidden` y botones con `aria-expanded`.

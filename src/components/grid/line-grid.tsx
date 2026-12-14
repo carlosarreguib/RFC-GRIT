@@ -216,6 +216,7 @@ export function LineGrid<R extends BaseRow>(props: LineGridProps<R>) {
     if (refetchTimer.current) clearTimeout(refetchTimer.current);
     refetchTimer.current = setTimeout(() => {
       void queryClient.invalidateQueries({ queryKey: ["grid", entity] });
+      void queryClient.invalidateQueries({ queryKey: ["alerts"] }); // stock may have changed
     }, 700);
   }, [queryClient, entity]);
 

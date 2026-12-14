@@ -64,6 +64,8 @@ export function runEngine(input: EngineInput, options: EngineOptions): EngineRes
 
 export * from "./types";
 export * from "./dates";
+export { stockAlerts } from "./alerts";
+export type { StockAlert } from "./alerts";
 export { dashboard, quotaTable } from "./kpis";
 export type { DashboardResult, DashboardKpis, QuotaTable } from "./kpis";
 export type { DashboardFilters } from "./filters";

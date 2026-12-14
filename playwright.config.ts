@@ -8,6 +8,9 @@ const PORT = 3100;
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  // the real-data pages (Dashboard, grids) take several seconds on a cold server; the defaults (30 s / 5 s) are too tight
+  timeout: 90_000,
+  expect: { timeout: 20_000 },
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,

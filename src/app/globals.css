@@ -196,3 +196,28 @@
   --viz-3: #00a888;
   --viz-4: #d28e05;
 }
+
+/* ---- interface guidelines: native controls, wrapping, touch and reduced motion ---- */
+:root {
+  color-scheme: light;
+}
+.dark {
+  color-scheme: dark;
+}
+html {
+  touch-action: manipulation;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

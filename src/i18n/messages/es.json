@@ -18,7 +18,8 @@
   "header": {
     "language": "Idioma",
     "openMenu": "Abrir menú",
-    "closeMenu": "Cerrar menú"
+    "closeMenu": "Cerrar menú",
+    "skip": "Saltar al contenido"
   },
   "locale": {
     "es": "Español",
@@ -437,7 +438,8 @@
       "min": "Mínimo (t)",
       "minMonth": "Mes del mínimo",
       "toRfc": "Ver el RFC",
-      "grid": "Alarmas de stock: stock final por posición y mes (t)"
+      "grid": "Alarmas de stock: stock final por posición y mes (t)",
+      "pending": "pendiente de inventario"
     },
     "charts": {
       "salesPurchases": "Ventas y compras contadas (t)",
@@ -577,5 +579,16 @@
       "notes": "Notas"
     },
     "recipesNot100": "Productos con receta distinta del 100 %"
+  },
+  "alerts": {
+    "title": "{count, plural, one {# posición con rotura de stock prevista} other {# posiciones con rotura de stock prevista}}",
+    "detail": "primer mes {month}, mínimo {min} t",
+    "more": "y {count} más",
+    "viewRfc": "Ver el RFC",
+    "hide": "Ocultar detalle",
+    "show": "Mostrar detalle",
+    "pendingTitle": "{count, plural, one {# posición con rotura prevista está pendiente de inventario} other {# posiciones con rotura prevista están pendientes de inventario}}",
+    "pendingHint": "Su stock inicial no está cargado (apertura con 0 kg), así que se proyecta desde 0. Carga el inventario real para ver si hay rotura de verdad.",
+    "loadInventory": "Cargar inventario"
   }
 }

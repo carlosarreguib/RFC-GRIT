@@ -54,6 +54,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     filters,
   );
   const k = d.kpis;
+  const pendingInventory = new Set(
+    r.rfc.rows.filter((x) => !x.def.isTotal && x.openingPendingInventory).map((x) => x.def.key),
+  );
   const opt = dashboardOptions(r);
 
   // ----- filters (values mirror the URL)
@@ -303,7 +306,14 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                 <tbody>
                   {d.alarms.breaks.map((b) => (
                     <tr key={b.position} className="border-t" data-testid={`break-${b.position}`}>
-                      <td className="p-1 font-medium">{b.position}</td>
+                      <td className="p-1 font-medium">
+                        {b.position}
+                        {pendingInventory.has(b.position) && (
+                          <span className="text-muted-foreground ml-1 text-xs font-normal">
+                            ({t("alarms.pending")})
+                          </span>
+                        )}
+                      </td>
                       <td className="p-1 text-right">{f.month(b.firstBreakMonth)}</td>
                       <td className="p-1 text-right font-semibold text-red-700 dark:text-red-400">
                         {f.n(b.minStock, 3)}

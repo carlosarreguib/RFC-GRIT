@@ -5,6 +5,7 @@ import { Menu, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { LanguageSwitcher } from "./language-switcher";
 import { Sidebar } from "./sidebar";
+import { StockAlertsBanner } from "./stock-alerts-banner";
 import { UserMenu, type ShellUser } from "./user-menu";
 
 export function AppShell({ children, user }: { children: React.ReactNode; user: ShellUser }) {
@@ -13,6 +14,12 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
 
   return (
     <div className="flex min-h-screen">
+      <a
+        href="#main"
+        className="bg-background text-foreground focus-visible:ring-ring sr-only z-50 rounded-md border px-3 py-2 text-sm font-medium focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus-visible:ring-2"
+      >
+        {t("header.skip")}
+      </a>
       <aside className="bg-card hidden w-60 shrink-0 border-r md:block">
         <Sidebar role={user.role} />
       </aside>
@@ -46,7 +53,10 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
             <UserMenu user={user} />
           </div>
         </header>
-        <main className="flex-1 p-6">{children}</main>
+        <main id="main" tabIndex={-1} className="flex-1 p-6 outline-none">
+          <StockAlertsBanner />
+          {children}
+        </main>
       </div>
     </div>
   );

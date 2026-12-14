@@ -18,7 +18,8 @@
   "header": {
     "language": "Language",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "skip": "Skip to content"
   },
   "locale": {
     "es": "Español",
@@ -437,7 +438,8 @@
       "min": "Minimum (t)",
       "minMonth": "Month of minimum",
       "toRfc": "Open the RFC",
-      "grid": "Stock alarms: closing stock by position and month (t)"
+      "grid": "Stock alarms: closing stock by position and month (t)",
+      "pending": "pending inventory"
     },
     "charts": {
       "salesPurchases": "Counted sales and purchases (t)",
@@ -577,5 +579,16 @@
       "notes": "Notes"
     },
     "recipesNot100": "Products whose recipe is not 100 %"
+  },
+  "alerts": {
+    "title": "{count, plural, one {# position with a forecast stock break} other {# positions with a forecast stock break}}",
+    "detail": "first month {month}, minimum {min} t",
+    "more": "and {count} more",
+    "viewRfc": "Open the RFC",
+    "hide": "Hide details",
+    "show": "Show details",
+    "pendingTitle": "{count, plural, one {# position with a forecast break is pending inventory} other {# positions with a forecast break are pending inventory}}",
+    "pendingHint": "Their opening stock is not loaded yet (opening with 0 kg), so the stock is projected from 0. Load the real inventory to see whether the break is real.",
+    "loadInventory": "Load inventory"
   }
 }

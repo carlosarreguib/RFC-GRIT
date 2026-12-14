@@ -111,11 +111,13 @@ Es la fase más importante: todo lo demás depende de que el motor replique el E
 - PDF (`@react-pdf/renderer`, A4 apaisado): informe de Dashboard (filtros aplicados, KPIs, gráficos, alarmas), informe RFC (stock y WAC por posición) y calendarios de compras y ventas. Cabecera con nombre de la app, fecha/hora de generación y usuario.
 **Aceptación**: los ficheros se abren correctamente; las cifras coinciden con la pantalla.
 
-## Fase 9 – Avisos de rotura de stock en la app (sin email)
+## Fase 9 – Avisos de rotura de stock en la app (sin email) – HECHA
 Decisión 2026-12-14: no se envían emails ni hay tareas programadas. Los avisos se muestran solo en la interfaz.
-- Banner de roturas visible en la app (y bloque de alarmas del Dashboard, ya previsto en la Fase 7): lista de posiciones (sin Totales y sin estado "Pending opening stock") con su primer mes de rotura, mínimo y mes del mínimo, calculado con el motor en cada petición. Enlace al detalle en el RFC.
-- Se pueden descartar o silenciar por usuario, pendiente de definir con el usuario (ver preguntas abiertas).
-**Aceptación**: test que simula datos con y sin roturas y verifica qué posiciones aparecen en el banner.
+- Banner visible en todas las pantallas de la app, calculado por el motor en cada petición (`/api/alerts`, sin estado en base de datos). Se carga después de la página para no retrasarla y se refresca al guardar datos o cambiar el mes simulado. Se puede plegar; la elección se guarda solo en el navegador.
+- Roturas "reales" (banner rojo): posiciones, sin Totales, con stock final < 0 en el año RFC: primer mes, mínimo y mes del mínimo, con enlace al RFC.
+- Posiciones con rotura **pendientes de inventario** (apertura sin cargar o con 0 kg): se listan aparte, en un aviso ámbar más suave, con enlace a Compras. Se muestran (no se ocultan) para que coincidan con el KPI del Dashboard.
+- El bloque de alarmas del Dashboard marca también esas posiciones como "pendiente de inventario".
+**Aceptación**: tests del motor con datos con y sin roturas, comparación con el Excel real (4 posiciones, todas pendientes de inventario) y e2e del banner.
 
 ## Fase 10 – Cierre de año guiado (solo admin)
 Asistente en pasos:
