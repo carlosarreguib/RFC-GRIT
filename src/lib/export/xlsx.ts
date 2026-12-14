@@ -58,7 +58,7 @@ export function addTable<R>(
   header.font = { bold: true };
   header.alignment = { vertical: "middle", wrapText: true };
   header.eachCell((cell) => {
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE5E7EB" } };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE3F1C9" } };
     cell.border = { bottom: { style: "thin", color: { argb: "FF9CA3AF" } } };
   });
   for (const r of rows) {
@@ -95,7 +95,7 @@ export function addKeyValues(
   const h = ws.addRow([headers.label, headers.value, headers.unit]);
   h.font = { bold: true };
   h.eachCell(
-    (c) => (c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE5E7EB" } }),
+    (c) => (c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE3F1C9" } }),
   );
   for (const it of items) {
     const row = ws.addRow([it.label, it.value, it.unit ?? ""]);

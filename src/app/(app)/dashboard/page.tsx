@@ -149,7 +149,10 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     <li className="flex items-center justify-between gap-3" data-testid={testId}>
       <span>{label}</span>
       {href && n > 0 ? (
-        <Link href={href} className="text-primary font-semibold underline-offset-2 hover:underline">
+        <Link
+          href={href}
+          className="text-brand-text font-semibold underline-offset-2 hover:underline"
+        >
           {n}
         </Link>
       ) : (
@@ -324,7 +327,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                 </tbody>
               </table>
             )}
-            <Link href="/rfc" className="text-primary mt-3 inline-block text-xs hover:underline">
+            <Link href="/rfc" className="text-brand-text mt-3 inline-block text-xs hover:underline">
               {t("alarms.toRfc")} →
             </Link>
           </CardContent>

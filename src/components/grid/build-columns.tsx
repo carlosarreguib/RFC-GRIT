@@ -129,9 +129,7 @@ export function buildColumns<R extends BaseRow>(
       grow: 0,
       shrink: 0,
       headerClassName:
-        [spec.kind === "calc" ? "header-calc" : "", spec.sticky ? `stk stk-${spec.id}` : ""]
-          .filter(Boolean)
-          .join(" ") || undefined,
+        [spec.kind === "calc" ? "header-calc" : ""].filter(Boolean).join(" ") || undefined,
     };
     const disabled = ({ rowData }: { rowData: R }) =>
       spec.kind === "calc" || !canEdit(rowData) || !!spec.disabled?.(rowData, ctx);

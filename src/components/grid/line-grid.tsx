@@ -478,7 +478,6 @@ export function LineGrid<R extends BaseRow>(props: LineGridProps<R>) {
     const spec = columnId ? specById.get(columnId) : undefined;
     if (!spec) return undefined;
     const classes: string[] = [];
-    if (spec.sticky) classes.push(`stk stk-${spec.id}`);
     const field = spec.issueField ?? spec.id;
     if (issuesFor(row.id)?.some((i) => i.field === field)) classes.push("cell-error");
     if (spec.kind === "calc") classes.push("cell-calc");
@@ -494,22 +493,6 @@ export function LineGrid<R extends BaseRow>(props: LineGridProps<R>) {
     return "row-draft";
   };
 
-  // frozen columns: left offsets = measured gutter width + widths of the frozen columns before
-  const stickyCss = useMemo(() => {
-    let left = 0;
-    const frozen = specs.filter((sp) => sp.sticky);
-    return frozen
-      .map((sp, i) => {
-        const rule = `.line-grid .stk-${sp.id}{left:calc(var(--gutter-w,44px) + ${left}px)}${
-          i === frozen.length - 1
-            ? `.line-grid .stk-${sp.id}{box-shadow:2px 0 0 var(--border)}`
-            : ""
-        }`;
-        left += sp.width;
-        return rule;
-      })
-      .join("");
-  }, [specs]);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [gridHeight, setGridHeight] = useState(560);
   useLayoutEffect(() => {
@@ -580,7 +563,6 @@ export function LineGrid<R extends BaseRow>(props: LineGridProps<R>) {
 
   return (
     <div ref={wrapRef} className="line-grid flex flex-col gap-3">
-      <style>{stickyCss}</style>
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label={t("range")} className="flex rounded-md border">
           {(["current", "all"] as const).map((r) => (

@@ -41,8 +41,6 @@ export interface ColSpec<R extends BaseRow> {
   issueField?: string;
   /** text used for filtering/sorting/search (defaults to String(get(row))) */
   text?: (r: R, ctx: GridCtx) => string;
-  /** frozen on the left while scrolling horizontally */
-  sticky?: boolean;
   /** shown in the Excel-order paste dialog (editable input columns only) */
   paste?: boolean;
   calcFormat?: (value: unknown, ctx: GridCtx) => string;

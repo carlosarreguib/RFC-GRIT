@@ -12,7 +12,7 @@ Requisitos del plan: licencia válida para uso comercial interno, virtualizació
 | Handsontable | no comercial | – | sí | descartada: licencia |
 | TanStack Table + Virtual | MIT | sí | todo a mano | descartada: coste de construir la edición y el portapapeles |
 
-Cómo cubre los requisitos: virtualiza filas y columnas con TanStack Virtual (la carga con 3 500 filas × 30 columnas es fluida); columnas propias (`createTextColumn` + parsers por idioma); pegado de rangos nativo; columnas fijas a la izquierda con CSS `position: sticky` (el gutter ya lo es); filtros y orden por columna y buscador global se implementan sobre los datos (la librería no los trae).
+Cómo cubre los requisitos: virtualiza filas y columnas con TanStack Virtual (la carga con 3 500 filas × 30 columnas es fluida); columnas propias (`createTextColumn` + parsers por idioma); pegado de rangos nativo; solo el número de fila queda fijo (el gutter de la librería): las columnas de datos no se pueden congelar porque la virtualización de columnas desmonta las que salen de la vista; filtros y orden por columna y buscador global se implementan sobre los datos (la librería no los trae).
 
 Lecciones: `DataSheetGrid` (por defecto) es la variante **estática** y congela `columns`, `rowClassName` y `createRow` en el primer render; hay que usar `DynamicDataSheetGrid`. Los valores de las celdas viven en `<input>`, no en `textContent` (los tests deben leer `inputValue`).
 

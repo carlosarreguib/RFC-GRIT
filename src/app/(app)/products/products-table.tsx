@@ -84,7 +84,7 @@ export function ProductsTable({ rows, canEdit }: { rows: ProductRow[]; canEdit: 
         {
           header: t("recipe"),
           render: (r) => (
-            <Link href={`/products/${r.id}`} className="text-primary hover:underline">
+            <Link href={`/products/${r.id}`} className="text-brand-text hover:underline">
               {formatNumber(Math.round(r.recipeTotal * 1e4) / 100, locale)} % →
             </Link>
           ),
