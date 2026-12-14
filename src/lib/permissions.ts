@@ -25,8 +25,6 @@ export const PERMISSIONS = {
   masterData: { admin: true, compras: false, comercial: false, consulta: false }, // products, recipes, lists, statuses, settings, quotas
   users: { admin: true, compras: false, comercial: false, consulta: false },
   yearClose: { admin: true, compras: false, comercial: false, consulta: false },
-  /** default for `profiles.alerts_opt_in` when a user of that role is created */
-  alertsByDefault: { admin: true, compras: true, comercial: false, consulta: false },
 } as const satisfies {
   purchaseTypes: Record<Role, readonly PurchaseType[]>;
   saleTypes: Record<Role, readonly SaleType[]>;
@@ -34,7 +32,6 @@ export const PERMISSIONS = {
   masterData: Record<Role, boolean>;
   users: Record<Role, boolean>;
   yearClose: Record<Role, boolean>;
-  alertsByDefault: Record<Role, boolean>;
 };
 
 export const canEditPurchaseType = (role: Role, type: PurchaseType) =>

@@ -5,15 +5,16 @@ import { Menu, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { LanguageSwitcher } from "./language-switcher";
 import { Sidebar } from "./sidebar";
+import { UserMenu, type ShellUser } from "./user-menu";
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children, user }: { children: React.ReactNode; user: ShellUser }) {
   const t = useTranslations();
   const [open, setOpen] = useState(false);
 
   return (
     <div className="flex min-h-screen">
       <aside className="bg-card hidden w-60 shrink-0 border-r md:block">
-        <Sidebar />
+        <Sidebar role={user.role} />
       </aside>
 
       {open && (
@@ -25,7 +26,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             onClick={() => setOpen(false)}
           />
           <aside className="bg-card absolute inset-y-0 left-0 w-64 shadow-lg">
-            <Sidebar onNavigate={() => setOpen(false)} />
+            <Sidebar role={user.role} onNavigate={() => setOpen(false)} />
           </aside>
         </div>
       )}
@@ -40,8 +41,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-4">
             <LanguageSwitcher />
+            <UserMenu user={user} />
           </div>
         </header>
         <main className="flex-1 p-6">{children}</main>

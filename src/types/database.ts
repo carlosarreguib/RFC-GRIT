@@ -14,37 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      alert_log: {
-        Row: {
-          error: string | null
-          id: string
-          kind: string
-          ok: boolean
-          payload: Json | null
-          recipient: string
-          sent_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          error?: string | null
-          id?: string
-          kind: string
-          ok?: boolean
-          payload?: Json | null
-          recipient: string
-          sent_at?: string
-        }
-        Update: {
-          error?: string | null
-          id?: string
-          kind?: string
-          ok?: boolean
-          payload?: Json | null
-          recipient?: string
-          sent_at?: string
-        }
-        Relationships: []
-      }
       companies: {
         Row: {
           created_at: string
@@ -170,7 +139,6 @@ export type Database = {
       profiles: {
         Row: {
           active: boolean
-          alerts_opt_in: boolean
           created_at: string
           full_name: string | null
           id: string
@@ -182,7 +150,6 @@ export type Database = {
         ComputedFields: never
         Insert: {
           active?: boolean
-          alerts_opt_in?: boolean
           created_at?: string
           full_name?: string | null
           id: string
@@ -193,7 +160,6 @@ export type Database = {
         }
         Update: {
           active?: boolean
-          alerts_opt_in?: boolean
           created_at?: string
           full_name?: string | null
           id?: string
@@ -547,31 +513,6 @@ export type Database = {
           basis?: Database["public"]["Enums"]["status_basis"]
           name?: string
           probability?: number
-        }
-        Relationships: []
-      }
-      stock_alert_state: {
-        Row: {
-          first_break_month: string | null
-          min_month: string | null
-          min_stock: number | null
-          position: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          first_break_month?: string | null
-          min_month?: string | null
-          min_stock?: number | null
-          position: string
-          updated_at?: string
-        }
-        Update: {
-          first_break_month?: string | null
-          min_month?: string | null
-          min_stock?: number | null
-          position?: string
-          updated_at?: string
         }
         Relationships: []
       }

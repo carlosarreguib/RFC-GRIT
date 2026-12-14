@@ -50,7 +50,7 @@ describe("RLS is enabled on every table and anon has no access", () => {
     const { rows } = await db.pg.query<{ relname: string; relrowsecurity: boolean }>(
       "select c.relname, c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r'",
     );
-    expect(rows.length).toBeGreaterThanOrEqual(15);
+    expect(rows.length).toBe(13);
     expect(rows.filter((r) => !r.relrowsecurity).map((r) => r.relname)).toEqual([]);
   });
 
@@ -85,17 +85,6 @@ describe("read access", () => {
       async (q) => (await q("select count(*)::int as n from purchases")).rows[0]!.n,
     );
     expect(n).toBe(0);
-  });
-
-  it("alert_log is readable only by admin", async () => {
-    await db.pg.query("insert into alert_log (recipient, kind) values ('x@y.z', 'test')");
-    const count = (role: Role) =>
-      db.asUser(
-        u(role),
-        async (q) => (await q("select count(*)::int as n from alert_log")).rows[0]!.n,
-      );
-    expect(await count("admin")).toBe(1);
-    for (const r of ["compras", "comercial", "consulta"] as const) expect(await count(r)).toBe(0);
   });
 });
 
@@ -218,27 +207,24 @@ describe("admin-only tables", () => {
       expect(await allowed(u(role), s), role).toBe(false);
   });
 
-  it("nobody but the secret key writes stock_alert_state or alert_log", async () => {
-    for (const role of ["admin", "compras", "comercial", "consulta"] as const) {
-      expect(
-        await allowed(u(role), "insert into stock_alert_state (position) values ('R-134a EU')"),
-        role,
-      ).toBe(false);
-      expect(
-        await allowed(u(role), "insert into alert_log (recipient, kind) values ('a@b.c','x')"),
-        role,
-      ).toBe(false);
-    }
+  it("the e-mail alert tables and the opt-in column no longer exist", async () => {
+    const t = await db.pg.query<{ n: number }>(
+      "select count(*)::int as n from information_schema.tables where table_schema='public' and table_name in ('alert_log','stock_alert_state')",
+    );
+    const c = await db.pg.query<{ n: number }>(
+      "select count(*)::int as n from information_schema.columns where table_name='profiles' and column_name='alerts_opt_in'",
+    );
+    expect(t.rows[0]!.n + c.rows[0]!.n).toBe(0);
   });
 });
 
 describe("profiles", () => {
-  it("a user can change their own locale and alerts but not their role", async () => {
+  it("a user can change their own locale and name but not their role", async () => {
     for (const role of ["compras", "comercial", "consulta"] as const) {
       expect(
         await allowed(
           u(role),
-          "update profiles set locale = 'en', alerts_opt_in = true where id = $1",
+          "update profiles set locale = 'en', full_name = 'Me' where id = $1",
           [u(role)],
         ),
         role,
