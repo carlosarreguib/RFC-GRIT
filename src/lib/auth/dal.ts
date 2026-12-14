@@ -11,6 +11,8 @@ export interface CurrentUser {
   fullName: string | null;
   role: Role;
   repId: string | null;
+  /** code of the user's sales rep (e.g. "FM"), if any */
+  repCode: string | null;
   locale: Locale;
 }
 
@@ -27,7 +29,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, full_name, role, rep_id, locale, active")
+    .select("id, full_name, role, rep_id, locale, active, rep:reps(code)")
     .eq("id", claims.sub)
     .maybeSingle();
   if (!profile || !profile.active) return null;
@@ -38,6 +40,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     fullName: profile.full_name,
     role: profile.role,
     repId: profile.rep_id,
+    repCode: profile.rep?.code ?? null,
     locale: profile.locale === "en" ? "en" : "es",
   };
 });

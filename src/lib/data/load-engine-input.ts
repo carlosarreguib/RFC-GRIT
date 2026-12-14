@@ -81,6 +81,7 @@ export async function loadEngineInput(supabase: Client): Promise<EngineInput> {
 
   const settings: Settings = {
     openingDate: settingsRes.data.opening_date,
+    currentMonthOverride: settingsRes.data.current_month_override,
     pipelineThreshold: settingsRes.data.pipeline_threshold,
     quotas: Object.fromEntries((quotaRows.data ?? []).map((q) => [q.year, q.quota_tco2eq])),
   };
@@ -144,6 +145,7 @@ export async function loadEngineInput(supabase: Client): Promise<EngineInput> {
     prob: l.prob,
     notes: l.notes,
     source: l.source,
+    updatedAt: l.updated_at,
   }));
 
   const sales: SaleInput[] = saleRows.map((l) => ({
@@ -163,6 +165,7 @@ export async function loadEngineInput(supabase: Client): Promise<EngineInput> {
     euPct: fractions(l.eu_pct_by_component),
     aerosolPct: l.aerosol_pct,
     notes: l.notes,
+    updatedAt: l.updated_at,
   }));
 
   return { settings, statuses, markets, products, purchases, sales };

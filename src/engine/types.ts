@@ -54,6 +54,8 @@ export interface PurchaseInput {
   notes: string | null;
   /** origin of the line (Excel column AS), informational */
   source?: string | null;
+  /** `updated_at` of the stored row (optimistic concurrency); absent for lines not yet saved */
+  updatedAt?: string | null;
 }
 
 export interface SaleInput {
@@ -74,11 +76,15 @@ export interface SaleInput {
   euPct: Record<string, number | null>;
   aerosolPct: number | null;
   notes: string | null;
+  /** `updated_at` of the stored row (optimistic concurrency) */
+  updatedAt?: string | null;
 }
 
 export interface Settings {
   /** `YYYY-MM-DD` (first day of the RFC year) */
   openingDate: string;
+  /** `YYYY-MM-DD` override of the current month (null/absent = use today) */
+  currentMonthOverride?: string | null;
   /** null = disabled */
   pipelineThreshold: number | null;
   /** year → annual F-Gas quota in tCO2eq (null/absent = not set) */

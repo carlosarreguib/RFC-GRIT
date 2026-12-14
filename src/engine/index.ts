@@ -68,4 +68,11 @@ export { dashboard, quotaTable } from "./kpis";
 export type { DashboardResult, DashboardKpis, QuotaTable } from "./kpis";
 export type { DashboardFilters } from "./filters";
 export { purchaseForecast, salesForecast } from "./forecasts";
-export { validatePurchase, validateSale } from "./quality";
+export {
+  envFromData,
+  validatePurchase,
+  validateSale,
+  validationData,
+  validationEnv,
+} from "./quality";
+export type { FieldIssue, ValidationData, ValidationEnv } from "./quality";

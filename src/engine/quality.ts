@@ -1,7 +1,7 @@
 import type { Ctx } from "./context";
-import type { ProductCalc, PurchaseInput, SaleInput } from "./types";
+import type { Product, ProductCalc, PurchaseInput, SaleInput, StatusDef } from "./types";
 
-export type IssueCode = "required" | "range";
+export type IssueCode = "required" | "range" | "unknown";
 export interface FieldIssue {
   field: string;
   code: IssueCode;
@@ -12,32 +12,84 @@ export const DATE_MAX = "2040-12-31";
 
 const blank = (x: unknown) => x === null || x === undefined || x === "";
 
-function zeProducts(ctx: Ctx): Set<string> {
-  const s = new Set<string>();
-  for (const p of ctx.input.products) {
+/**
+ * What the validators need to know about the master data. Small and serializable-friendly so the
+ * same validation runs in the browser (live grid validation) and on the server (actions).
+ */
+export interface ValidationEnv {
+  /** R-1234ze and its aerosol grade */
+  zeProducts: Set<string>;
+  /** does the product's recipe contain ze? */
+  recipeHasZe: (product: string) => boolean;
+  /** basis of a status name ("Forecast", …) */
+  statusBasis: (status: string) => string | undefined;
+}
+
+export function validationEnv(products: Product[], statuses: StatusDef[]): ValidationEnv {
+  const byName = new Map(products.map((p) => [p.name, p]));
+  const zeProducts = new Set<string>();
+  for (const p of products) {
     if (p.aerosolGradeProduct) {
-      s.add(p.name);
-      s.add(p.aerosolGradeProduct);
+      zeProducts.add(p.name);
+      zeProducts.add(p.aerosolGradeProduct);
     }
   }
-  return s;
+  const statusBasis = new Map(statuses.map((s) => [s.name, s.basis as string]));
+  return {
+    zeProducts,
+    recipeHasZe: (product) =>
+      Object.keys(byName.get(product)?.recipe ?? {}).some(
+        (c) => !!byName.get(c)?.aerosolGradeProduct,
+      ),
+    statusBasis: (status) => statusBasis.get(status),
+  };
 }
 
-function recipeHasZe(ctx: Ctx, product: string): boolean {
-  return (ctx.stockRecipe.get(product) ?? []).some(
-    ({ component }) => !!ctx.products.get(component)?.aerosolGradeProduct,
-  );
+/** Plain-data form of the environment (JSON-safe) to ship it to the browser. */
+export interface ValidationData {
+  zeProducts: string[];
+  recipeHasZe: string[];
+  statusBasis: Record<string, string>;
 }
+
+export function validationData(products: Product[], statuses: StatusDef[]): ValidationData {
+  const env = validationEnv(products, statuses);
+  return {
+    zeProducts: [...env.zeProducts],
+    recipeHasZe: products.filter((p) => env.recipeHasZe(p.name)).map((p) => p.name),
+    statusBasis: Object.fromEntries(statuses.map((s) => [s.name, s.basis as string])),
+  };
+}
+
+export function envFromData(d: ValidationData): ValidationEnv {
+  const ze = new Set(d.zeProducts);
+  const withZe = new Set(d.recipeHasZe);
+  return {
+    zeProducts: ze,
+    recipeHasZe: (p) => withZe.has(p),
+    statusBasis: (s) => d.statusBasis[s],
+  };
+}
+
+export const envFromCtx = (ctx: Ctx): ValidationEnv =>
+  validationEnv(ctx.input.products, ctx.input.statuses);
+
+const asEnv = (e: Ctx | ValidationEnv): ValidationEnv => ("zeProducts" in e ? e : envFromCtx(e));
 
 const inFraction = (x: number | null) => x === null || (x >= 0 && x <= 1);
-const inDates = (d: string | null) => d === null || (d >= DATE_MIN && d <= DATE_MAX);
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const inDates = (d: string | null) =>
+  d === null || (ISO_DATE.test(d) && d >= DATE_MIN && d <= DATE_MAX);
+/** typed text that could not be parsed is kept as NaN so it shows up as an error, not as empty */
+const notFinite = (x: number | null) => typeof x === "number" && !Number.isFinite(x);
 
 /** DOMAIN_RULES §8 – validation of a purchase line (required fields and ranges). */
-export function validatePurchase(l: PurchaseInput, ctx: Ctx): FieldIssue[] {
+export function validatePurchase(l: PurchaseInput, ctxOrEnv: Ctx | ValidationEnv): FieldIssue[] {
+  const env = asEnv(ctxOrEnv);
   const out: FieldIssue[] = [];
   const req = (field: string, value: unknown) =>
     blank(value) && out.push({ field, code: "required" });
-  const ze = zeProducts(ctx);
+  const ze = env.zeProducts;
 
   req("type", l.type);
   req("deliveryDate", l.deliveryDate);
@@ -57,24 +109,28 @@ export function validatePurchase(l: PurchaseInput, ctx: Ctx): FieldIssue[] {
   if (!inFraction(l.prob)) out.push({ field: "prob", code: "range" });
   if (!inDates(l.deliveryDate)) out.push({ field: "deliveryDate", code: "range" });
   if (!inDates(l.orderDate)) out.push({ field: "orderDate", code: "range" });
+  for (const f of ["qty", "price", "prob"] as const) {
+    if (notFinite(l[f]) && !out.some((i) => i.field === f)) out.push({ field: f, code: "range" });
+  }
   return out;
 }
 
 /** DOMAIN_RULES §8 – validation of a sales line. */
-export function validateSale(l: SaleInput, ctx: Ctx): FieldIssue[] {
+export function validateSale(l: SaleInput, ctxOrEnv: Ctx | ValidationEnv): FieldIssue[] {
+  const env = asEnv(ctxOrEnv);
   const out: FieldIssue[] = [];
   const req = (field: string, value: unknown) =>
     blank(value) && out.push({ field, code: "required" });
-  const ze = zeProducts(ctx);
+  const ze = env.zeProducts;
 
   req("type", l.type);
   req("date", l.date);
   req("product", l.product);
   req("qty", l.qty);
   req("market", l.market);
-  if (recipeHasZe(ctx, l.product) && !ze.has(l.product)) req("aerosolPct", l.aerosolPct);
+  if (env.recipeHasZe(l.product) && !ze.has(l.product)) req("aerosolPct", l.aerosolPct);
   if (l.type !== "Adjustment") req("status", l.status);
-  const forecast = l.status !== null && ctx.statuses.get(l.status)?.basis === "Forecast";
+  const forecast = l.status !== null && env.statusBasis(l.status) === "Forecast";
   if (l.type !== "Adjustment" && !forecast) {
     req("customer", l.customer);
     req("price", l.price);
@@ -86,6 +142,9 @@ export function validateSale(l: SaleInput, ctx: Ctx): FieldIssue[] {
   for (const v of Object.values(l.euPct))
     if (!inFraction(v)) out.push({ field: "euPct", code: "range" });
   if (!inDates(l.date)) out.push({ field: "date", code: "range" });
+  for (const f of ["qty", "price", "prob", "aerosolPct"] as const) {
+    if (notFinite(l[f]) && !out.some((i) => i.field === f)) out.push({ field: f, code: "range" });
+  }
   return out;
 }
 
@@ -99,11 +158,12 @@ export interface QualityReport {
 /** DOMAIN_RULES §5.6 */
 export function computeQuality(ctx: Ctx, calcs: Map<string, ProductCalc>): QualityReport {
   const hasRequired = (issues: FieldIssue[]) => issues.some((i) => i.code === "required");
+  const env = envFromCtx(ctx);
   const purchasesWithMissing = ctx.input.purchases
-    .filter((l) => hasRequired(validatePurchase(l, ctx)))
+    .filter((l) => hasRequired(validatePurchase(l, env)))
     .map((l) => l.id);
   const salesWithMissing = ctx.input.sales
-    .filter((l) => hasRequired(validateSale(l, ctx)))
+    .filter((l) => hasRequired(validateSale(l, env)))
     .map((l) => l.id);
   const productsRecipeNot100 = ctx.input.products
     .filter((p) => Number((calcs.get(p.name)?.recipeTotal ?? 1).toFixed(6)) !== 1)
