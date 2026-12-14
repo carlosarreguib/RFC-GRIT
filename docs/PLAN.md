@@ -7,7 +7,7 @@ Lee primero `CLAUDE.md` y `docs/DOMAIN_RULES.md`. Ejecuta las fases en orden. Al
 - Login solo con **email y contraseña** (Supabase Auth). Sin registro público: los usuarios los crea un admin.
 - Edición de compras y ventas en **rejilla tipo Excel**.
 - **Migración única** desde el Excel actual (no hace falta un importador permanente).
-- Extras: exportar vistas a **Excel**, informes en **PDF**, **avisos de rotura de stock** por email y **cierre de año guiado**.
+- Extras: exportar vistas a **Excel**, informes en **PDF**, **avisos de rotura de stock dentro de la app (sin email)** y **cierre de año guiado**.
 - Interfaz en **español e inglés** con selector (español por defecto).
 - Ya existen: repositorio en GitHub, proyecto en Vercel y proyecto en Supabase.
 
@@ -23,7 +23,6 @@ Lee primero `CLAUDE.md` y `docs/DOMAIN_RULES.md`. Ejecuta las fases en orden. Al
 | Productos, recetas, listas, statuses, settings, cuotas | ✓ | – | – | – |
 | Usuarios y roles | ✓ | – | – | – |
 | Cierre de año | ✓ | – | – | – |
-| Recibir avisos de rotura (por defecto) | ✓ | ✓ | opcional | opcional |
 
 ---
 
@@ -31,7 +30,7 @@ Lee primero `CLAUDE.md` y `docs/DOMAIN_RULES.md`. Ejecuta las fases en orden. Al
 - Copiar `CLAUDE.md` en la raíz y `PLAN.md` + `DOMAIN_RULES.md` en `docs/`.
 - Copiar el Excel a `data/RFC_Refrigerants.xlsx`.
 - Variables de entorno en `.env.local` y en Vercel (comprueba en la documentación actual de Supabase si el proyecto usa claves *publishable/secret* o *anon/service_role* y nómbralas en consecuencia):
-  `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (o ANON), `SUPABASE_SECRET_KEY` (o SERVICE_ROLE), `RESEND_API_KEY`, `ALERTS_FROM_EMAIL`, `CRON_SECRET`, `APP_URL`.
+  `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (o ANON), `SUPABASE_SECRET_KEY` (o SERVICE_ROLE), `APP_URL` (Resend y CRON_SECRET descartados: sin emails ni cron).
 - En Supabase Auth: desactivar el registro público y configurar las URLs de redirección (local y Vercel).
 **Aceptación**: verificas que existen los ficheros y variables (sin imprimir valores secretos) y que `data/` y `tests/fixtures/` están en `.gitignore`.
 
@@ -75,7 +74,7 @@ Es la fase más importante: todo lo demás depende de que el motor replique el E
 ## Fase 4 – Autenticación, usuarios e idioma
 - Login con email y contraseña, "olvidé mi contraseña", cambio de contraseña, cierre de sesión. Rutas protegidas (consulta la forma actual recomendada por Next.js/Supabase para proteger rutas y refrescar la sesión).
 - `scripts/create-admin.ts` (`npm run create-admin -- email`) para el primer admin.
-- Página Usuarios (solo admin): crear usuario (email + contraseña temporal o invitación), asignar rol y comercial, activar/desactivar, activar avisos.
+- Página Usuarios (solo admin): crear usuario (email + contraseña temporal o invitación), asignar rol y comercial, activar/desactivar.
 - Preferencia de idioma en el perfil (con cookie de respaldo).
 **Aceptación**: e2e: admin crea un usuario "comercial", este entra, ve todo y no puede editar compras.
 
@@ -112,12 +111,11 @@ Es la fase más importante: todo lo demás depende de que el motor replique el E
 - PDF (`@react-pdf/renderer`, A4 apaisado): informe de Dashboard (filtros aplicados, KPIs, gráficos, alarmas), informe RFC (stock y WAC por posición) y calendarios de compras y ventas. Cabecera con nombre de la app, fecha/hora de generación y usuario.
 **Aceptación**: los ficheros se abren correctamente; las cifras coinciden con la pantalla.
 
-## Fase 9 – Avisos de rotura de stock
-- Ruta `/api/cron/stock-alerts` protegida con `CRON_SECRET` y programada en `vercel.json` (Vercel Cron, una vez al día por la mañana, hora de Madrid; recuerda que Vercel Cron usa UTC).
-- Ejecuta el motor; para cada posición (sin Totales y sin estado "Pending opening stock") compara con `stock_alert_state`. Envía email (Resend) solo si hay **una rotura nueva, se adelanta el mes de rotura o empeora el mínimo**; también un aviso cuando una rotura desaparece.
-- Destinatarios: usuarios activos con `alerts_opt_in`. Email en el idioma del usuario con tabla de posiciones y enlace al RFC. Registro en `alert_log`.
-- Botón "Enviar prueba" para admin y banner de roturas en la app.
-**Aceptación**: test que simula estados previos y verifica qué avisos se generan; email de prueba recibido.
+## Fase 9 – Avisos de rotura de stock en la app (sin email)
+Decisión 2026-12-14: no se envían emails ni hay tareas programadas. Los avisos se muestran solo en la interfaz.
+- Banner de roturas visible en la app (y bloque de alarmas del Dashboard, ya previsto en la Fase 7): lista de posiciones (sin Totales y sin estado "Pending opening stock") con su primer mes de rotura, mínimo y mes del mínimo, calculado con el motor en cada petición. Enlace al detalle en el RFC.
+- Se pueden descartar o silenciar por usuario, pendiente de definir con el usuario (ver preguntas abiertas).
+**Aceptación**: test que simula datos con y sin roturas y verifica qué posiciones aparecen en el banner.
 
 ## Fase 10 – Cierre de año guiado (solo admin)
 Asistente en pasos:

@@ -31,7 +31,7 @@ Documentos que debes leer antes de trabajar:
 - Datos en cliente: TanStack Query. Validación: zod (compartida cliente/servidor).
 - i18n: next-intl, locales `es` (por defecto) y `en`, selector en la cabecera, preferencia guardada en el perfil.
 - Exportación: `exceljs` (Excel) y `@react-pdf/renderer` (PDF).
-- Email: Resend. Tareas programadas: Vercel Cron.
+- Sin emails ni tareas programadas (decisión 2026-12-14): los avisos de rotura de stock se muestran solo dentro de la app (banner y Dashboard). Resend y Vercel Cron quedan descartados.
 - Tests: Vitest (unitarios, motor de cálculo) y Playwright (e2e de flujos clave).
 
 ## Arquitectura (decisiones fijas)
