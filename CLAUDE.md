@@ -53,5 +53,6 @@ Documentos que debes leer antes de trabajar:
 
 - Existen: `npm run dev` · `build` · `lint` · `typecheck` · `test` (Vitest) · `test:e2e` (Playwright) · `format` · `format:check`
 - `npm run fixtures:extract` (extrae los valores calculados del Excel a `tests/fixtures/`, necesario para los tests dorados; sin Excel/fixtures esos tests se omiten)
-- Pendientes (se añaden en su fase): `db:types`, `migrate:excel`, `create-admin`
+- `npm run test:rls` (migraciones + RLS sobre Postgres real en memoria con PGlite, sin Docker) · `npm run db:types:offline` (regenera `src/types/database.ts` desde las migraciones) · `npm run db:types` (contra el proyecto Supabase enlazado)
+- Pendientes (se añaden en su fase): `migrate:excel`, `create-admin`
 - **Windows**: la ruta del proyecto contiene `&`, que rompe los shims `.cmd` de `npm run`. Ejecuta npm con `NPM_CONFIG_SCRIPT_SHELL` apuntando a Git Bash (`C:\Program Files\Git\usr\bin\bash.exe`). En CI (Linux) no hace falta.
