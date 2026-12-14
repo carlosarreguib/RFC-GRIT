@@ -10,7 +10,7 @@ Una distribuidora de gases refrigerantes (HFC / HFO / HC) la usa para:
 3. Valorar el stock a coste medio ponderado (WAC) y calcular coste y margen de cada venta.
 4. Controlar la cuota F-Gas (tCO2eq) consumida por las compras de origen China.
 
-Documentos que debes leer antes de trabajar:
+Documentos que debes leer antes de trabajar (y `docs/BRAND.md` cuando toques el diseño: colores corporativos de GRIT):
 
 - `docs/PLAN.md` → fases, tareas, criterios de aceptación y checkpoints.
 - `docs/DOMAIN_RULES.md` → reglas de negocio exactas (fuente de verdad del motor de cálculo) y valores de referencia para tests.
