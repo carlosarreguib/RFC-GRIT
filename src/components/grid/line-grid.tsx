@@ -50,6 +50,8 @@ export interface LineGridProps<R extends BaseRow> {
   actions: LineGridActions<R>;
   /** extra content for the detail panel of the active row */
   detail?: (row: R, ctx: GridCtx) => React.ReactNode;
+  /** start showing only the lines with mandatory fields empty (link from the Dashboard checks) */
+  onlyInvalid?: boolean;
   /** builds a row from pasted cells (text), one entry per `paste` column in order */
   pasteColumns: ColSpec<R>[];
 }
@@ -72,6 +74,7 @@ function orderFor<R extends BaseRow>(
   sort: SortState | null,
   filters: Record<string, string>,
   search: string,
+  predicate?: (row: R) => boolean,
 ): string[] {
   const textOf = (spec: ColSpec<R>, r: R) =>
     (spec.text ? spec.text(r, ctx) : String(spec.get(r) ?? "")).toLowerCase();
@@ -83,6 +86,7 @@ function orderFor<R extends BaseRow>(
       if (spec && !textOf(spec, r).includes(v.trim().toLowerCase())) return false;
     }
     if (needle && !specs.some((s) => textOf(s, r).includes(needle))) return false;
+    if (predicate && !predicate(r)) return false;
     return true;
   });
   if (sort) {
@@ -153,11 +157,25 @@ export function LineGrid<R extends BaseRow>(props: LineGridProps<R>) {
   const [sort, setSort] = useState<SortState | null>(null);
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [search, setSearch] = useState("");
+  const [onlyInvalid, setOnlyInvalid] = useState(props.onlyInvalid ?? false);
+  const hasRequiredIssue = useCallback(
+    (row: R) => validate(row, ctx).some((i) => i.code === "required"),
+    [validate, ctx],
+  );
+  const predicate = onlyInvalid ? hasRequiredIssue : undefined;
 
   // visible order (ids). Recomputed when sort/filter/search/range or the loaded rows change,
   // NOT when a cell is edited (so a row does not jump away under the cursor).
   const [order, setOrder] = useState<string[]>(() =>
-    orderFor(serverRows, specs, ctx, null, {}, ""),
+    orderFor(
+      serverRows,
+      specs,
+      ctx,
+      null,
+      {},
+      "",
+      props.onlyInvalid ? hasRequiredIssue : undefined,
+    ),
   );
   const orderKey = useRef("");
   useEffect(() => {
@@ -176,8 +194,8 @@ export function LineGrid<R extends BaseRow>(props: LineGridProps<R>) {
     }
     orderKey.current = key;
     const drafts = Object.keys(localRef.current).filter((id) => isNew(id));
-    setOrder([...drafts, ...orderFor(serverRows, specs, ctx, sort, filters, search)]);
-  }, [serverRows, sort, filters, search, range, specs, ctx]);
+    setOrder([...drafts, ...orderFor(serverRows, specs, ctx, sort, filters, search, predicate)]);
+  }, [serverRows, sort, filters, search, range, specs, ctx, onlyInvalid, predicate]);
 
   const view: R[] = useMemo(
     () =>
@@ -537,6 +555,15 @@ export function LineGrid<R extends BaseRow>(props: LineGridProps<R>) {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
+        {onlyInvalid && (
+          <button
+            type="button"
+            onClick={() => setOnlyInvalid(false)}
+            className="rounded-md border border-amber-500/50 bg-amber-500/10 px-2 py-1 text-xs"
+          >
+            {t("onlyIncomplete")} ✕
+          </button>
+        )}
         {props.canCreate && (
           <>
             <Button size="sm" onClick={addRow}>

@@ -179,3 +179,20 @@
 .line-grid .dsg-cell-header.stk {
   z-index: 25;
 }
+
+/* ---- chart palette (validated categorical order; text/grid use neutral tokens) ---- */
+:root {
+  --viz-1: #257de0; /* blue   */
+  --viz-2: #f47230; /* orange */
+  --viz-3: #00b894; /* aqua   */
+  --viz-4: #f2a600; /* yellow */
+  --viz-grid: color-mix(in oklab, var(--foreground) 10%, transparent);
+  --viz-text: var(--muted-foreground);
+  --viz-surface: var(--card);
+}
+.dark {
+  --viz-1: #338ced;
+  --viz-2: #e76624;
+  --viz-3: #00a888;
+  --viz-4: #d28e05;
+}

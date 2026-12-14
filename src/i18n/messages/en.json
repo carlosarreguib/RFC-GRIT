@@ -228,7 +228,8 @@
       "copy": "Copy",
       "cut": "Cut",
       "paste": "Paste"
-    }
+    },
+    "onlyIncomplete": "Only lines with mandatory fields empty"
   },
   "editable": {
     "search": "Search…",
@@ -326,6 +327,194 @@
       "forbidden": "Only an administrator can change the recipe.",
       "invalid": "Invalid recipe.",
       "over": "The components add up to more than 100 %."
+    }
+  },
+  "filters": {
+    "title": "Filters",
+    "all": "All",
+    "clear": "Clear filters"
+  },
+  "rfc": {
+    "title": "RFC",
+    "subtitle": "Projected stock (t), weighted average cost (€/kg) and movements over the 12 months of the RFC year.",
+    "currentMonth": "Current month",
+    "simulated": "simulated",
+    "simulateMonth": "Simulate current month",
+    "simulate": "Simulate",
+    "useReal": "Use the real month",
+    "failed": "Could not change it.",
+    "stockSummary": "Stock summary: closing stock (t)",
+    "stockHint": "Red figures are negative (stock break). Opening lines with 0 kg are treated as pending inventory.",
+    "wacSummary": "WAC summary (€/kg)",
+    "detail": "Detail by position",
+    "position": "Position",
+    "firstBreak": "First month < 0",
+    "minStock": "Minimum stock (t)",
+    "minMonth": "Month of minimum",
+    "unitT": "t",
+    "rows": {
+      "opening": "Opening stock",
+      "purchasesConfirmed": "Purchases – confirmed",
+      "purchasesForecast": "Purchases – forecast",
+      "adjustmentsIn": "Adjustments in",
+      "salesConfirmed": "Sales – confirmed",
+      "salesForecast": "Sales – forecast",
+      "adjustmentsOut": "Adjustments out",
+      "reclaimedSales": "of which reclaimed (sales)",
+      "closing": "Closing stock",
+      "wac": "WAC (€/kg)",
+      "stockValue": "Stock value (k€)",
+      "status": "Status"
+    },
+    "statuses": {
+      "OK": "OK",
+      "BREAK": "Break",
+      "Pending opening stock": "Pending opening stock",
+      "Pending aerosol %": "Pending aerosol %",
+      "Pending cost": "Pending cost"
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "subtitle": "Filters affect the indicators, the sales/purchases chart and the top customers. Monthly charts use year {year}.",
+    "yes": "Yes",
+    "no": "No",
+    "month": "Month",
+    "customer": "Customer",
+    "viewTable": "View as table",
+    "f": {
+      "type": "Type",
+      "product": "Product",
+      "category": "Category",
+      "year": "Year",
+      "month": "Month",
+      "status": "Status",
+      "company": "Company",
+      "rep": "Sales rep",
+      "market": "Market",
+      "channel": "Channel",
+      "origin": "Origin",
+      "reclaimed": "Reclaimed",
+      "incoterm": "Incoterm",
+      "minKg": "Min kg",
+      "maxKg": "Max kg",
+      "minPrice": "Min €/kg",
+      "maxPrice": "Max €/kg",
+      "stock": "Product (stock projection)"
+    },
+    "kpi": {
+      "salesT": "Counted sales (t)",
+      "salesKEur": "Counted sales (k€)",
+      "purchasesT": "Counted purchases (t)",
+      "purchasesKEur": "Counted purchases (k€)",
+      "lines": "Number of lines",
+      "margin": "Margin (k€)",
+      "marginPct": "Margin %",
+      "avgSales": "Average sales price",
+      "avgPurchase": "Average purchase price",
+      "gross": "Gross offered (k€)",
+      "pipeline": "Weighted pipeline (k€)",
+      "conversion": "Conversion",
+      "reclaimed": "Reclaimed sales (t)",
+      "breaks": "Positions with break",
+      "quotaLeft": "Remaining quota",
+      "salesWithMargin": "Sales with margin"
+    },
+    "checks": {
+      "title": "Data quality checks",
+      "purchases": "Purchase lines with mandatory fields empty",
+      "sales": "Sales lines with mandatory fields empty",
+      "total": "Total lines to review",
+      "recipes": "Products whose recipe ≠ 100 %",
+      "hint": "Click a number to see the affected lines."
+    },
+    "alarms": {
+      "title": "Forecast stock breaks",
+      "none": "No breaks forecast",
+      "position": "Position",
+      "firstBreak": "First month < 0",
+      "min": "Minimum (t)",
+      "minMonth": "Month of minimum",
+      "toRfc": "Open the RFC",
+      "grid": "Stock alarms: closing stock by position and month (t)"
+    },
+    "charts": {
+      "salesPurchases": "Counted sales and purchases (t)",
+      "topCustomers": "Top 10 customers by counted sales (k€)",
+      "quota": "F-Gas quota: cumulative CN purchases (tCO2eq)",
+      "noQuota": "Year {year} · no annual quota set in Settings",
+      "margin": "Margin by month (k€)",
+      "stock": "Stock projection for the RFC year (t)",
+      "stockHint": "Without a product filter: EU + simple positions and CN.",
+      "year": "Year {year}"
+    },
+    "series": {
+      "sales": "Sales",
+      "purchases": "Purchases",
+      "actual": "Actual (confirmed)",
+      "planned": "Forecast",
+      "annualQuota": "Annual quota"
+    },
+    "tables": {
+      "quota": "F-Gas quota {year}",
+      "sales": "Counted sales and margin {year}",
+      "actual": "Actual consumption",
+      "forecast": "Forecast consumption",
+      "cumulative": "Cumulative",
+      "remaining": "Remaining quota",
+      "used": "% used",
+      "total": "Total",
+      "countedT": "Sales (t)",
+      "countedKEur": "Sales (k€)",
+      "marginKEur": "Margin (k€)"
+    }
+  },
+  "forecast": {
+    "purchaseTitle": "Purchase Forecast",
+    "purchaseSubtitle": "Calendar of counted purchases (kg). The current month has a red border and future months are shaded (forecast).",
+    "salesTitle": "Sales Forecast",
+    "salesSubtitle": "Calendar of counted sales (kg). The current month has a red border and future months are shaded (forecast).",
+    "f": {
+      "year": "Year",
+      "origin": "Origin",
+      "category": "Category",
+      "product": "Product",
+      "supplier": "Supplier",
+      "view": "View",
+      "channel": "Channel",
+      "market": "Market",
+      "customer": "Customer",
+      "rep": "Sales rep",
+      "reclaimed": "Reclaimed"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "views": {
+      "Counted": "Counted",
+      "Confirmed only": "Confirmed only",
+      "Forecast only": "Forecast only"
+    },
+    "total": "Total",
+    "totalKg": "Total kg",
+    "year": "Year",
+    "origin": "Origin",
+    "byOrigin": "Purchases by origin (kg)",
+    "zeNote": "The EU and CN rows exclude R-1234ze and R-1234ze (A) (no origin split); the Total includes everything.",
+    "byProduct": "Calendar by product (kg)",
+    "byChannel": "Sales by channel (kg)",
+    "channel": "Channel",
+    "ofWhichReclaimed": "of which reclaimed",
+    "byProductKey": "Calendar by product (kg)",
+    "productKey": "Product",
+    "quota": {
+      "title": "F-Gas quota – CN purchases {year}",
+      "row": "Quota",
+      "tco2eq": "tCO2eq CN",
+      "cumulative": "Cumulative",
+      "remaining": "Remaining quota",
+      "used": "% used",
+      "annual": "Annual quota: {value} tCO2eq",
+      "none": "No annual quota defined for this year (Settings)."
     }
   }
 }

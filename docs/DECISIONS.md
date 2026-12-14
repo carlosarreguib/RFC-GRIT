@@ -23,3 +23,9 @@ Lecciones: `DataSheetGrid` (por defecto) es la variante **estática** y congela 
 
 ## Rol y usuarios (Fase 4)
 `profiles.role` es la fuente de verdad. GoTrue fija `app_metadata` **después** del insert, así que el trigger crea todos los perfiles como `consulta` y el servidor escribe el rol explícitamente.
+
+## Gráficos y vistas de solo lectura (Fase 7)
+- Gráficos con Recharts siguiendo la guía de visualización: barras ≤ 24 px con extremo redondeado, líneas de 2 px, una sola escala por gráfico (nunca doble eje), leyenda cuando hay ≥ 2 series, línea de referencia discontinua (cuota anual, cero), rejilla discreta y **vista en tabla** bajo cada gráfico. Colores en variables CSS (`--viz-1…4`, con variante oscura), en el orden categórico fijo (azul, naranja, aguamarina, amarillo).
+- Los filtros del Dashboard y de los calendarios viven en la URL: la página se vuelve a renderizar en el servidor y la vista se puede compartir.
+- "Mes actual simulado" = `settings.current_month_override`; es global (afecta a todos) y solo lo cambia un admin desde el RFC.
+- Las cifras se muestran con 1 decimal como máximo en los calendarios de kg y con decimales fijos en las tablas de cuota (tCO2eq).

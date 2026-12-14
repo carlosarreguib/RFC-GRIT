@@ -228,7 +228,8 @@
       "copy": "Copiar",
       "cut": "Cortar",
       "paste": "Pegar"
-    }
+    },
+    "onlyIncomplete": "Solo líneas con datos obligatorios vacíos"
   },
   "editable": {
     "search": "Buscar…",
@@ -326,6 +327,194 @@
       "forbidden": "Solo un administrador puede cambiar la receta.",
       "invalid": "Receta no válida.",
       "over": "La suma de los componentes supera el 100 %."
+    }
+  },
+  "filters": {
+    "title": "Filtros",
+    "all": "Todos",
+    "clear": "Limpiar filtros"
+  },
+  "rfc": {
+    "title": "RFC",
+    "subtitle": "Stock proyectado (t), coste medio ponderado (€/kg) y movimientos de los 12 meses del año RFC.",
+    "currentMonth": "Mes actual",
+    "simulated": "simulado",
+    "simulateMonth": "Simular mes actual",
+    "simulate": "Simular",
+    "useReal": "Usar el mes real",
+    "failed": "No se pudo cambiar.",
+    "stockSummary": "Resumen de stock: stock final (t)",
+    "stockHint": "Las cifras en rojo son negativas (rotura de stock). Las líneas Opening con 0 kg se tratan como pendientes de inventario.",
+    "wacSummary": "Resumen de WAC (€/kg)",
+    "detail": "Detalle por posición",
+    "position": "Posición",
+    "firstBreak": "Primer mes < 0",
+    "minStock": "Stock mínimo (t)",
+    "minMonth": "Mes del mínimo",
+    "unitT": "t",
+    "rows": {
+      "opening": "Stock inicial",
+      "purchasesConfirmed": "Compras – confirmadas",
+      "purchasesForecast": "Compras – previsión",
+      "adjustmentsIn": "Ajustes de entrada",
+      "salesConfirmed": "Ventas – confirmadas",
+      "salesForecast": "Ventas – previsión",
+      "adjustmentsOut": "Ajustes de salida",
+      "reclaimedSales": "de las cuales recicladas (ventas)",
+      "closing": "Stock final",
+      "wac": "WAC (€/kg)",
+      "stockValue": "Valor de stock (k€)",
+      "status": "Estado"
+    },
+    "statuses": {
+      "OK": "OK",
+      "BREAK": "Rotura",
+      "Pending opening stock": "Pendiente de stock inicial",
+      "Pending aerosol %": "Pendiente de % aerosol",
+      "Pending cost": "Pendiente de coste"
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "subtitle": "Los filtros afectan a los indicadores, el gráfico de ventas y compras y el top de clientes. Los gráficos mensuales usan el año {year}.",
+    "yes": "Sí",
+    "no": "No",
+    "month": "Mes",
+    "customer": "Cliente",
+    "viewTable": "Ver como tabla",
+    "f": {
+      "type": "Tipo",
+      "product": "Producto",
+      "category": "Categoría",
+      "year": "Año",
+      "month": "Mes",
+      "status": "Estado",
+      "company": "Empresa",
+      "rep": "Comercial",
+      "market": "Mercado",
+      "channel": "Canal",
+      "origin": "Origen",
+      "reclaimed": "Reciclado",
+      "incoterm": "Incoterm",
+      "minKg": "Kg mínimos",
+      "maxKg": "Kg máximos",
+      "minPrice": "€/kg mínimo",
+      "maxPrice": "€/kg máximo",
+      "stock": "Producto (proyección de stock)"
+    },
+    "kpi": {
+      "salesT": "Ventas contadas (t)",
+      "salesKEur": "Ventas contadas (k€)",
+      "purchasesT": "Compras contadas (t)",
+      "purchasesKEur": "Compras contadas (k€)",
+      "lines": "Nº de líneas",
+      "margin": "Margen (k€)",
+      "marginPct": "Margen %",
+      "avgSales": "Precio medio de venta",
+      "avgPurchase": "Precio medio de compra",
+      "gross": "Bruto ofertado (k€)",
+      "pipeline": "Pipeline ponderado (k€)",
+      "conversion": "Conversión",
+      "reclaimed": "Ventas recicladas (t)",
+      "breaks": "Posiciones con rotura",
+      "quotaLeft": "Cuota restante",
+      "salesWithMargin": "Ventas con margen"
+    },
+    "checks": {
+      "title": "Controles de calidad de datos",
+      "purchases": "Compras con campos obligatorios vacíos",
+      "sales": "Ventas con campos obligatorios vacíos",
+      "total": "Total de líneas a revisar",
+      "recipes": "Productos con receta ≠ 100 %",
+      "hint": "Pulsa un número para ver las líneas afectadas."
+    },
+    "alarms": {
+      "title": "Roturas de stock previstas",
+      "none": "Sin roturas previstas",
+      "position": "Posición",
+      "firstBreak": "Primer mes < 0",
+      "min": "Mínimo (t)",
+      "minMonth": "Mes del mínimo",
+      "toRfc": "Ver el RFC",
+      "grid": "Alarmas de stock: stock final por posición y mes (t)"
+    },
+    "charts": {
+      "salesPurchases": "Ventas y compras contadas (t)",
+      "topCustomers": "Top 10 clientes por ventas contadas (k€)",
+      "quota": "Cuota F-Gas: consumo acumulado de compras CN (tCO2eq)",
+      "noQuota": "Año {year} · sin cuota anual definida en Configuración",
+      "margin": "Margen por mes (k€)",
+      "stock": "Proyección de stock del año RFC (t)",
+      "stockHint": "Sin filtro de producto: UE + posiciones simples y CN.",
+      "year": "Año {year}"
+    },
+    "series": {
+      "sales": "Ventas",
+      "purchases": "Compras",
+      "actual": "Real (confirmado)",
+      "planned": "Previsto",
+      "annualQuota": "Cuota anual"
+    },
+    "tables": {
+      "quota": "Cuota F-Gas {year}",
+      "sales": "Ventas contadas y margen {year}",
+      "actual": "Consumo real",
+      "forecast": "Consumo previsto",
+      "cumulative": "Acumulado",
+      "remaining": "Cuota restante",
+      "used": "% usado",
+      "total": "Total",
+      "countedT": "Ventas (t)",
+      "countedKEur": "Ventas (k€)",
+      "marginKEur": "Margen (k€)"
+    }
+  },
+  "forecast": {
+    "purchaseTitle": "Purchase Forecast",
+    "purchaseSubtitle": "Calendario de compras contadas (kg). El mes actual lleva borde rojo y los meses futuros van sombreados (previsión).",
+    "salesTitle": "Sales Forecast",
+    "salesSubtitle": "Calendario de ventas contadas (kg). El mes actual lleva borde rojo y los meses futuros van sombreados (previsión).",
+    "f": {
+      "year": "Año",
+      "origin": "Origen",
+      "category": "Categoría",
+      "product": "Producto",
+      "supplier": "Proveedor",
+      "view": "Vista",
+      "channel": "Canal",
+      "market": "Mercado",
+      "customer": "Cliente",
+      "rep": "Comercial",
+      "reclaimed": "Reciclado"
+    },
+    "yes": "Sí",
+    "no": "No",
+    "views": {
+      "Counted": "Contadas",
+      "Confirmed only": "Solo confirmadas",
+      "Forecast only": "Solo previsión"
+    },
+    "total": "Total",
+    "totalKg": "Total kg",
+    "year": "Año",
+    "origin": "Origen",
+    "byOrigin": "Compras por origen (kg)",
+    "zeNote": "Las filas EU y CN excluyen R-1234ze y R-1234ze (A) (sin desglose por origen); el Total lo incluye todo.",
+    "byProduct": "Calendario por producto (kg)",
+    "byChannel": "Ventas por canal (kg)",
+    "channel": "Canal",
+    "ofWhichReclaimed": "de las cuales recicladas",
+    "byProductKey": "Calendario por producto (kg)",
+    "productKey": "Producto",
+    "quota": {
+      "title": "Cuota F-Gas – compras CN {year}",
+      "row": "Cuota",
+      "tco2eq": "tCO2eq CN",
+      "cumulative": "Acumulado",
+      "remaining": "Cuota restante",
+      "used": "% usado",
+      "annual": "Cuota anual: {value} tCO2eq",
+      "none": "No hay cuota anual definida para este año (Configuración)."
     }
   }
 }

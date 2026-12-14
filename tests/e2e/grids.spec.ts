@@ -1,12 +1,18 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { pageFor, saveSession } from "./session";
 import { runEngine, type EngineResult } from "../../src/engine";
 import { loadEngineInput } from "../../src/lib/data/load-engine-input";
 import type { Database } from "../../src/types/database";
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SECRET = process.env.SUPABASE_SECRET_KEY;
+
+const STATE = {
+  comercial: "test-results/auth-grids-comercial.json",
+  consulta: "test-results/auth-grids-consulta.json",
+};
 
 test.describe("Excel-like grids (real Supabase project; test data is removed afterwards)", () => {
   test.skip(!URL || !SECRET, "needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY");
@@ -29,7 +35,9 @@ test.describe("Excel-like grids (real Supabase project; test data is removed aft
   const yfJuneSalesT = (r: EngineResult) =>
     r.rfc.rows.find((x) => x.def.key === "R-1234yf")!.months[5]!.salesConfirmed ?? 0;
 
-  test.beforeAll(async () => {
+  test.use({ storageState: STATE.comercial });
+
+  test.beforeAll(async ({ browser }) => {
     for (const [role, email] of Object.entries(emails)) {
       const { data, error } = await admin().auth.admin.createUser({
         email,
@@ -42,6 +50,8 @@ test.describe("Excel-like grids (real Supabase project; test data is removed aft
         .update({ role: role as "comercial" | "consulta" })
         .eq("id", data.user.id);
     }
+    await saveSession(browser, emails.comercial, password, STATE.comercial);
+    await saveSession(browser, emails.consulta, password, STATE.consulta);
   });
 
   test.afterAll(async () => {
@@ -57,14 +67,6 @@ test.describe("Excel-like grids (real Supabase project; test data is removed aft
     }
   });
 
-  async function signIn(page: Page, email: string) {
-    await page.goto("/login");
-    await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Contraseña").fill(password);
-    await page.getByRole("button", { name: "Entrar" }).click();
-    await expect(page).toHaveURL(/\/dashboard$/);
-  }
-
   const line = (cells: Record<number, string>) =>
     Array.from({ length: 19 }, (_, i) => cells[i] ?? "").join("\t");
 
@@ -73,7 +75,6 @@ test.describe("Excel-like grids (real Supabase project; test data is removed aft
   }) => {
     const before = yfJuneSalesT(await engine());
 
-    await signIn(page, emails.comercial);
     await page.goto("/sales");
     await expect(page.locator(".dsg-container")).toBeVisible();
     await expect(page.getByRole("button", { name: "Añadir fila" })).toBeVisible();
@@ -131,7 +132,6 @@ test.describe("Excel-like grids (real Supabase project; test data is removed aft
   test("editing a cell saves the row; a change made by someone else is reported as a conflict", async ({
     page,
   }) => {
-    await signIn(page, emails.comercial);
     await page.goto("/sales");
     await page.getByLabel("Buscar…").fill(`${tag}-a`);
     const row = page.locator(".dsg-row:not(.dsg-row-header)").first();
@@ -162,7 +162,6 @@ test.describe("Excel-like grids (real Supabase project; test data is removed aft
   });
 
   test("deleting asks for confirmation", async ({ page }) => {
-    await signIn(page, emails.comercial);
     await page.goto("/sales");
     await page.getByLabel("Buscar…").fill(`${tag}-b`);
     const row = page.locator(".dsg-row:not(.dsg-row-header)").first();
@@ -188,19 +187,16 @@ test.describe("Excel-like grids (real Supabase project; test data is removed aft
     page,
     browser,
   }) => {
-    await signIn(page, emails.comercial);
     await page.goto("/purchases");
     await expect(page.locator(".dsg-container")).toBeVisible();
     await expect(page.getByRole("button", { name: "Añadir fila" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Pegar desde Excel" })).toHaveCount(0);
     expect(await page.locator(".dsg-cell.cell-off").count()).toBeGreaterThan(5); // editable columns are greyed out
 
-    const ctx = await browser.newContext();
-    const ro = await ctx.newPage();
-    await signIn(ro, emails.consulta);
+    const { page: ro, close } = await pageFor(browser, STATE.consulta);
     await ro.goto("/sales");
     await expect(ro.locator(".dsg-container")).toBeVisible();
     await expect(ro.getByRole("button", { name: "Añadir fila" })).toHaveCount(0);
-    await ctx.close();
+    await close();
   });
 });

@@ -1,10 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { pageFor, saveSession } from "./session";
 import type { Database } from "../../src/types/database";
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SECRET = process.env.SUPABASE_SECRET_KEY;
+
+const STATE = {
+  admin: "test-results/auth-masters-admin.json",
+  comercial: "test-results/auth-masters-comercial.json",
+  consulta: "test-results/auth-masters-consulta.json",
+};
 
 test.describe("master data screens (real Supabase project; test data is removed afterwards)", () => {
   test.skip(!URL || !SECRET, "needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY");
@@ -24,7 +31,7 @@ test.describe("master data screens (real Supabase project; test data is removed 
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-  test.beforeAll(async () => {
+  test.beforeAll(async ({ browser }) => {
     for (const [role, email] of Object.entries(emails)) {
       const { data, error } = await admin().auth.admin.createUser({
         email,
@@ -36,6 +43,9 @@ test.describe("master data screens (real Supabase project; test data is removed 
         .from("profiles")
         .update({ role: role as "admin" | "comercial" | "consulta" })
         .eq("id", data.user.id);
+    }
+    for (const role of ["admin", "comercial", "consulta"] as const) {
+      await saveSession(browser, emails[role], password, STATE[role]);
     }
   });
 
@@ -52,19 +62,10 @@ test.describe("master data screens (real Supabase project; test data is removed 
     }
   });
 
-  async function signIn(page: Page, email: string) {
-    await page.goto("/login");
-    await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Contraseña").fill(password);
-    await page.getByRole("button", { name: "Entrar" }).click();
-    await expect(page).toHaveURL(/\/dashboard$/);
-  }
-
   test("companies: a sales rep adds one, duplicates are refused, companies in use can't be deleted, read-only users can't edit", async ({
-    page,
     browser,
   }) => {
-    await signIn(page, emails.comercial);
+    const { page, close: closeMain } = await pageFor(browser, STATE.comercial);
     await page.goto("/companies");
     await page.getByRole("button", { name: "Añadir" }).first().click();
     const draft = page.getByTestId("new-row");
@@ -97,21 +98,19 @@ test.describe("master data screens (real Supabase project; test data is removed 
     );
 
     // read-only role
-    const ctx = await browser.newContext();
-    const ro = await ctx.newPage();
-    await signIn(ro, emails.consulta);
+    const { page: ro, close } = await pageFor(browser, STATE.consulta);
     await ro.goto("/companies");
     await expect(ro.getByTestId("companies-table")).toBeVisible();
     await expect(ro.getByRole("button", { name: "Añadir" })).toHaveCount(0);
     await expect(ro.getByLabel("Nombre").first()).toBeDisabled();
-    await ctx.close();
+    await close();
+    await closeMain();
   });
 
   test("settings: an admin edits a status and a quota, others see it read-only", async ({
-    page,
     browser,
   }) => {
-    await signIn(page, emails.admin);
+    const { page, close: closeMain } = await pageFor(browser, STATE.admin);
     await page.goto("/settings");
     const statuses = page.getByTestId("settings-statuses");
     await statuses.getByRole("button", { name: "Añadir" }).first().click();
@@ -164,9 +163,7 @@ test.describe("master data screens (real Supabase project; test data is removed 
       )
       .toBe(0);
 
-    const ctx = await browser.newContext();
-    const ro = await ctx.newPage();
-    await signIn(ro, emails.comercial);
+    const { page: ro, close } = await pageFor(browser, STATE.comercial);
     await ro.goto("/settings");
     await expect(
       ro.getByText("Solo un administrador puede modificar la configuración."),
@@ -174,14 +171,14 @@ test.describe("master data screens (real Supabase project; test data is removed 
     await expect(
       ro.getByTestId("settings-statuses").getByLabel("Probabilidad (%)").first(),
     ).toBeDisabled();
-    await ctx.close();
+    await close();
+    await closeMain();
   });
 
   test("products: an admin creates a product and edits its recipe (max 100 %, self % is the remainder)", async ({
-    page,
     browser,
   }) => {
-    await signIn(page, emails.admin);
+    const { page, close: closeMain } = await pageFor(browser, STATE.admin);
     await page.goto("/products");
     await page.getByRole("button", { name: "Añadir" }).first().click();
     const draft = page.getByTestId("new-row");
@@ -223,12 +220,11 @@ test.describe("master data screens (real Supabase project; test data is removed 
       .toBe(0);
 
     // read-only users see the recipe but can't change it
-    const ctx = await browser.newContext();
-    const ro = await ctx.newPage();
-    await signIn(ro, emails.comercial);
+    const { page: ro, close } = await pageFor(browser, STATE.comercial);
     await ro.goto("/products");
     await expect(ro.getByRole("button", { name: "Añadir" })).toHaveCount(0);
     await expect(ro.getByLabel("Producto").first()).toBeDisabled();
-    await ctx.close();
+    await close();
+    await closeMain();
   });
 });

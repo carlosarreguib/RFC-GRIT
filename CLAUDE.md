@@ -57,6 +57,7 @@ Documentos que debes leer antes de trabajar:
 - `npm run create-admin -- email` (crea o promociona al primer admin; usa `.env.local`)
 - `npm run migrate:excel` (migración única Excel → Supabase, ya ejecutada; `-- --dry-run` valida sin tocar la base de datos) · `npm run test:golden:db` (los tests dorados con los datos leídos de Supabase)
 - Scripts de Python que editen ficheros: usar `PYTHONUTF8=1` y `open(..., encoding="utf-8")` (con la codificación por defecto de Windows se corrompen los caracteres no ASCII y Turbopack falla con "failed to convert rope into string")
+- e2e: Supabase limita los inicios de sesión por IP (~30 cada 5 min). Los specs guardan una sesión por rol (`tests/e2e/session.ts`) y la reutilizan; no hagas login en cada test. Los e2e de vistas fijan `settings.current_month_override = 2026-12-01` y lo restauran a `null`
 - Rejilla: ver `docs/DECISIONS.md` (usar `DynamicDataSheetGrid`)
 - Supabase CLI en esta versión: usar siempre `--remote` (`./node_modules/.bin/supabase db push --remote`)
 - Los e2e de usuarios (`tests/e2e/users.spec.ts`) usan el proyecto Supabase real con usuarios `e2e-…@example.com` que borran al terminar; se omiten sin claves en `.env.local`

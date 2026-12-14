@@ -49,10 +49,12 @@ export function SalesGrid({
   initial,
   role,
   defaultRep,
+  onlyInvalid,
 }: {
   initial: GridPayload<SaleRow>;
   role: Role;
   defaultRep: string | null;
+  onlyInvalid?: boolean;
 }) {
   const specs = useMemo(() => saleSpecs(role), [role]);
   const pasteColumns = useMemo(() => specs.filter((s) => s.kind !== "calc"), [specs]);
@@ -66,6 +68,7 @@ export function SalesGrid({
       initial={initial}
       specs={specs}
       pasteColumns={pasteColumns}
+      onlyInvalid={onlyInvalid}
       validate={validate}
       canEditRow={(row) => canEditSaleType(role, row.type)}
       canCreate={allowed.length > 0}

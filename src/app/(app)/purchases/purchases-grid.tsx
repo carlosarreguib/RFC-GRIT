@@ -43,10 +43,12 @@ export function PurchasesGrid({
   initial,
   role,
   defaultRep,
+  onlyInvalid,
 }: {
   initial: GridPayload<PurchaseRow>;
   role: Role;
   defaultRep: string | null;
+  onlyInvalid?: boolean;
 }) {
   const specs = useMemo(() => purchaseSpecs(role), [role]);
   const pasteColumns = useMemo(() => specs.filter((s) => s.kind !== "calc"), [specs]);
@@ -60,6 +62,7 @@ export function PurchasesGrid({
       initial={initial}
       specs={specs}
       pasteColumns={pasteColumns}
+      onlyInvalid={onlyInvalid}
       validate={validate}
       canEditRow={(row) => canEditPurchaseType(role, row.type)}
       canCreate={allowed.length > 0}
