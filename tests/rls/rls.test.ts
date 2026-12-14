@@ -447,3 +447,47 @@ describe("seed data", () => {
 });
 
 void (null as unknown as Q);
+
+describe("set_recipe (replaces a recipe atomically, admin only, max 100 %)", () => {
+  const recipe = async (user: string, items: unknown) =>
+    db.asUser(user, async (q) => {
+      await q("select public.set_recipe($1, $2::jsonb)", [ids.product, JSON.stringify(items)]);
+      await q("set constraints all immediate");
+      return (
+        await q("select count(*)::int as n from recipe_components where product_id = $1", [
+          ids.product,
+        ])
+      ).rows[0]!.n;
+    });
+
+  it("admin replaces the recipe", async () => {
+    expect(await recipe(u("admin"), [{ component_id: ids.component, share: 0.3 }])).toBe(1);
+  });
+  it("ignores zero shares", async () => {
+    expect(await recipe(u("admin"), [{ component_id: ids.component, share: 0 }])).toBe(0);
+  });
+  it("rejects a recipe above 100 %", async () => {
+    const second = (
+      (
+        await db.pg.query<{ id: string }>(
+          "insert into products (name, category) values ('R-TEST2','HFC') returning id",
+        )
+      ).rows[0] as { id: string }
+    ).id;
+    await expect(
+      recipe(u("admin"), [
+        { component_id: ids.component, share: 0.7 },
+        { component_id: second, share: 0.5 },
+      ]),
+    ).rejects.toThrow(/exceeds 100/);
+    await db.pg.query("delete from products where id = $1", [second]);
+  });
+  it("only admin can change a recipe", async () => {
+    for (const role of ["compras", "comercial", "consulta"] as const) {
+      await expect(
+        recipe(u(role), [{ component_id: ids.component, share: 0.3 }]),
+        role,
+      ).rejects.toThrow(/row-level security/);
+    }
+  });
+});

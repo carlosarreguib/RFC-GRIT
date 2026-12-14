@@ -46,6 +46,9 @@ test.describe("Excel-like grids (real Supabase project; test data is removed aft
 
   test.afterAll(async () => {
     const a = admin();
+    // saves are debounced: a late save could land after the first delete, so delete twice
+    await a.from("sales").delete().like("notes", `${tag}%`);
+    await new Promise((r) => setTimeout(r, 1500));
     await a.from("sales").delete().like("notes", `${tag}%`);
     const { data } = await a.auth.admin.listUsers({ page: 1, perPage: 1000 });
     for (const u of data?.users ?? []) {

@@ -1,5 +1,62 @@
-import { PlaceholderPage } from "@/components/layout/placeholder-page";
+import { getTranslations } from "next-intl/server";
+import { requireUser } from "@/lib/auth/dal";
+import { canEditMasterData } from "@/lib/permissions";
+import { createClient } from "@/lib/supabase/server";
+import { SettingsSections, type SettingsData } from "./settings-sections";
 
-export default function Page() {
-  return <PlaceholderPage labelKey="settings" phase={6} />;
+export default async function SettingsPage() {
+  const user = await requireUser();
+  const t = await getTranslations();
+  const supabase = await createClient();
+  const [settings, quotas, statuses, markets, reps, incoterms] = await Promise.all([
+    supabase.from("settings").select("*").eq("id", 1).single(),
+    supabase.from("quotas").select("year, quota_tco2eq").order("year"),
+    supabase.from("statuses").select("name, basis, probability"),
+    supabase.from("markets").select("name, channel").order("name"),
+    supabase.from("reps").select("id, code, name, active").order("code"),
+    supabase.from("incoterms").select("code").order("code"),
+  ]);
+  const order = [
+    "Request",
+    "Quotation",
+    "Agreement",
+    "Forecast",
+    "Purchase Order",
+    "Delivered",
+    "Lost",
+  ];
+  const data: SettingsData = {
+    settings: {
+      id: "1",
+      openingDate: settings.data?.opening_date ?? null,
+      currentMonthOverride: settings.data?.current_month_override ?? null,
+      pipelineThreshold: settings.data?.pipeline_threshold ?? null,
+    },
+    quotas: (quotas.data ?? []).map((q) => ({
+      id: String(q.year),
+      year: q.year,
+      quota: q.quota_tco2eq,
+    })),
+    statuses: [...(statuses.data ?? [])]
+      .sort(
+        (a, b) =>
+          ((order.indexOf(a.name) + 100) % 100) - ((order.indexOf(b.name) + 100) % 100) ||
+          a.name.localeCompare(b.name),
+      )
+      .map((s) => ({ id: s.name, ...s })),
+    markets: (markets.data ?? []).map((m) => ({ id: m.name, ...m })),
+    reps: reps.data ?? [],
+    incoterms: (incoterms.data ?? []).map((i) => ({ id: i.code, code: i.code })),
+  };
+  return (
+    <section className="flex flex-col gap-4">
+      <div>
+        <h1 className="text-2xl font-semibold">{t("nav.settings")}</h1>
+        {!canEditMasterData(user.role) && (
+          <p className="text-muted-foreground text-sm">{t("settings.readOnly")}</p>
+        )}
+      </div>
+      <SettingsSections data={data} canEdit={canEditMasterData(user.role)} />
+    </section>
+  );
 }

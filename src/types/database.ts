@@ -561,6 +561,10 @@ export type Database = {
       }
       is_active_user: { Args: Record<PropertyKey, never>; Returns: boolean }
       jsonb_all_fractions: { Args: { j: Json }; Returns: boolean }
+      set_recipe: {
+        Args: { p_items: Json; p_product_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       channel_kind: "Integration" | "Distribution"

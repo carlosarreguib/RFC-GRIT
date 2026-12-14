@@ -1,0 +1,25 @@
+# Decisiones técnicas
+
+## Rejilla tipo Excel (Fase 6) – `react-datasheet-grid`
+
+Requisitos del plan: licencia válida para uso comercial interno, virtualización (≥ 10 000 filas), edición en línea, editores desplegables/fecha/número, **copiar y pegar rangos desde Excel**, columnas fijas, filtros y orden por columna.
+
+| Candidata | Licencia | React 19 | Pegar/copiar rangos | Veredicto |
+|---|---|---|---|---|
+| **react-datasheet-grid 4.11** | MIT | sí (peer ^19) | **incluido** (copia y pega bloques TSV) | **elegida** |
+| Glide Data Grid 6.0 | MIT | no (peer ≤ 18) | copiar sí; pegar propio | descartada: sin soporte React 19; canvas, editores desplegables/fechas por código |
+| AG Grid Community 37 | MIT | sí | selección de rangos y portapapeles de rangos son **Enterprise** | descartada por el criterio del plan |
+| Handsontable | no comercial | – | sí | descartada: licencia |
+| TanStack Table + Virtual | MIT | sí | todo a mano | descartada: coste de construir la edición y el portapapeles |
+
+Cómo cubre los requisitos: virtualiza filas y columnas con TanStack Virtual (la carga con 3 500 filas × 30 columnas es fluida); columnas propias (`createTextColumn` + parsers por idioma); pegado de rangos nativo; columnas fijas a la izquierda con CSS `position: sticky` (el gutter ya lo es); filtros y orden por columna y buscador global se implementan sobre los datos (la librería no los trae).
+
+Lecciones: `DataSheetGrid` (por defecto) es la variante **estática** y congela `columns`, `rowClassName` y `createRow` en el primer render; hay que usar `DynamicDataSheetGrid`. Los valores de las celdas viven en `<input>`, no en `textContent` (los tests deben leer `inputValue`).
+
+## Guardado por fila (Fase 6)
+- Cada fila se valida en el cliente (mismas funciones que el servidor) y se guarda sola cuando es válida (debounce 450 ms); una fila inválida no se guarda y queda marcada en rojo.
+- Concurrencia optimista: la acción compara `updated_at`; si cambió, devuelve `conflict` y la rejilla avisa sin sobrescribir.
+- Tras guardar, el cliente refresca (TanStack Query) las columnas calculadas, que salen del motor en el servidor.
+
+## Rol y usuarios (Fase 4)
+`profiles.role` es la fuente de verdad. GoTrue fija `app_metadata` **después** del insert, así que el trigger crea todos los perfiles como `consulta` y el servidor escribe el rol explícitamente.
