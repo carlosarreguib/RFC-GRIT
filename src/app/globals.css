@@ -55,13 +55,12 @@
 }
 
 :root {
-  /* GRIT brand (docs/BRAND.md). The four hex values are the usual sRGB conversions of the
-     Pantone references; replace them with the exact logo values when they are known. */
-  --brand-green: #a4d65e; /* Pantone 367 C – main green (letter G) */
-  --brand-green-light: #8dd58e; /* Pantone 7487 C – light green ring */
-  --brand-lime: #d7df23; /* Pantone 396 C – lime-yellow ring */
-  --brand-ink: #3c3b35; /* Pantone 447 C – dark grey (GRIT text) */
-  /* derived: a green dark enough to be used as text/links on white (AA, ≈6:1) */
+  /* GRIT brand (docs/BRAND.md): colours measured on the official logo file. */
+  --brand-green: #94c257; /* Pantone 367 C – main green (letter G) */
+  --brand-green-light: #7dc091; /* Pantone 7487 C – light green ring */
+  --brand-lime: #dadc07; /* Pantone 396 C – lime-yellow ring */
+  --brand-ink: #343434; /* Pantone 447 C – dark grey (GRIT text) */
+  /* derived: a green dark enough to be used as text/links on white (AA, 6.4:1) */
   --brand-green-text: #3f6a12;
   --brand-tint: color-mix(in oklab, var(--brand-green) 18%, white);
 
@@ -71,7 +70,7 @@
   --card-foreground: var(--brand-ink);
   --popover: #ffffff;
   --popover-foreground: var(--brand-ink);
-  /* green surface + dark-grey text (≈6.5:1); white on this green would not be readable */
+  /* green surface + dark-grey text (6.0:1); white on this green would not be readable (2.1:1) */
   --primary: var(--brand-green);
   --primary-foreground: var(--brand-ink);
   --secondary: var(--brand-tint);
@@ -83,7 +82,8 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: #dfe2d5;
   --input: #d4d8c8;
-  --ring: #6a9b24;
+  /* focus ring: 4:1 on white (non-text needs 3:1) */
+  --ring: #5f8a2e;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -97,7 +97,7 @@
   --sidebar-accent: var(--brand-tint);
   --sidebar-accent-foreground: var(--brand-ink);
   --sidebar-border: #dfe2d5;
-  --sidebar-ring: #6a9b24;
+  --sidebar-ring: #5f8a2e;
 }
 
 .dark {
@@ -120,7 +120,7 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 16%);
-  --ring: #a4d65e;
+  --ring: #94c257;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -133,7 +133,7 @@
   --sidebar-accent: #373730;
   --sidebar-accent-foreground: #f1f2ea;
   --sidebar-border: oklch(1 0 0 / 12%);
-  --sidebar-ring: #a4d65e;
+  --sidebar-ring: #94c257;
 }
 
 @layer base {
@@ -222,6 +222,25 @@
 }
 html {
   touch-action: manipulation;
+}
+/* Tailwind 4 resets the cursor of buttons to `default`: clickable things show the hand again */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+select:not(:disabled),
+summary,
+input[type="checkbox"]:not(:disabled),
+input[type="date"]:not(:disabled)::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+input[type="checkbox"] {
+  accent-color: var(--brand-green-text);
+}
+/* figures line up in columns everywhere data is shown */
+td,
+th,
+.dsg-cell,
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 h1,
 h2,

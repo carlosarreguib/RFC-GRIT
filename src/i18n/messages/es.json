@@ -14,7 +14,12 @@
     "companies": "Empresas",
     "settings": "Configuración",
     "users": "Usuarios",
-    "yearClose": "Cierre de año"
+    "yearClose": "Cierre de año",
+    "sections": {
+      "operations": "Operación",
+      "masters": "Datos maestros",
+      "admin": "Administración"
+    }
   },
   "header": {
     "language": "Idioma",
@@ -132,7 +137,10 @@
       "lastAdmin": "Debe quedar al menos un administrador activo.",
       "notFound": "Usuario no encontrado.",
       "generic": "Ha ocurrido un error. Inténtalo de nuevo."
-    }
+    },
+    "count": "{count, plural, one {# usuario} other {# usuarios}}",
+    "createHint": "Entrará con una contraseña temporal que deberá cambiar en su primer acceso.",
+    "resetToggle": "Nueva contraseña"
   },
   "grid": {
     "range": "Periodo",
@@ -260,7 +268,12 @@
       "inUse": "No se puede borrar: está en uso.",
       "notFound": "No encontrado.",
       "generic": "No se pudo guardar. Inténtalo de nuevo."
-    }
+    },
+    "yes": "Sí",
+    "no": "No",
+    "discard": "Descartar cambios",
+    "empty": "No hay registros que coincidan.",
+    "actions": "Acciones"
   },
   "companies": {
     "subtitle": "Clientes y proveedores. Las empresas que ya tienen compras o ventas no se pueden borrar.",
@@ -343,7 +356,10 @@
   "filters": {
     "title": "Filtros",
     "all": "Todos",
-    "clear": "Limpiar filtros"
+    "clear": "Limpiar filtros",
+    "active": "{count, plural, =0 {ninguno activo} one {# activo} other {# activos}}",
+    "more": "Más filtros ({count})",
+    "less": "Menos filtros"
   },
   "rfc": {
     "title": "RFC",
@@ -479,6 +495,12 @@
       "countedT": "Ventas (t)",
       "countedKEur": "Ventas (k€)",
       "marginKEur": "Margen (k€)"
+    },
+    "kpiGroups": {
+      "volume": "Volumen e importe",
+      "prices": "Precios y margen",
+      "pipeline": "Pipeline",
+      "control": "Stock, cuota y control"
     }
   },
   "forecast": {

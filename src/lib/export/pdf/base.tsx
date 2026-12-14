@@ -1,14 +1,15 @@
-import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
 import type { ExportCtx } from "../context";
+import { PDF_LOGO, PDF_LOGO_SRC } from "./logo";
 
 /** Print palette (light surface): same categorical order as the screen charts. */
 export const PDF = {
   text: "#111827",
   muted: "#6b7280",
   line: "#d1d5db",
-  head: "#e3f1c9",
-  accent: "#a4d65e",
+  head: "#e5f0d6",
+  accent: "#94c257",
   band: "#f3f4f6",
   danger: "#b91c1c",
   warn: "#b45309",
@@ -19,7 +20,7 @@ export const PDF = {
 
 export const styles = StyleSheet.create({
   page: {
-    paddingTop: 54,
+    paddingTop: 60,
     paddingBottom: 36,
     paddingHorizontal: 36,
     fontSize: 8,
@@ -68,9 +69,16 @@ export function ReportPage({
   return (
     <Page size="A4" orientation="landscape" style={styles.page}>
       <View style={styles.header} fixed>
-        <View>
-          <Text style={styles.brand}>{ctx.t("app.name")}</Text>
-          <Text style={{ fontSize: 8, color: PDF.muted }}>{title}</Text>
+        <View style={{ flexDirection: "row", alignItems: "flex-end" }}>
+          {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image has no alt */}
+          <Image
+            src={PDF_LOGO_SRC}
+            style={{ width: 66, height: (66 * PDF_LOGO.height) / PDF_LOGO.width, marginRight: 10 }}
+          />
+          <View>
+            <Text style={styles.brand}>{ctx.t("app.name")}</Text>
+            <Text style={{ fontSize: 8, color: PDF.muted }}>{title}</Text>
+          </View>
         </View>
         <View>
           <Text style={styles.meta}>
