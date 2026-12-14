@@ -52,3 +52,8 @@ next-env.d.ts
 # supabase CLI local state
 /supabase/.temp/
 /supabase/.branches/
+
+# agent skills installed locally (not part of the repo)
+/.agents/
+/.claude/
+/skills-lock.json
