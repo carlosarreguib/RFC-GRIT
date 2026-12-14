@@ -229,7 +229,8 @@
       "cut": "Cut",
       "paste": "Paste"
     },
-    "onlyIncomplete": "Only lines with mandatory fields empty"
+    "onlyIncomplete": "Only lines with mandatory fields empty",
+    "exportExcel": "Export to Excel"
   },
   "editable": {
     "search": "Search…",
@@ -516,5 +517,65 @@
       "annual": "Annual quota: {value} tCO2eq",
       "none": "No annual quota defined for this year (Settings)."
     }
+  },
+  "export": {
+    "fullTitle": "Full export",
+    "generated": "Generated",
+    "user": "User",
+    "filters": "Filters applied",
+    "noFilters": "none",
+    "indicator": "Indicator",
+    "value": "Value",
+    "unit": "Unit",
+    "button": "Export",
+    "excel": "Excel",
+    "pdf": "PDF",
+    "exportSelection": "Export to Excel",
+    "fullExport": "Full export (Excel)",
+    "page": "Page {n} of {total}",
+    "sheets": {
+      "summary": "Summary",
+      "movements": "Movements",
+      "quota": "F-Gas quota",
+      "sales": "Sales and margin",
+      "alarms": "Stock alarms",
+      "stock": "Stock (t)",
+      "wac": "WAC (EUR per kg)",
+      "detail": "Detail",
+      "byOrigin": "By origin",
+      "cnQuota": "CN quota",
+      "byProduct": "By product",
+      "byChannel": "By channel",
+      "filters": "Filters"
+    },
+    "mov": {
+      "source": "Source",
+      "type": "Type",
+      "date": "Date",
+      "product": "Product",
+      "productKey": "Product key",
+      "category": "Category",
+      "reclaimed": "Reclaimed",
+      "company": "Company",
+      "rep": "Sales rep",
+      "market": "Market",
+      "channel": "Channel",
+      "origin": "Origin",
+      "incoterm": "Incoterm",
+      "status": "Status",
+      "basis": "Basis",
+      "qtyKg": "Quantity (kg)",
+      "price": "Price (EUR/kg)",
+      "amount": "Amount (EUR)",
+      "countedKg": "Counted kg",
+      "countedAmount": "Counted amount (EUR)",
+      "weightedAmount": "Weighted amount (EUR)",
+      "cost": "Cost (EUR)",
+      "margin": "Margin (EUR)",
+      "tco2eq": "tCO2eq",
+      "quotaTco2eq": "Quota tCO2eq",
+      "notes": "Notes"
+    },
+    "recipesNot100": "Products whose recipe is not 100 %"
   }
 }

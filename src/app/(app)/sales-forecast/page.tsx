@@ -1,18 +1,14 @@
 import { getLocale, getTranslations } from "next-intl/server";
-import { salesForecast, type ForecastView } from "@/engine";
+import { salesForecast } from "@/engine";
 import type { GridLocale } from "@/components/grid/parsers";
 import { FilterBar, type FilterField } from "@/components/view/filter-bar";
 import { MonthTable } from "@/components/view/month-table";
 import { Card, CardContent } from "@/components/ui/card";
+import { ExportLinks } from "@/components/view/export-links";
 import { requireUser } from "@/lib/auth/dal";
 import { getEngineResult } from "@/lib/data/engine-cache";
 import { makeFmt } from "@/lib/view/format";
-
-const VIEWS: ForecastView[] = ["Counted", "Confirmed only", "Forecast only"];
-const one = (v: string | string[] | undefined) => {
-  const s = Array.isArray(v) ? v[0] : v;
-  return s && s !== "All" ? s : undefined;
-};
+import { FORECAST_VIEWS, parseSalesForecast } from "@/lib/view/forecast-params";
 
 export default async function SalesForecastPage({ searchParams }: PageProps<"/sales-forecast">) {
   await requireUser();
@@ -26,22 +22,10 @@ export default async function SalesForecastPage({ searchParams }: PageProps<"/sa
   const years = [
     ...new Set([Number(r.currentMonth.slice(0, 4)), ...sales.map((m) => m.year)]),
   ].sort();
-  const year = Number(one(sp.year)) || Number(r.currentMonth.slice(0, 4));
-  const view = (
-    VIEWS.includes(one(sp.view) as ForecastView) ? one(sp.view) : "Counted"
-  ) as ForecastView;
-  const reclaimed = one(sp.reclaimed);
-  const filters = {
-    year,
-    channel: one(sp.channel),
-    market: one(sp.market),
-    category: one(sp.category),
-    product: one(sp.product),
-    customer: one(sp.customer),
-    rep: one(sp.rep),
-    reclaimed: reclaimed === undefined ? undefined : reclaimed === "Yes",
-    view,
-  };
+  const filters = parseSalesForecast(sp, r.currentMonth);
+  const { year, view } = filters;
+  const reclaimed = filters.reclaimed === undefined ? undefined : filters.reclaimed ? "Yes" : "No";
+
   const res = salesForecast(r.movements, filters);
 
   const uniq = (xs: Array<string | null>) =>
@@ -101,7 +85,7 @@ export default async function SalesForecastPage({ searchParams }: PageProps<"/sa
       label: t("f.view"),
       kind: "select",
       required: true,
-      options: VIEWS.map((v) => ({ value: v, label: t(`views.${v}` as never) })),
+      options: FORECAST_VIEWS.map((v) => ({ value: v, label: t(`views.${v}` as never) })),
     },
   ];
   const values = {
@@ -131,9 +115,12 @@ export default async function SalesForecastPage({ searchParams }: PageProps<"/sa
 
   return (
     <section className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{t("salesTitle")}</h1>
-        <p className="text-muted-foreground text-sm">{t("salesSubtitle")}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">{t("salesTitle")}</h1>
+          <p className="text-muted-foreground text-sm">{t("salesSubtitle")}</p>
+        </div>
+        <ExportLinks kind="sales-forecast" params={sp} />
       </div>
       <Card>
         <CardContent className="pt-4">

@@ -229,7 +229,8 @@
       "cut": "Cortar",
       "paste": "Pegar"
     },
-    "onlyIncomplete": "Solo líneas con datos obligatorios vacíos"
+    "onlyIncomplete": "Solo líneas con datos obligatorios vacíos",
+    "exportExcel": "Exportar a Excel"
   },
   "editable": {
     "search": "Buscar…",
@@ -516,5 +517,65 @@
       "annual": "Cuota anual: {value} tCO2eq",
       "none": "No hay cuota anual definida para este año (Configuración)."
     }
+  },
+  "export": {
+    "fullTitle": "Exportación completa",
+    "generated": "Generado",
+    "user": "Usuario",
+    "filters": "Filtros aplicados",
+    "noFilters": "ninguno",
+    "indicator": "Indicador",
+    "value": "Valor",
+    "unit": "Unidad",
+    "button": "Exportar",
+    "excel": "Excel",
+    "pdf": "PDF",
+    "exportSelection": "Exportar a Excel",
+    "fullExport": "Exportación completa (Excel)",
+    "page": "Página {n} de {total}",
+    "sheets": {
+      "summary": "Resumen",
+      "movements": "Movimientos",
+      "quota": "Cuota F-Gas",
+      "sales": "Ventas y margen",
+      "alarms": "Alarmas de stock",
+      "stock": "Stock (t)",
+      "wac": "WAC (€ por kg)",
+      "detail": "Detalle",
+      "byOrigin": "Por origen",
+      "cnQuota": "Cuota CN",
+      "byProduct": "Por producto",
+      "byChannel": "Por canal",
+      "filters": "Filtros"
+    },
+    "mov": {
+      "source": "Origen del dato",
+      "type": "Tipo",
+      "date": "Fecha",
+      "product": "Producto",
+      "productKey": "Clave producto",
+      "category": "Categoría",
+      "reclaimed": "Reciclado",
+      "company": "Empresa",
+      "rep": "Comercial",
+      "market": "Mercado",
+      "channel": "Canal",
+      "origin": "Origen",
+      "incoterm": "Incoterm",
+      "status": "Estado",
+      "basis": "Basis",
+      "qtyKg": "Cantidad (kg)",
+      "price": "Precio (€/kg)",
+      "amount": "Importe (€)",
+      "countedKg": "kg contados",
+      "countedAmount": "Importe contado (€)",
+      "weightedAmount": "Importe ponderado (€)",
+      "cost": "Coste (€)",
+      "margin": "Margen (€)",
+      "tco2eq": "tCO2eq",
+      "quotaTco2eq": "Cuota tCO2eq",
+      "notes": "Notas"
+    },
+    "recipesNot100": "Productos con receta distinta del 100 %"
   }
 }

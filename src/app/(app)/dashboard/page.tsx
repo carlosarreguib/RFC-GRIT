@@ -5,6 +5,7 @@ import type { GridLocale } from "@/components/grid/parsers";
 import { ChartCard } from "@/components/view/chart-card";
 import { FilterBar, type FilterField } from "@/components/view/filter-bar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ExportLinks } from "@/components/view/export-links";
 import { requireUser } from "@/lib/auth/dal";
 import { getEngineResult } from "@/lib/data/engine-cache";
 import { dashboardOptions, parseDashboardFilters } from "@/lib/view/dashboard-params";
@@ -156,9 +157,12 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
 
   return (
     <section className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        <p className="text-muted-foreground text-sm">{t("subtitle", { year: yr })}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">{t("title")}</h1>
+          <p className="text-muted-foreground text-sm">{t("subtitle", { year: yr })}</p>
+        </div>
+        <ExportLinks kind="dashboard" params={sp} />
       </div>
 
       <Card>

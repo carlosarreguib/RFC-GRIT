@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { expect, test, type Browser } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Database } from "../../src/types/database";
+import { saveSession } from "./session";
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SECRET = process.env.SUPABASE_SECRET_KEY;
@@ -29,20 +30,6 @@ test.describe("RFC, Dashboard and calendars (real data, current month pinned to 
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-  /** signs in once per role (Supabase rate-limits sign-ins) and keeps the session for the tests */
-  async function saveSession(browser: Browser, email: string, path: string) {
-    // (explicit: the describe-level storageState would otherwise be applied to this context too)
-    const ctx = await browser.newContext({ storageState: undefined });
-    const page = await ctx.newPage();
-    await page.goto("/login");
-    await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Contraseña").fill(password);
-    await page.getByRole("button", { name: "Entrar" }).click();
-    await expect(page).toHaveURL(/\/dashboard$/);
-    await ctx.storageState({ path });
-    await ctx.close();
-  }
-
   test.use({ storageState: STATE.consulta });
 
   test.beforeAll(async ({ browser }) => {
@@ -60,8 +47,8 @@ test.describe("RFC, Dashboard and calendars (real data, current month pinned to 
     }
     // pin the month so the figures do not depend on today's date
     await admin().from("settings").update({ current_month_override: "2026-12-01" }).eq("id", 1);
-    await saveSession(browser, emails.consulta, STATE.consulta);
-    await saveSession(browser, emails.admin, STATE.admin);
+    await saveSession(browser, emails.consulta, password, STATE.consulta);
+    await saveSession(browser, emails.admin, password, STATE.admin);
   });
 
   test.afterAll(async () => {

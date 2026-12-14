@@ -46,6 +46,8 @@ export interface ColSpec<R extends BaseRow> {
   /** shown in the Excel-order paste dialog (editable input columns only) */
   paste?: boolean;
   calcFormat?: (value: unknown, ctx: GridCtx) => string;
+  /** how a calculated column is exported to Excel */
+  calcFmt?: "number" | "percent" | "text";
 }
 
 export type IssueMap = Map<string, FieldIssue[]>;

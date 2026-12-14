@@ -5,12 +5,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { DynamicDataSheetGrid, type DataSheetGridRef } from "react-datasheet-grid";
 import type { Operation } from "react-datasheet-grid/dist/types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardPaste, Plus } from "lucide-react";
+import { ClipboardPaste, FileSpreadsheet, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { FieldIssue } from "@/engine";
 import type { GridPayload, GridRange } from "@/lib/data/grid-types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { saveResponseAsFile } from "@/lib/download";
 import { buildColumns, HeaderContext, type SortState } from "./build-columns";
 import type { BaseRow, ColSpec, GridCtx } from "./col-spec";
 import { ConfirmDialog } from "./confirm-dialog";
@@ -420,6 +421,23 @@ export function LineGrid<R extends BaseRow>(props: LineGridProps<R>) {
     setTimeout(() => gridRef.current?.setActiveCell({ col: 0, row: 0 }), 50);
   };
 
+  // ---------------------------------------------------------------- export
+  const [exporting, setExporting] = useState(false);
+  const exportExcel = async () => {
+    setExporting(true);
+    try {
+      const ids = view.filter((r) => !isNew(r.id)).map((r) => r.id);
+      const res = await fetch(`/api/export/${entity}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids }),
+      });
+      if (res.ok) await saveResponseAsFile(res, `rfc-${entity}.xlsx`);
+    } finally {
+      setExporting(false);
+    }
+  };
+
   // ---------------------------------------------------------------- bulk paste
   const [pasteOpen, setPasteOpen] = useState(false);
   const importPasted = async (valid: R[], invalid: R[]): Promise<PasteResult> => {
@@ -574,6 +592,15 @@ export function LineGrid<R extends BaseRow>(props: LineGridProps<R>) {
             </Button>
           </>
         )}
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={exporting}
+          onClick={exportExcel}
+          data-testid="grid-export"
+        >
+          <FileSpreadsheet className="size-4" aria-hidden /> {t("exportExcel")}
+        </Button>
         <div
           className="text-muted-foreground ml-auto flex items-center gap-3 text-xs"
           role="status"

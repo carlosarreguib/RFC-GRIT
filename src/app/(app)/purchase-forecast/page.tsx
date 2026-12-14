@@ -1,18 +1,14 @@
 import { getLocale, getTranslations } from "next-intl/server";
-import { purchaseForecast, type ForecastView } from "@/engine";
+import { purchaseForecast } from "@/engine";
 import type { GridLocale } from "@/components/grid/parsers";
 import { FilterBar, type FilterField } from "@/components/view/filter-bar";
 import { MonthTable } from "@/components/view/month-table";
 import { Card, CardContent } from "@/components/ui/card";
+import { ExportLinks } from "@/components/view/export-links";
 import { requireUser } from "@/lib/auth/dal";
 import { getEngineResult } from "@/lib/data/engine-cache";
 import { makeFmt } from "@/lib/view/format";
-
-const VIEWS: ForecastView[] = ["Counted", "Confirmed only", "Forecast only"];
-const one = (v: string | string[] | undefined) => {
-  const s = Array.isArray(v) ? v[0] : v;
-  return s && s !== "All" ? s : undefined;
-};
+import { FORECAST_VIEWS, parsePurchaseForecast } from "@/lib/view/forecast-params";
 
 export default async function PurchaseForecastPage({
   searchParams,
@@ -28,14 +24,10 @@ export default async function PurchaseForecastPage({
   const years = [
     ...new Set([Number(r.currentMonth.slice(0, 4)), ...purchases.map((m) => m.year)]),
   ].sort();
-  const year = Number(one(sp.year)) || Number(r.currentMonth.slice(0, 4));
-  const origin = one(sp.origin) as "EU" | "CN" | undefined;
-  const view = (
-    VIEWS.includes(one(sp.view) as ForecastView) ? one(sp.view) : "Counted"
-  ) as ForecastView;
-  const category = one(sp.category);
-  const product = one(sp.product);
-  const supplier = one(sp.supplier);
+  const { year, origin, view, category, product, supplier } = parsePurchaseForecast(
+    sp,
+    r.currentMonth,
+  );
 
   const res = purchaseForecast(r.movements, r.ctx.products, r.zeProducts, r.input.settings, {
     year,
@@ -90,7 +82,7 @@ export default async function PurchaseForecastPage({
       label: t("f.view"),
       kind: "select",
       required: true,
-      options: VIEWS.map((v) => ({ value: v, label: t(`views.${v}` as never) })),
+      options: FORECAST_VIEWS.map((v) => ({ value: v, label: t(`views.${v}` as never) })),
     },
   ];
   const values = {
@@ -146,9 +138,12 @@ export default async function PurchaseForecastPage({
 
   return (
     <section className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{t("purchaseTitle")}</h1>
-        <p className="text-muted-foreground text-sm">{t("purchaseSubtitle")}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">{t("purchaseTitle")}</h1>
+          <p className="text-muted-foreground text-sm">{t("purchaseSubtitle")}</p>
+        </div>
+        <ExportLinks kind="purchase-forecast" params={sp} />
       </div>
       <Card>
         <CardContent className="pt-4">

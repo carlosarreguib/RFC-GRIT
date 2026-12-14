@@ -51,7 +51,19 @@ export default async function SettingsPage() {
   return (
     <section className="flex flex-col gap-4">
       <div>
-        <h1 className="text-2xl font-semibold">{t("nav.settings")}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-semibold">{t("nav.settings")}</h1>
+          {user.role === "admin" && (
+            <a
+              href="/api/export/all?format=xlsx"
+              download
+              data-testid="export-all"
+              className="border-input bg-background hover:bg-muted inline-flex h-8 items-center rounded-md border px-3 text-xs font-medium"
+            >
+              {t("export.fullExport")}
+            </a>
+          )}
+        </div>
         {!canEditMasterData(user.role) && (
           <p className="text-muted-foreground text-sm">{t("settings.readOnly")}</p>
         )}

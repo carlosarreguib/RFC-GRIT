@@ -191,7 +191,9 @@ test.describe("Excel-like grids (real Supabase project; test data is removed aft
     await expect(page.locator(".dsg-container")).toBeVisible();
     await expect(page.getByRole("button", { name: "Añadir fila" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Pegar desde Excel" })).toHaveCount(0);
-    expect(await page.locator(".dsg-cell.cell-off").count()).toBeGreaterThan(5); // editable columns are greyed out
+    await expect
+      .poll(() => page.locator(".dsg-cell.cell-off").count(), { timeout: 20_000 })
+      .toBeGreaterThan(5); // editable columns are greyed out
 
     const { page: ro, close } = await pageFor(browser, STATE.consulta);
     await ro.goto("/sales");

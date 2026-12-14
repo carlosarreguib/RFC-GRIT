@@ -29,3 +29,9 @@ Lecciones: `DataSheetGrid` (por defecto) es la variante **estática** y congela 
 - Los filtros del Dashboard y de los calendarios viven en la URL: la página se vuelve a renderizar en el servidor y la vista se puede compartir.
 - "Mes actual simulado" = `settings.current_month_override`; es global (afecta a todos) y solo lo cambia un admin desde el RFC.
 - Las cifras se muestran con 1 decimal como máximo en los calendarios de kg y con decimales fijos en las tablas de cuota (tCO2eq).
+
+## Exportaciones (Fase 8)
+- Un único punto de entrada: `GET /api/export/<dashboard|rfc|purchase-forecast|sales-forecast|all>?format=xlsx|pdf&<filtros>` (los filtros son los de la URL de la pantalla, así el fichero contiene lo que se ve) y `POST /api/export/<purchases|sales>` con los ids de las filas que la rejilla está mostrando (búsqueda, filtros y orden incluidos).
+- Excel con `exceljs` en el servidor: cabecera en negrita con filtro y fila fija, anchos, formatos numéricos (kg `#,##0.000`, importes `#,##0.00`, porcentajes `0.0%`) y fechas reales; las cabeceras salen en el idioma del usuario. La exportación completa (solo admin) trae cada tabla de entrada en su hoja, con Compras y Ventas en el orden de columnas del Excel original.
+- PDF con `@react-pdf/renderer` (A4 apaisado): cabecera con nombre de la app, fecha y hora (Europe/Madrid) y usuario; pie con paginación. Los gráficos del Dashboard se dibujan con primitivas SVG del propio PDF (no se pasa por imagen). Solo se usan caracteres que tiene Helvetica (sin ≠, →, ≥).
+- Los tests leen de vuelta los ficheros generados (exceljs y `unpdf`) y comparan las cifras con las de la sección 10.

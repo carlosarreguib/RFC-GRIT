@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import type { MonthFlow, RfcRow } from "@/engine";
 import { StatusBadge } from "@/components/view/status-badge";
+import { ExportLinks } from "@/components/view/export-links";
 import { requireUser } from "@/lib/auth/dal";
 import { getEngineResult } from "@/lib/data/engine-cache";
 import { isNegative, makeFmt, type Fmt } from "@/lib/view/format";
@@ -71,9 +72,12 @@ export default async function RfcPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        <p className="text-muted-foreground text-sm">{t("subtitle")}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">{t("title")}</h1>
+          <p className="text-muted-foreground text-sm">{t("subtitle")}</p>
+        </div>
+        <ExportLinks kind="rfc" params={{}} />
       </div>
       <CurrentMonthControl
         currentMonth={r.currentMonth}

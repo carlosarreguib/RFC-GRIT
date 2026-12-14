@@ -12,7 +12,15 @@ export async function saveSession(browser: Browser, email: string, password: str
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Contraseña").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  try {
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 45_000 });
+  } catch (e) {
+    // surface why the sign-in failed (wrong password, rate limit, …) instead of a bare URL mismatch
+    const alerts = await page.getByRole("alert").allInnerTexts();
+    throw new Error(
+      `Sign-in as ${email} failed at ${page.url()}: ${alerts.join(" | ")} (${String(e).slice(0, 80)})`,
+    );
+  }
   await ctx.storageState({ path });
   await ctx.close();
 }

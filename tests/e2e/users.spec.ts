@@ -67,7 +67,7 @@ test.describe("users, roles and sign-in (real Supabase project, test users are d
   }) => {
     // --- admin creates the user
     await signIn(page, adminEmail, adminPassword);
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 45_000 });
     await page.getByRole("link", { name: "Usuarios" }).click();
     await expect(page.getByRole("heading", { name: "Usuarios", exact: true })).toBeVisible();
 
@@ -83,14 +83,14 @@ test.describe("users, roles and sign-in (real Supabase project, test users are d
     const ctx = await browser.newContext();
     const sales = await ctx.newPage();
     await signIn(sales, salesEmail, tempPassword);
-    await expect(sales).toHaveURL(/\/account\?force=1$/);
+    await expect(sales).toHaveURL(/\/account\?force=1$/, { timeout: 45_000 });
     await expect(
       sales.getByRole("alert").filter({ hasText: "Debes cambiar la contraseña temporal" }),
     ).toBeVisible();
     await sales.locator("#password").fill(finalPassword);
     await sales.locator("#confirm").fill(finalPassword);
     await sales.getByRole("button", { name: "Guardar contraseña" }).click();
-    await expect(sales).toHaveURL(/\/dashboard$/);
+    await expect(sales).toHaveURL(/\/dashboard$/, { timeout: 45_000 });
 
     // --- sees every data section, but not the admin-only "Usuarios"
     const nav = sales.getByRole("navigation");
@@ -161,7 +161,7 @@ test.describe("users, roles and sign-in (real Supabase project, test users are d
 
   test("an admin cannot deactivate themselves", async ({ page }) => {
     await signIn(page, adminEmail, adminPassword);
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 45_000 });
     await page.goto("/users");
     const row = page.getByTestId(`user-row-${adminEmail}`);
     await expect(row).toBeVisible();
