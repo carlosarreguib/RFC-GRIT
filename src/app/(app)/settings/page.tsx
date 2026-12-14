@@ -1,8 +1,11 @@
+import { pageTitle } from "@/lib/page-title";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/auth/dal";
 import { canEditMasterData } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { SettingsSections, type SettingsData } from "./settings-sections";
+
+export const generateMetadata = () => pageTitle("nav.settings");
 
 export default async function SettingsPage() {
   const user = await requireUser();

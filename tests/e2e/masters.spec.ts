@@ -100,9 +100,12 @@ test.describe("master data screens (real Supabase project; test data is removed 
     // read-only role
     const { page: ro, close } = await pageFor(browser, STATE.consulta);
     await ro.goto("/companies");
-    await expect(ro.getByTestId("companies-table")).toBeVisible();
+    const roTable = ro.getByTestId("companies-table");
+    await expect(roTable).toBeVisible();
     await expect(ro.getByRole("button", { name: "Añadir" })).toHaveCount(0);
-    await expect(ro.getByLabel("Nombre").first()).toBeDisabled();
+    // read-only users see plain text, not inputs
+    await expect(roTable.getByRole("cell", { name: "Empresa A", exact: true })).toBeVisible();
+    await expect(roTable.getByRole("textbox")).toHaveCount(0);
     await close();
     await closeMain();
   });
@@ -128,9 +131,11 @@ test.describe("master data screens (real Supabase project; test data is removed 
 
     // edit the probability of the new status
     await statuses.getByLabel("Buscar…").count(); // (no search box here)
+    // the name is the key: it reads as text; Save only appears once the row has changes
     const row = statuses
       .locator("tbody tr")
-      .filter({ has: page.locator(`input[value="${status}"]`) });
+      .filter({ has: page.getByRole("cell", { name: status, exact: true }) });
+    await expect(row.getByRole("button", { name: "Guardar" })).toHaveCount(0);
     await row.getByLabel("Probabilidad (%)").fill("40");
     await row.getByRole("button", { name: "Guardar" }).click();
     await expect
@@ -143,7 +148,9 @@ test.describe("master data screens (real Supabase project; test data is removed 
 
     // quota of 2040
     const quotas = page.getByTestId("settings-quotas");
-    const q2040 = quotas.locator("tbody tr").filter({ has: page.locator('input[value="2040"]') });
+    const q2040 = quotas
+      .locator("tbody tr")
+      .filter({ has: page.getByRole("cell", { name: "2040", exact: true }) });
     await q2040.getByLabel("Cuota (tCO2eq)").fill("12345");
     await q2040.getByRole("button", { name: "Guardar" }).click();
     await expect
@@ -168,9 +175,8 @@ test.describe("master data screens (real Supabase project; test data is removed 
     await expect(
       ro.getByText("Solo un administrador puede modificar la configuración."),
     ).toBeVisible();
-    await expect(
-      ro.getByTestId("settings-statuses").getByLabel("Probabilidad (%)").first(),
-    ).toBeDisabled();
+    await expect(ro.getByTestId("settings-statuses").getByRole("spinbutton")).toHaveCount(0);
+    await expect(ro.getByTestId("settings-statuses").getByRole("button")).toHaveCount(0);
     await close();
     await closeMain();
   });
@@ -223,7 +229,7 @@ test.describe("master data screens (real Supabase project; test data is removed 
     const { page: ro, close } = await pageFor(browser, STATE.comercial);
     await ro.goto("/products");
     await expect(ro.getByRole("button", { name: "Añadir" })).toHaveCount(0);
-    await expect(ro.getByLabel("Producto").first()).toBeDisabled();
+    await expect(ro.getByTestId("products-table").getByRole("textbox")).toHaveCount(0);
     await close();
     await closeMain();
   });

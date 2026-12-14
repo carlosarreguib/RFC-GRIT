@@ -1,4 +1,6 @@
+import { pageTitle } from "@/lib/page-title";
 import Link from "next/link";
+import { Euro, Scale, ShieldCheck, Target, type LucideIcon } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { dashboard } from "@/engine";
 import type { GridLocale } from "@/components/grid/parsers";
@@ -17,24 +19,51 @@ function Kpi({
   value,
   unit,
   testId,
+  alert,
 }: {
   label: string;
   value: string;
   unit?: string;
   testId: string;
+  /** the value needs attention (stock break, quota exceeded) */
+  alert?: boolean;
 }) {
   return (
-    <div className="bg-card rounded-lg border p-3" data-testid={testId}>
-      <div className="text-muted-foreground text-xs">{label}</div>
-      <div className="mt-1 text-xl font-semibold tabular-nums">
+    <div className="min-w-0" data-testid={testId}>
+      <dt className="text-muted-foreground text-xs">{label}</dt>
+      <dd
+        className={`mt-0.5 text-xl font-semibold tabular-nums ${alert ? "text-red-700 dark:text-red-400" : ""}`}
+      >
         {value || "—"}
         {value && unit && (
           <span className="text-muted-foreground ml-1 text-xs font-normal">{unit}</span>
         )}
-      </div>
+      </dd>
     </div>
   );
 }
+
+function KpiGroup({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string;
+  icon: LucideIcon;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="bg-card rounded-xl border p-4">
+      <h2 className="text-muted-foreground mb-3 flex items-center gap-2 text-xs font-medium tracking-wide uppercase">
+        <Icon className="text-brand-text size-4" aria-hidden />
+        {title}
+      </h2>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3">{children}</dl>
+    </section>
+  );
+}
+
+export const generateMetadata = () => pageTitle("nav.dashboard");
 
 export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   await requireUser();
@@ -173,89 +202,110 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
 
       <Card>
         <CardContent className="pt-4">
-          <FilterBar fields={fields} values={values} />
+          <FilterBar fields={fields} values={values} primary={6} />
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" data-testid="kpis">
-        <Kpi
-          testId="kpi-sales-t"
-          label={t("kpi.salesT")}
-          value={f.n(k.countedSalesT, 1)}
-          unit="t"
-        />
-        <Kpi
-          testId="kpi-sales-keur"
-          label={t("kpi.salesKEur")}
-          value={f.n(k.countedSalesKEur, 1)}
-          unit="k€"
-        />
-        <Kpi
-          testId="kpi-purchases-t"
-          label={t("kpi.purchasesT")}
-          value={f.n(k.countedPurchasesT, 1)}
-          unit="t"
-        />
-        <Kpi
-          testId="kpi-purchases-keur"
-          label={t("kpi.purchasesKEur")}
-          value={f.n(k.countedPurchasesKEur, 1)}
-          unit="k€"
-        />
-        <Kpi testId="kpi-lines" label={t("kpi.lines")} value={f.n(k.lines, 0)} />
-        <Kpi testId="kpi-margin" label={t("kpi.margin")} value={f.n(k.marginKEur, 1)} unit="k€" />
-        <Kpi
-          testId="kpi-margin-pct"
-          label={t("kpi.marginPct")}
-          value={k.marginPct === null ? "" : f.pct(k.marginPct)}
-        />
-        <Kpi
-          testId="kpi-avg-sales"
-          label={t("kpi.avgSales")}
-          value={f.n(k.avgSalesPrice, 2)}
-          unit="€/kg"
-        />
-        <Kpi
-          testId="kpi-avg-purchase"
-          label={t("kpi.avgPurchase")}
-          value={f.n(k.avgPurchasePrice, 2)}
-          unit="€/kg"
-        />
-        <Kpi
-          testId="kpi-gross"
-          label={t("kpi.gross")}
-          value={f.n(k.grossOfferedKEur, 1)}
-          unit="k€"
-        />
-        <Kpi
-          testId="kpi-pipeline"
-          label={t("kpi.pipeline")}
-          value={f.n(k.weightedPipelineKEur, 1)}
-          unit="k€"
-        />
-        <Kpi
-          testId="kpi-conversion"
-          label={t("kpi.conversion")}
-          value={k.conversion === null ? "" : f.pct(k.conversion)}
-        />
-        <Kpi
-          testId="kpi-reclaimed"
-          label={t("kpi.reclaimed")}
-          value={f.n(k.reclaimedSalesT, 1)}
-          unit="t"
-        />
-        <Kpi testId="kpi-breaks" label={t("kpi.breaks")} value={f.n(k.positionsWithBreak, 0)} />
-        <Kpi
-          testId="kpi-quota-left"
-          label={t("kpi.quotaLeft")}
-          value={f.n(k.remainingQuota, 1)}
-          unit="tCO2eq"
-        />
-        <Kpi
-          testId="kpi-sales-margin"
-          label={t("kpi.salesWithMargin")}
-          value={f.n(k.salesWithMargin, 0)}
-        />
+      <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-4" data-testid="kpis">
+        <KpiGroup title={t("kpiGroups.volume")} icon={Scale}>
+          <Kpi
+            testId="kpi-sales-t"
+            label={t("kpi.salesT")}
+            value={f.n(k.countedSalesT, 1)}
+            unit="t"
+          />
+          <Kpi
+            testId="kpi-sales-keur"
+            label={t("kpi.salesKEur")}
+            value={f.n(k.countedSalesKEur, 1)}
+            unit="k€"
+          />
+          <Kpi
+            testId="kpi-purchases-t"
+            label={t("kpi.purchasesT")}
+            value={f.n(k.countedPurchasesT, 1)}
+            unit="t"
+          />
+          <Kpi
+            testId="kpi-purchases-keur"
+            label={t("kpi.purchasesKEur")}
+            value={f.n(k.countedPurchasesKEur, 1)}
+            unit="k€"
+          />
+        </KpiGroup>
+        <KpiGroup title={t("kpiGroups.prices")} icon={Euro}>
+          <Kpi
+            testId="kpi-avg-sales"
+            label={t("kpi.avgSales")}
+            value={f.n(k.avgSalesPrice, 2)}
+            unit="€/kg"
+          />
+          <Kpi
+            testId="kpi-avg-purchase"
+            label={t("kpi.avgPurchase")}
+            value={f.n(k.avgPurchasePrice, 2)}
+            unit="€/kg"
+          />
+          <Kpi
+            testId="kpi-margin"
+            label={t("kpi.margin")}
+            value={f.n(k.marginKEur, 1)}
+            unit="k€"
+            alert={isNegative(k.marginKEur)}
+          />
+          <Kpi
+            testId="kpi-margin-pct"
+            label={t("kpi.marginPct")}
+            value={k.marginPct === null ? "" : f.pct(k.marginPct)}
+            alert={isNegative(k.marginPct)}
+          />
+        </KpiGroup>
+        <KpiGroup title={t("kpiGroups.pipeline")} icon={Target}>
+          <Kpi
+            testId="kpi-gross"
+            label={t("kpi.gross")}
+            value={f.n(k.grossOfferedKEur, 1)}
+            unit="k€"
+          />
+          <Kpi
+            testId="kpi-pipeline"
+            label={t("kpi.pipeline")}
+            value={f.n(k.weightedPipelineKEur, 1)}
+            unit="k€"
+          />
+          <Kpi
+            testId="kpi-conversion"
+            label={t("kpi.conversion")}
+            value={k.conversion === null ? "" : f.pct(k.conversion)}
+          />
+          <Kpi testId="kpi-lines" label={t("kpi.lines")} value={f.n(k.lines, 0)} />
+        </KpiGroup>
+        <KpiGroup title={t("kpiGroups.control")} icon={ShieldCheck}>
+          <Kpi
+            testId="kpi-breaks"
+            label={t("kpi.breaks")}
+            value={f.n(k.positionsWithBreak, 0)}
+            alert={k.positionsWithBreak > 0}
+          />
+          <Kpi
+            testId="kpi-quota-left"
+            label={t("kpi.quotaLeft")}
+            value={f.n(k.remainingQuota, 1)}
+            unit="tCO2eq"
+            alert={isNegative(k.remainingQuota)}
+          />
+          <Kpi
+            testId="kpi-reclaimed"
+            label={t("kpi.reclaimed")}
+            value={f.n(k.reclaimedSalesT, 1)}
+            unit="t"
+          />
+          <Kpi
+            testId="kpi-sales-margin"
+            label={t("kpi.salesWithMargin")}
+            value={f.n(k.salesWithMargin, 0)}
+          />
+        </KpiGroup>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">

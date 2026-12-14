@@ -1,3 +1,4 @@
+import { pageTitle } from "@/lib/page-title";
 import { getLocale, getTranslations } from "next-intl/server";
 import { salesForecast } from "@/engine";
 import type { GridLocale } from "@/components/grid/parsers";
@@ -9,6 +10,8 @@ import { requireUser } from "@/lib/auth/dal";
 import { getEngineResult } from "@/lib/data/engine-cache";
 import { makeFmt } from "@/lib/view/format";
 import { FORECAST_VIEWS, parseSalesForecast } from "@/lib/view/forecast-params";
+
+export const generateMetadata = () => pageTitle("nav.salesForecast");
 
 export default async function SalesForecastPage({ searchParams }: PageProps<"/sales-forecast">) {
   await requireUser();

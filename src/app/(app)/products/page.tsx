@@ -1,9 +1,12 @@
+import { pageTitle } from "@/lib/page-title";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/auth/dal";
 import { getEngineResult } from "@/lib/data/engine-cache";
 import { canEditMasterData } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { ProductsTable, type ProductRow } from "./products-table";
+
+export const generateMetadata = () => pageTitle("nav.products");
 
 export default async function ProductsPage() {
   const user = await requireUser();

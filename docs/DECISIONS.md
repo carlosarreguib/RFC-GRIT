@@ -55,3 +55,11 @@ Lecciones: `DataSheetGrid` (por defecto) es la variante **estática** y congela 
 - El cuello de botella de la primera carga era RLS: `using (is_active_user())` se evaluaba por fila. Con `(select is_active_user())` se evalúa una vez por consulta (migración 10, mismas reglas de acceso).
 - Accesibilidad: auditoría automática axe (WCAG 2.1 A/AA) en login y las 11 pantallas (`tests/e2e/a11y.spec.ts`). Las celdas de las rejillas se nombran con el encabezado de su columna, las regiones con scroll son accesibles por teclado, y se corrigieron contrastes.
 - Estados de error y vacío: `error.tsx`, `global-error.tsx`, `not-found.tsx` y `loading.tsx` traducidos.
+
+## Revisión de la interfaz y logo de GRIT (2026-12-14)
+- Logo oficial de GRIT (PNG con fondo transparente, `src/assets/brand/`) en el menú lateral, la cabecera móvil, las pantallas de acceso, el favicon y la cabecera de los PDF. Los colores de marca pasan a ser los medidos sobre el logo (ver `docs/BRAND.md`).
+- Menú lateral agrupado en Operación / Datos maestros / Administración y fijo al desplazar la página.
+- Tablas de datos maestros (`EditableTable`): lo que no se puede editar (rol sin permiso o clave de una fila existente) se lee como texto, no como campo desactivado; "Guardar" y "Descartar" solo aparecen en filas con cambios (resaltadas); cifras alineadas a la derecha; cabecera fija dentro de un contenedor con scroll; estado vacío.
+- Dashboard: los 16 indicadores se agrupan en cuatro bloques (volumen, precios y margen, pipeline, stock y cuota) y se marcan en rojo las roturas, el margen negativo o la cuota superada. La barra de filtros muestra cuántos hay activos y pliega los secundarios ("Más filtros"), que se abren solos si alguno está en uso.
+- Usuarios: la lista va antes del formulario de alta; la contraseña temporal se asigna desde un botón que despliega el campo.
+- Cada pantalla tiene su título de pestaña ("Productos · Refrigerants RFC").

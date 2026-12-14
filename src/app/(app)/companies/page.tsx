@@ -1,8 +1,11 @@
+import { pageTitle } from "@/lib/page-title";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/auth/dal";
 import { canEditCompanies } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { CompaniesTable, type CompanyRow } from "./companies-table";
+
+export const generateMetadata = () => pageTitle("nav.companies");
 
 export default async function CompaniesPage() {
   const user = await requireUser();

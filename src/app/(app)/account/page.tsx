@@ -1,9 +1,12 @@
+import { pageTitle } from "@/lib/page-title";
 import { getTranslations } from "next-intl/server";
 import { NewPasswordForm } from "@/components/auth/new-password-form";
 import { FormMessage } from "@/components/auth/form-error";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/dal";
+
+export const generateMetadata = () => pageTitle("account.title");
 
 export default async function AccountPage({ searchParams }: PageProps<"/account">) {
   const user = await requireUser();

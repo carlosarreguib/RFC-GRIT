@@ -28,21 +28,21 @@ export function ProductsTable({ rows, canEdit }: { rows: ProductRow[]; canEdit: 
   const t = useTranslations("products");
   const locale = useLocale() as GridLocale;
   const fields: FieldDef<ProductRow>[] = [
-    { key: "name", label: t("name"), kind: "text" },
-    { key: "tradeName", label: t("tradeName"), kind: "text" },
+    { key: "name", label: t("name"), kind: "text", width: "9.5rem" },
+    { key: "tradeName", label: t("tradeName"), kind: "text", width: "9.5rem" },
     {
       key: "category",
       label: t("category"),
       kind: "select",
-      width: "6rem",
+      width: "7rem",
       options: ["HFC", "HFO", "HC", "Others"].map((c) => ({ value: c, label: c })),
     },
-    { key: "isStock", label: t("stock"), kind: "checkbox", width: "4rem" },
-    { key: "stockOrder", label: t("stockOrder"), kind: "number", step: "1", width: "5rem" },
-    { key: "splitEuCn", label: t("split"), kind: "checkbox", width: "4rem" },
-    { key: "defaultEuPct", label: t("defaultEu"), kind: "percent", step: "1", width: "5.5rem" },
-    { key: "gwp", label: t("gwp"), kind: "number", width: "6rem" },
-    { key: "stdCost", label: t("stdCost"), kind: "number", width: "6rem" },
+    { key: "isStock", label: t("stock"), kind: "checkbox", width: "3.5rem" },
+    { key: "stockOrder", label: t("stockOrder"), kind: "number", step: "1", width: "4.5rem" },
+    { key: "splitEuCn", label: t("split"), kind: "checkbox", width: "3.5rem" },
+    { key: "defaultEuPct", label: t("defaultEu"), kind: "percent", step: "1", width: "5rem" },
+    { key: "gwp", label: t("gwp"), kind: "number", width: "5.5rem" },
+    { key: "stdCost", label: t("stdCost"), kind: "number", width: "5.5rem" },
     {
       key: "aerosolGradeId",
       label: t("aerosolGrade"),
@@ -79,12 +79,16 @@ export function ProductsTable({ rows, canEdit }: { rows: ProductRow[]; canEdit: 
       onSave={(row, isNew) => saveProduct(row, isNew)}
       onDelete={(row) => deleteProduct(row.id)}
       extra={[
-        { header: t("costRef"), render: (r) => n(r.costRef, 2) },
-        { header: t("nonStockCost"), render: (r) => n(r.nonStockCost, 3) },
+        { header: t("costRef"), render: (r) => n(r.costRef, 2), numeric: true },
+        { header: t("nonStockCost"), render: (r) => n(r.nonStockCost, 3), numeric: true },
         {
           header: t("recipe"),
+          numeric: true,
           render: (r) => (
-            <Link href={`/products/${r.id}`} className="text-brand-text hover:underline">
+            <Link
+              href={`/products/${r.id}`}
+              className={`hover:underline ${Math.abs(r.recipeTotal - 1) > 1e-9 ? "font-semibold text-amber-800" : "text-brand-text"}`}
+            >
               {formatNumber(Math.round(r.recipeTotal * 1e4) / 100, locale)} % →
             </Link>
           ),

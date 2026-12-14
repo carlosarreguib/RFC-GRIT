@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, Check, CheckCircle2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/grid/confirm-dialog";
 import {
   formatNumber,
@@ -136,17 +137,37 @@ export function YearCloseWizard(props: {
 
   return (
     <div className="flex flex-col gap-4">
-      <ol className="flex flex-wrap gap-2" aria-label={t("steps")}>
-        {STEPS.map((s) => (
-          <li key={s}>
-            <Badge
-              variant={s === step ? "default" : "outline"}
-              aria-current={s === step ? "step" : undefined}
-            >
-              {s}. {t(`step${s}.title`)}
-            </Badge>
-          </li>
-        ))}
+      <ol className="flex flex-wrap items-center gap-x-2 gap-y-2" aria-label={t("steps")}>
+        {STEPS.map((s) => {
+          const state = s === step ? "current" : s < step ? "done" : "todo";
+          return (
+            <li key={s} className="flex items-center gap-2">
+              {s > 1 && (
+                <span
+                  aria-hidden
+                  className={`hidden h-px w-6 sm:block ${s <= step ? "bg-brand-text" : "bg-border"}`}
+                />
+              )}
+              <span
+                aria-current={state === "current" ? "step" : undefined}
+                className={`flex items-center gap-2 text-sm ${state === "todo" ? "text-muted-foreground" : "font-medium"}`}
+              >
+                <span
+                  className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums ${
+                    state === "current"
+                      ? "bg-primary text-primary-foreground border-transparent"
+                      : state === "done"
+                        ? "border-brand-text text-brand-text"
+                        : "bg-background"
+                  }`}
+                >
+                  {state === "done" ? <Check className="size-3.5" aria-hidden /> : s}
+                </span>
+                {t(`step${s}.title`)}
+              </span>
+            </li>
+          );
+        })}
       </ol>
 
       {step === 1 && (
@@ -402,10 +423,21 @@ function ReviewItem(props: { ok: boolean; text: string; okText: string; testId: 
     <li
       data-testid={props.testId}
       data-ok={props.ok}
-      className={props.ok ? "text-muted-foreground" : "text-amber-700 dark:text-amber-400"}
+      className={`flex items-start gap-2 rounded-md border px-3 py-2 ${
+        props.ok
+          ? "text-muted-foreground"
+          : "border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-300"
+      }`}
     >
-      <span aria-hidden>{props.ok ? "✓ " : "⚠ "}</span>
-      {props.ok ? props.okText : props.text}
+      {props.ok ? (
+        <CheckCircle2 className="text-brand-text mt-0.5 size-4 shrink-0" aria-hidden />
+      ) : (
+        <AlertTriangle
+          className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-400"
+          aria-hidden
+        />
+      )}
+      <span>{props.ok ? props.okText : props.text}</span>
     </li>
   );
 }

@@ -1,3 +1,4 @@
+import { pageTitle } from "@/lib/page-title";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { MonthFlow, RfcRow } from "@/engine";
 import { StatusBadge } from "@/components/view/status-badge";
@@ -27,6 +28,8 @@ function Num({ v, f, d = 3 }: { v: number | null | undefined; f: Fmt; d?: number
     </span>
   );
 }
+
+export const generateMetadata = () => pageTitle("nav.rfc");
 
 export default async function RfcPage() {
   const user = await requireUser();

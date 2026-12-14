@@ -1,7 +1,10 @@
+import { pageTitle } from "@/lib/page-title";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/auth/dal";
 import { purchasesPayload } from "@/lib/data/grid-payload";
 import { PurchasesGrid } from "./purchases-grid";
+
+export const generateMetadata = () => pageTitle("nav.purchases");
 
 export default async function PurchasesPage({ searchParams }: PageProps<"/purchases">) {
   const user = await requireUser();

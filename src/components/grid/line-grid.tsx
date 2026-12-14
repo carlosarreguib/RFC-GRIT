@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { DynamicDataSheetGrid, type DataSheetGridRef } from "react-datasheet-grid";
 import type { Operation } from "react-datasheet-grid/dist/types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardPaste, FileSpreadsheet, Plus } from "lucide-react";
+import { ClipboardPaste, FileSpreadsheet, Plus, Search, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { FieldIssue } from "@/engine";
 import type { GridPayload, GridRange } from "@/lib/data/grid-types";
@@ -581,20 +581,28 @@ export function LineGrid<R extends BaseRow>(props: LineGridProps<R>) {
             </button>
           ))}
         </div>
-        <Input
-          className="h-8 w-56"
-          placeholder={t("search")}
-          aria-label={t("search")}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+        <div className="relative w-full sm:w-56">
+          <Search
+            className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
+            aria-hidden
+          />
+          <Input
+            type="search"
+            className="h-8 pl-8"
+            placeholder={t("search")}
+            aria-label={t("search")}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
         {onlyInvalid && (
           <button
             type="button"
             onClick={() => setOnlyInvalid(false)}
-            className="rounded-md border border-amber-500/50 bg-amber-500/10 px-2 py-1 text-xs"
+            className="inline-flex items-center gap-1 rounded-md border border-amber-500/50 bg-amber-500/10 px-2 py-1 text-xs text-amber-900 hover:bg-amber-500/20 dark:text-amber-300"
           >
-            {t("onlyIncomplete")} ✕
+            {t("onlyIncomplete")}
+            <X className="size-3.5" aria-hidden />
           </button>
         )}
         {props.canCreate && (

@@ -1,3 +1,4 @@
+import { pageTitle } from "@/lib/page-title";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -7,6 +8,8 @@ import { getEngineResult } from "@/lib/data/engine-cache";
 import { canEditMasterData } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { RecipeEditor, type ComponentOption } from "./recipe-editor";
+
+export const generateMetadata = () => pageTitle("nav.products");
 
 export default async function ProductPage({ params }: PageProps<"/products/[id]">) {
   const { id } = await params;

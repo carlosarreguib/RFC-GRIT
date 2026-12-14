@@ -60,14 +60,17 @@ export interface SettingsData {
 function Section({
   title,
   hint,
+  wide,
   children,
 }: {
   title: string;
   hint?: string;
+  /** spans both columns on wide screens */
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <Card>
+    <Card className={wide ? "xl:col-span-2" : undefined}>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
         {hint && <CardDescription>{hint}</CardDescription>}
@@ -86,7 +89,14 @@ export function SettingsSections({ data, canEdit }: { data: SettingsData; canEdi
     { key: "pipelineThreshold", label: t("threshold"), kind: "percent", step: "1" },
   ];
   const quotaFields: FieldDef<QuotaRow>[] = [
-    { key: "year", label: t("year"), kind: "number", readOnly: () => true, width: "8rem" },
+    {
+      key: "year",
+      label: t("year"),
+      kind: "text",
+      readOnly: () => true,
+      width: "6rem",
+      display: (r) => <span className="font-medium">{r.year}</span>,
+    },
     { key: "quota", label: t("quota"), kind: "number", step: "any" },
   ];
   const statusFields: FieldDef<StatusRow>[] = [
@@ -120,8 +130,8 @@ export function SettingsSections({ data, canEdit }: { data: SettingsData; canEdi
   ];
 
   return (
-    <div className="flex flex-col gap-6">
-      <Section title={t("parameters")} hint={t("parametersHint")}>
+    <div className="grid items-start gap-6 xl:grid-cols-2">
+      <Section title={t("parameters")} hint={t("parametersHint")} wide>
         <EditableTable<SettingsRow>
           testId="settings-params"
           rows={[data.settings]}

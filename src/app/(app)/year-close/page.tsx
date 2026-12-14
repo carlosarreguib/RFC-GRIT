@@ -1,3 +1,4 @@
+import { pageTitle } from "@/lib/page-title";
 import { getTranslations } from "next-intl/server";
 import { closeProposal, closeReview } from "@/engine";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,6 +7,8 @@ import { getEngineResult } from "@/lib/data/engine-cache";
 import { createClient } from "@/lib/supabase/server";
 import { UndoButton } from "./undo-button";
 import { YearCloseWizard } from "./year-close-wizard";
+
+export const generateMetadata = () => pageTitle("nav.yearClose");
 
 export default async function YearClosePage() {
   await requireUser();

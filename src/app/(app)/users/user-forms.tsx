@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useId, useState, useTransition } from "react";
+import { KeyRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { FormMessage } from "@/components/auth/form-error";
 import { ROLES, type Role } from "@/lib/permissions";
+import { cn } from "@/lib/utils";
 import { createUser, resetUserPassword, updateUser, type UserActionState } from "./actions";
 
 export interface RepOption {
@@ -26,7 +28,7 @@ export interface UserRowData {
 }
 
 const selectClass =
-  "border-input bg-background h-9 w-full rounded-md border px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50";
+  "border-input bg-background h-8 w-full min-w-24 rounded-md border px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-60";
 
 function Result({ state }: { state: UserActionState }) {
   const t = useTranslations("users");
@@ -111,33 +113,47 @@ export function UserRow({ user, reps }: { user: UserRowData; reps: RepOption[] }
   const [repId, setRepId] = useState(user.repId ?? "");
   const [fullName, setFullName] = useState(user.fullName ?? "");
   const [tempPassword, setTempPassword] = useState("");
+  const [showReset, setShowReset] = useState(false);
   const [state, setState] = useState<UserActionState>({});
   const [pending, startTransition] = useTransition();
+  const resetId = useId();
 
   const dirty =
     role !== user.role || repId !== (user.repId ?? "") || fullName !== (user.fullName ?? "");
   const run = (fn: () => Promise<UserActionState>) =>
     startTransition(async () => setState(await fn()));
+  const discard = () => {
+    setRole(user.role);
+    setRepId(user.repId ?? "");
+    setFullName(user.fullName ?? "");
+  };
 
   return (
-    <tr className="border-t align-top" data-testid={`user-row-${user.email}`}>
-      <td className="p-2">
-        <div className="font-medium">{user.email}</div>
-        {user.isMe && <Badge variant="outline">{tc("you")}</Badge>}
+    <tr
+      className={`border-t transition-colors duration-150 ${dirty ? "bg-accent/60" : ""} ${user.active ? "" : "text-muted-foreground"}`}
+      data-testid={`user-row-${user.email}`}
+    >
+      <td className="px-2 py-2 align-middle">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="font-medium [overflow-wrap:anywhere]">{user.email}</span>
+          {user.isMe && <Badge variant="outline">{tc("you")}</Badge>}
+        </div>
       </td>
-      <td className="p-2">
+      <td className="px-2 py-2 align-middle">
         <Input
+          className="h-8 min-w-40"
           aria-label={t("fullName")}
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
         />
       </td>
-      <td className="p-2">
+      <td className="px-2 py-2 align-middle">
         <select
           aria-label={t("role")}
-          className={selectClass}
+          className={cn(selectClass, "min-w-36")}
           value={role}
           disabled={user.isMe}
+          title={user.isMe ? t("errors.self") : undefined}
           onChange={(e) => setRole(e.target.value as Role)}
         >
           {ROLES.map((r) => (
@@ -147,7 +163,7 @@ export function UserRow({ user, reps }: { user: UserRowData; reps: RepOption[] }
           ))}
         </select>
       </td>
-      <td className="p-2">
+      <td className="px-2 py-2 align-middle">
         <select
           aria-label={t("rep")}
           className={selectClass}
@@ -162,57 +178,84 @@ export function UserRow({ user, reps }: { user: UserRowData; reps: RepOption[] }
           ))}
         </select>
       </td>
-      <td className="p-2">
+      <td className="px-2 py-2 align-middle">
         <Badge variant={user.active ? "default" : "secondary"}>
           {user.active ? t("active") : t("inactive")}
         </Badge>
       </td>
-      <td className="flex flex-col gap-2 p-2">
-        <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            disabled={pending || !dirty}
-            onClick={() =>
-              run(() => updateUser({}, { id: user.id, fullName, role, repId: repId || null }))
-            }
-          >
-            {t("save")}
-          </Button>
-          {!user.isMe && (
+      <td className="px-2 py-2 align-middle">
+        <div className="flex flex-col items-end gap-2">
+          <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+            {dirty && (
+              <>
+                <Button
+                  size="sm"
+                  disabled={pending}
+                  onClick={() =>
+                    run(() => updateUser({}, { id: user.id, fullName, role, repId: repId || null }))
+                  }
+                >
+                  {t("save")}
+                </Button>
+                <Button size="sm" variant="ghost" disabled={pending} onClick={discard}>
+                  {tc("cancel")}
+                </Button>
+              </>
+            )}
             <Button
               size="sm"
-              variant="outline"
-              disabled={pending}
-              onClick={() => run(() => updateUser({}, { id: user.id, active: !user.active }))}
+              variant="ghost"
+              aria-expanded={showReset}
+              aria-controls={resetId}
+              onClick={() => setShowReset((v) => !v)}
             >
-              {user.active ? t("deactivate") : t("activate")}
+              <KeyRound aria-hidden />
+              {t("resetToggle")}
             </Button>
+            {!user.isMe && (
+              <Button
+                size="sm"
+                variant="outline"
+                className={user.active ? "hover:text-destructive" : undefined}
+                disabled={pending}
+                onClick={() => run(() => updateUser({}, { id: user.id, active: !user.active }))}
+              >
+                {user.active ? t("deactivate") : t("activate")}
+              </Button>
+            )}
+          </div>
+          {showReset && (
+            <div id={resetId} className="flex w-full max-w-sm gap-2">
+              <Input
+                className="h-8"
+                aria-label={t("resetPassword")}
+                placeholder={t("tempPassword")}
+                value={tempPassword}
+                minLength={8}
+                autoComplete="off"
+                onChange={(e) => setTempPassword(e.target.value)}
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={pending || tempPassword.length < 8}
+                onClick={() =>
+                  run(async () => {
+                    const r = await resetUserPassword({}, { id: user.id, password: tempPassword });
+                    if (r.success) {
+                      setTempPassword("");
+                      setShowReset(false);
+                    }
+                    return r;
+                  })
+                }
+              >
+                {t("setPassword")}
+              </Button>
+            </div>
           )}
+          <Result state={state} />
         </div>
-        <div className="flex gap-2">
-          <Input
-            aria-label={t("resetPassword")}
-            placeholder={t("resetPassword")}
-            value={tempPassword}
-            minLength={8}
-            onChange={(e) => setTempPassword(e.target.value)}
-          />
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={pending || tempPassword.length < 8}
-            onClick={() =>
-              run(async () => {
-                const r = await resetUserPassword({}, { id: user.id, password: tempPassword });
-                if (r.success) setTempPassword("");
-                return r;
-              })
-            }
-          >
-            {t("setPassword")}
-          </Button>
-        </div>
-        <Result state={state} />
       </td>
     </tr>
   );
