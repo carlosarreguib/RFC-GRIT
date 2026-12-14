@@ -140,8 +140,9 @@ test.describe("Excel and PDF exports (real data, current month pinned to 2026-12
     await page.goto("/sales");
     await expect(page.locator(".dsg-container")).toBeVisible();
     await page.getByLabel("Buscar…").fill("Cliente A");
-    await expect(page.getByRole("status")).toContainText(/^\d+ de \d+ filas/);
-    const shown = Number(/^(\d+) de/.exec((await page.getByRole("status").innerText()).trim())![1]);
+    const count = page.getByRole("status").filter({ hasText: /\d+ de \d+ filas/ });
+    await expect(count).toContainText(/^\d+ de \d+ filas/);
+    const shown = Number(/^(\d+) de/.exec((await count.innerText()).trim())![1]);
     expect(shown).toBeGreaterThan(0);
 
     const x = await download(page, () => page.getByTestId("grid-export").click());

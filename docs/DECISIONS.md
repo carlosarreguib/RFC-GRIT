@@ -48,3 +48,10 @@ Lecciones: `DataSheetGrid` (por defecto) es la variante **estática** y congela 
 - El snapshot de `year_closes` guarda por posición lo propuesto y lo final, los ids de las Opening creadas y la cuota anterior.
 - Deshacer (`undo_year_close`): solo el último cierre no deshecho y solo si `settings.opening_date` sigue siendo la del cierre y no se ha creado, después del cierre, ninguna compra ni venta con fecha del año nuevo (las previsiones que ya existían antes del cierre no cuentan). Borra las Opening creadas, restaura la fecha y la cuota anterior y marca `undone_at`; el histórico de cierres se conserva.
 - El histórico de líneas no se toca: las Opening del año cerrado siguen en la base de datos y el motor solo lee las del primer mes del año RFC activo.
+
+## Endurecimiento y rendimiento (Fase 11)
+- Cabeceras de seguridad en `next.config.ts` (CSP con `'unsafe-inline'` para scripts y estilos porque Next y Tailwind inyectan inline, y solo el propio origen y Supabase para conexiones; HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`).
+- Caché del motor: el servidor guarda en memoria el último `EngineResult` y lo reutiliza mientras `data_version()` (una consulta que hace un hash de las tablas de entrada) no cambie. Sin esa función (migración sin aplicar) se recalcula en cada petición. Todos los usuarios activos leen los mismos datos (RLS), así que el resultado se comparte; la llamada a `data_version()` exige sesión.
+- El cuello de botella de la primera carga era RLS: `using (is_active_user())` se evaluaba por fila. Con `(select is_active_user())` se evalúa una vez por consulta (migración 10, mismas reglas de acceso).
+- Accesibilidad: auditoría automática axe (WCAG 2.1 A/AA) en login y las 11 pantallas (`tests/e2e/a11y.spec.ts`). Las celdas de las rejillas se nombran con el encabezado de su columna, las regiones con scroll son accesibles por teclado, y se corrigieron contrastes.
+- Estados de error y vacío: `error.tsx`, `global-error.tsx`, `not-found.tsx` y `loading.tsx` traducidos.

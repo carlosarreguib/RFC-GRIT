@@ -6,7 +6,7 @@ Entorno actual: Vercel (proyecto `rolling`, https://rolling-eta-five.vercel.app)
 ## Checklist de puesta en producción
 
 **Supabase**
-- [x] Migraciones 1–9 aplicadas (`supabase db push --remote`). Migración 9 (`data_version`): ver estado en el último resumen de fase.
+- [x] Migraciones 1–10 aplicadas (`supabase db push --remote`); la 9 (`data_version`) y la 10 (políticas de lectura con InitPlan) son de rendimiento.
 - [x] Datos migrados desde el Excel (66 productos, 352 empresas, 240 compras, 7.091 ventas; totales de control coinciden).
 - [x] RLS activada en todas las tablas (test automático `tests/rls/rls.test.ts`).
 - [ ] **Auth › Sign In / Providers: desactivar el registro público** (los usuarios los crea un admin).
@@ -40,7 +40,7 @@ Entorno actual: Vercel (proyecto `rolling`, https://rolling-eta-five.vercel.app)
 - **Migraciones nuevas**: `./node_modules/.bin/supabase db push --remote` (pide confirmación explícita en modo agente) y, después,
   `npm run db:types`; commit de `supabase/migrations` y `src/types/database.ts`.
 - **Rendimiento**: el servidor guarda en memoria el último resultado del motor y lo reutiliza mientras `data_version()` no cambie.
-  Cada instancia de Vercel tiene su propia copia; la primera petición tras un cambio recalcula (≈1 s con los datos actuales).
+  Cada instancia de Vercel tiene su propia copia; la primera petición tras un cambio recalcula (≈1–2 s con los datos actuales). Medido en local contra el proyecto real: primera carga del Dashboard ≈1,9 s, resto de pantallas ≈0,6–1,1 s y `/api/alerts` ≈0,2 s.
 - **Restaurar un cierre de año equivocado**: pantalla *Cierre de año* › Deshacer (solo mientras no haya movimientos nuevos).
 - **Usuario bloqueado / contraseña perdida**: un admin desactiva o reinicia la contraseña desde *Usuarios*. Si se pierde el único admin:
   `npm run create-admin -- email` (promociona o crea).

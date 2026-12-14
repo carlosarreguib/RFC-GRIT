@@ -559,11 +559,11 @@ export type Database = {
         Args: { p_lines: Json; p_quota: number; p_snapshot: Json }
         Returns: string
       }
-      data_version: { Args: Record<PropertyKey, never>; Returns: string }
       current_app_role: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["user_role"]
       }
+      data_version: { Args: Record<PropertyKey, never>; Returns: string }
       is_active_user: { Args: Record<PropertyKey, never>; Returns: boolean }
       jsonb_all_fractions: { Args: { j: Json }; Returns: boolean }
       set_recipe: {
