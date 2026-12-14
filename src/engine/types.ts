@@ -52,6 +52,8 @@ export interface PurchaseInput {
   status: string | null;
   prob: number | null;
   notes: string | null;
+  /** origin of the line (Excel column AS), informational */
+  source?: string | null;
 }
 
 export interface SaleInput {

@@ -55,7 +55,8 @@ Documentos que debes leer antes de trabajar:
 - `npm run fixtures:extract` (extrae los valores calculados del Excel a `tests/fixtures/`, necesario para los tests dorados; sin Excel/fixtures esos tests se omiten)
 - `npm run test:rls` (migraciones + RLS sobre Postgres real en memoria con PGlite, sin Docker) · `npm run db:types:offline` (regenera `src/types/database.ts` desde las migraciones) · `npm run db:types` (contra el proyecto Supabase enlazado)
 - `npm run create-admin -- email` (crea o promociona al primer admin; usa `.env.local`)
-- Pendientes (se añaden en su fase): `migrate:excel`
+- `npm run migrate:excel` (migración única Excel → Supabase, ya ejecutada; `-- --dry-run` valida sin tocar la base de datos) · `npm run test:golden:db` (los tests dorados con los datos leídos de Supabase)
+- Supabase CLI en esta versión: usar siempre `--remote` (`./node_modules/.bin/supabase db push --remote`)
 - Los e2e de usuarios (`tests/e2e/users.spec.ts`) usan el proyecto Supabase real con usuarios `e2e-…@example.com` que borran al terminar; se omiten sin claves en `.env.local`
 - El rol de un usuario vive en `profiles.role` (el trigger crea todos los perfiles como `consulta` porque GoTrue fija `app_metadata` después del insert): siempre escribirlo explícitamente al crear usuarios
 - **Windows**: la ruta del proyecto contiene `&`, que rompe los shims `.cmd` de `npm run`. Ejecuta npm con `NPM_CONFIG_SCRIPT_SHELL` apuntando a Git Bash (`C:\Program Files\Git\usr\bin\bash.exe`). En CI (Linux) no hace falta.

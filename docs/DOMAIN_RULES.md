@@ -262,9 +262,9 @@ Condiciones: currentMonth = 2026-12-01, opening_date = 2027-01-01, pipeline_thre
 
 ## 11. Mapeo de migración desde el Excel (solo columnas de entrada)
 - **Settings**: C5 opening_date, C7 override, C9 pipeline_threshold; tabla `tblQuota` (E4:F22).
-- **Lists**: tablas `tblStatuses`, `tblPurchaseTypes`, `tblSalesTypes`, `tblMarkets`, `tblOrigins`, `tblReps`, `tblIncoterms`, `tblReclaimed`, `tblCompanies` (353 empresas). Las columnas X:AO son calculadas: ignorarlas.
+- **Lists**: tablas `tblStatuses`, `tblPurchaseTypes`, `tblSalesTypes`, `tblMarkets`, `tblOrigins`, `tblReps`, `tblIncoterms`, `tblReclaimed`, `tblCompanies` (352 empresas reales; la tabla ocupa 353 filas pero la fila 322 está vacía). Las columnas X:AO son calculadas: ignorarlas.
 - **Products** (`tblProducts`, cabecera fila 4, A5:AF70): entrada A–H (Product, Trade name, Category, Stock, Split EU/CN, Default EU %, GWP (AR4), Std cost) y J–AC (receta). Calculadas: I, AD, AE, AF. Nota en A71 sobre ze.
 - **Purchases** (`tblPurchases`, cabecera fila 4, 240 filas): entrada A–N (Type, Resp., Order, Delivery, Product, Recl., Qty (kg), Origin, Supplier, Price (€/kg) – la cabecera contiene un salto de línea –, Incoterm, Status, Prob., Notes) y AS (Source). Resto calculado.
 - **Sales** (`tblSales`, cabecera fila 3, 7 091 filas): entrada A–S (Type, Rep., Date, Product, Rec., Qty (kg), Market, Customer, Price (€/kg), Incoterm, Status, Probability, M–Q = % EU de R-134a, R-410A, R-125, R-32, R-227ea, R = % aerosol del ze, Notes). Las notas a veces son números: guárdalas como texto. Resto calculado.
-- Recuentos esperados tras importar: 66 productos, 353 empresas, 240 compras (221 Purchase + 19 Opening), 7 091 ventas.
+- Recuentos esperados tras importar: 66 productos, 352 empresas, 240 compras (221 Purchase + 19 Opening), 7 091 ventas.
 - Las 17 líneas Opening de 2027 con qty = 0 se importan tal cual y se listan en el informe de migración como "pendientes de inventario".

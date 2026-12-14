@@ -195,6 +195,7 @@ export function parsePurchases(wb: ExcelJS.Workbook): PurchaseInput[] {
       status: str(c(12)),
       prob: numOrNull(c(13)),
       notes: str(c(14)),
+      source: str(c(45)),
     });
   }
   return out;

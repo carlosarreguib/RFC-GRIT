@@ -124,6 +124,7 @@ test.describe("users, roles and sign-in (real Supabase project, test users are d
     expect(insert.error?.code).toBe("42501"); // row-level security violation
     const read = await client.from("purchases").select("id", { count: "exact", head: true });
     expect(read.error).toBeNull();
+    expect(read.count).toBeGreaterThan(0); // the imported Excel data is visible to every role
     const selfPromote = await client
       .from("profiles")
       .update({ role: "admin" })

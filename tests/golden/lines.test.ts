@@ -27,8 +27,9 @@ describe.skipIf(!hasGoldenData)("golden – per line vs Excel cached values", ()
     const fx = fixture<Record<string, PFix>>("purchases");
     const bad: string[] = [];
     expect(r.purchases.length).toBe(Object.keys(fx).length);
-    for (const l of r.purchases) {
-      const f = fx[l.id]!;
+    const fxPurchases = Object.values(fx); // same order as the Excel rows (and as the imported rows)
+    for (const [idx, l] of r.purchases.entries()) {
+      const f = fxPurchases[idx]!;
       const chk = (name: string, a: unknown, b: unknown) =>
         same(a, b) || bad.push(`${l.id} ${name}: engine=${a} excel=${b}`);
       chk("basis", l.basis, f.basis);
@@ -51,8 +52,9 @@ describe.skipIf(!hasGoldenData)("golden – per line vs Excel cached values", ()
     const fx = fixture<Record<string, SFix>>("sales");
     const bad: string[] = [];
     expect(r.sales.length).toBe(Object.keys(fx).length);
-    for (const l of r.sales) {
-      const f = fx[l.id]!;
+    const fxSales = Object.values(fx);
+    for (const [idx, l] of r.sales.entries()) {
+      const f = fxSales[idx]!;
       const chk = (name: string, a: unknown, b: unknown) =>
         same(a, b) || bad.push(`${l.id} ${name}: engine=${a} excel=${b}`);
       chk("channel", l.channel, f.channel);

@@ -17,7 +17,9 @@
     "db:types": "supabase gen types typescript --remote --schema public > src/types/database.ts",
     "db:types:offline": "tsx --tsconfig tsconfig.json scripts/gen-db-types.ts && prettier --write src/types/database.ts",
     "test:rls": "vitest run tests/rls",
-    "create-admin": "tsx --tsconfig tsconfig.json scripts/create-admin.ts"
+    "create-admin": "tsx --tsconfig tsconfig.json scripts/create-admin.ts",
+    "migrate:excel": "tsx --tsconfig tsconfig.json scripts/migrate-from-excel.ts",
+    "test:golden:db": "node scripts/test-golden-db.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

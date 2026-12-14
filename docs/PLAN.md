@@ -82,7 +82,7 @@ Es la fase más importante: todo lo demás depende de que el motor replique el E
 - `scripts/migrate-from-excel.ts` (`npm run migrate:excel`), ejecutado en local con la clave secreta:
   - reutiliza el parser de la Fase 2; inserta en orden (listas → empresas → productos y recetas → settings/cuotas → compras → ventas) en lotes y en transacción;
   - se niega a ejecutarse si las tablas ya tienen datos salvo con `--reset`;
-  - genera `data/migration-report.md`: recuentos (66 / 353 / 240 / 7 091), empresas o productos no resueltos, líneas con datos obligatorios vacíos y las 17 aperturas de 2027 con qty = 0.
+  - genera `data/migration-report.md`: recuentos (66 / 352 / 240 / 7 091), empresas o productos no resueltos, líneas con datos obligatorios vacíos y las 17 aperturas de 2027 con qty = 0.
 - Verificación: cargar los datos **desde la BD**, ejecutar el motor y comparar con los mismos valores dorados de la Fase 2.
 **Aceptación**: recuentos exactos y comparación con el Excel sin diferencias (salvo desviaciones documentadas).
 
