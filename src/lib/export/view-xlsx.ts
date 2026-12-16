@@ -90,7 +90,7 @@ export async function dashboardWorkbook(
     { header: mov("qtyKg"), width: 12, kind: "num3", value: (m) => m.qtyKg },
     { header: mov("price"), width: 10, kind: "num6", value: (m) => m.price },
     { header: mov("amount"), width: 14, kind: "num2", value: (m) => m.amount },
-    { header: mov("countedKg"), width: 12, kind: "num3", value: (m) => m.countedKg },
+    { header: mov("countedKg"), width: 12, kind: "int", value: (m) => m.countedKg },
     { header: mov("countedAmount"), width: 14, kind: "num2", value: (m) => m.countedAmount },
     { header: mov("weightedAmount"), width: 14, kind: "num2", value: (m) => m.weightedAmount },
     { header: mov("cost"), width: 12, kind: "num2", value: (m) => m.cost },

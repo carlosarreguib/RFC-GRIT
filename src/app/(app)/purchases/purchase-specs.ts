@@ -124,7 +124,7 @@ export function purchaseSpecs(role: Role): ColSpec<PurchaseRow>[] {
     calcText("basis", "basis", 90, (r) => r.basis),
     calcPercent("effProb", "effProb", 80, (r) => r.effProb),
     calcNumber("amount", "amount", 110, (r) => r.amount, 2),
-    calcNumber("countedKg", "countedKg", 100, (r) => r.countedKg, 3),
+    calcNumber("countedKg", "countedKg", 100, (r) => r.countedKg, 0),
     calcNumber("countedAmount", "countedAmount", 120, (r) => r.countedAmount, 2),
     calcNumber("tco2eq", "tco2eq", 90, (r) => r.tco2eq, 1),
     calcNumber("quotaTco2eq", "quotaTco2eq", 100, (r) => r.quotaTco2eq, 1),

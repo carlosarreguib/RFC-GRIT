@@ -156,7 +156,7 @@ export function saleSpecs(role: Role): ColSpec<SaleRow>[] {
     calcPercent("effProb", "effProb", 80, (r) => r.effProb),
     calcNumber("amount", "amount", 110, (r) => r.amount, 2),
     calcNumber("weightedAmount", "weightedAmount", 120, (r) => r.weightedAmount, 2),
-    calcNumber("countedKg", "countedKg", 100, (r) => r.countedKg, 3),
+    calcNumber("countedKg", "countedKg", 100, (r) => r.countedKg, 0),
     calcNumber("countedAmount", "countedAmount", 120, (r) => r.countedAmount, 2),
     calcText("salesOrigin", "salesOrigin", 90, (r) => r.salesOrigin),
     calcNumber("cost", "cost", 100, (r) => r.cost, 2),

@@ -85,7 +85,7 @@ export function MonthTable({
               {r.months.map((v, i) => (
                 <td
                   key={i}
-                  className={`p-1.5 text-right ${cell(i + 1)} ${v === 0 ? "text-muted-foreground" : ""}`}
+                  className={`p-1.5 text-right ${cell(i + 1)} ${idx === rows.length - 1 && phase(i + 1) === 0 ? "border-b-2 border-b-red-500" : ""} ${v === 0 ? "text-muted-foreground" : ""}`}
                 >
                   {decimals === undefined ? f.nMax(v, 1) : f.n(v, decimals)}
                 </td>
