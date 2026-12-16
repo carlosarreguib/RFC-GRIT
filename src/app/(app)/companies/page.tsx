@@ -12,8 +12,8 @@ export default async function CompaniesPage() {
   const t = await getTranslations();
   const supabase = await createClient();
   const [companies, markets] = await Promise.all([
-    supabase.from("companies").select("id, name, role, market").order("name"),
-    supabase.from("markets").select("name").order("name"),
+    supabase.from("companies").select("id, name, role, market, country").order("name"),
+    supabase.from("markets").select("name, channel").order("name"),
   ]);
   return (
     <section className="flex flex-col gap-4">
@@ -23,7 +23,7 @@ export default async function CompaniesPage() {
       </div>
       <CompaniesTable
         rows={(companies.data ?? []) as CompanyRow[]}
-        markets={(markets.data ?? []).map((m) => m.name)}
+        markets={markets.data ?? []}
         canEdit={canEditCompanies(user.role)}
       />
     </section>

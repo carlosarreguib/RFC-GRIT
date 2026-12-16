@@ -280,6 +280,12 @@
     "name": "Nombre",
     "role": "Rol",
     "market": "Mercado",
+    "country": "País",
+    "channel": "Canal",
+    "channels": {
+      "Integration": "Integración",
+      "Distribution": "Distribución"
+    },
     "roles": {
       "Customer": "Cliente",
       "Supplier": "Proveedor",

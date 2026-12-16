@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       companies: {
         Row: {
+          country: string | null
           created_at: string
           id: string
           market: string | null
@@ -25,6 +26,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          country?: string | null
           created_at?: string
           id?: string
           market?: string | null
@@ -33,6 +35,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          country?: string | null
           created_at?: string
           id?: string
           market?: string | null

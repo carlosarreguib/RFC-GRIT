@@ -9,6 +9,7 @@ export interface CompanyRow {
   name: string;
   role: "Customer" | "Supplier" | "Both" | null;
   market: string | null;
+  country: string | null;
 }
 
 export function CompaniesTable({
@@ -17,7 +18,7 @@ export function CompaniesTable({
   canEdit,
 }: {
   rows: CompanyRow[];
-  markets: string[];
+  markets: Array<{ name: string; channel: "Integration" | "Distribution" }>;
   canEdit: boolean;
 }) {
   const t = useTranslations("companies");
@@ -40,8 +41,9 @@ export function CompaniesTable({
       kind: "select",
       nullable: true,
       width: "9rem",
-      options: markets.map((m) => ({ value: m, label: m })),
+      options: markets.map((m) => ({ value: m.name, label: m.name })),
     },
+    { key: "country", label: t("country"), kind: "text", width: "10rem" },
   ];
   return (
     <EditableTable<CompanyRow>
@@ -49,8 +51,17 @@ export function CompaniesTable({
       rows={rows}
       fields={fields}
       canEdit={canEdit}
-      searchKeys={["name", "role", "market"]}
-      newRow={() => ({ id: "new", name: "", role: "Customer", market: null })}
+      searchKeys={["name", "role", "market", "country"]}
+      extra={[
+        {
+          header: t("channel"),
+          render: (row) => {
+            const channel = markets.find((m) => m.name === row.market)?.channel;
+            return channel ? t(`channels.${channel}`) : "";
+          },
+        },
+      ]}
+      newRow={() => ({ id: "new", name: "", role: "Customer", market: null, country: null })}
       onSave={(row, isNew) => saveCompany(row, isNew)}
       onDelete={(row) => deleteCompany(row.id)}
     />
