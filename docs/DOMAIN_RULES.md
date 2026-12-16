@@ -144,6 +144,7 @@ Derívalas de los datos maestros (is_stock, split_eu_cn, aerosol_grade_product_i
   - si base + pk ≤ 0 → WAC = prev.
   - si prev es null → WAC = pv / pk si pk > 0; si no, null.
   - si no → WAC = (base × prev + pv) / (base + pk).
+- **Ajuste de WAC** (decisión del negocio, 2026-12-16): si el mes m tiene alguna compra type Adjustment de la posición con `price` informado, `WAC[m]` = ese precio (con varias, la de fecha de entrega más tardía) y sustituye al calculado; los meses siguientes continúan desde ese valor. Sin precio, el ajuste no toca el WAC. El ajuste anula también el "Pending cost" de ese mes. Se aplica el mismo criterio que a las compras (precio del producto sobre los kg de cada posición).
 - `stock_value_k€` = closing × WAC (null si alguno es null).
 
 ### 3.4 Estado y resumen
@@ -244,6 +245,7 @@ Rangos: qty > 0; price ≥ 0; probabilidades y porcentajes entre 0 y 1; fechas e
 5. **Etiquetas**: en el Dashboard las filas ze se llaman "R-1234ze" y "R-1234ze (A)" (el Excel las rotulaba "EU/CN" por error).
 6. **Purchase Forecast**: la fila Total usa los mismos criterios que EU/CN (en el Excel una compra sin proveedor o categoría podía contar en EU/CN y no en Total).
 7. **Consumo de previsiones por ajustes** (decisión del negocio, 2026-12-11): las líneas type Adjustment consumen previsión (ver R5). Si el Excel no lo hace, puede haber diferencias en counted_kg de previsiones; los tests dorados deben documentarlas.
+9. **Ajustes de compra con kg negativos o cero** (decisión del negocio, 2026-12-16): una compra type Adjustment admite qty negativa (baja el stock) o 0 (solo corrige el WAC mediante su precio). Un ajuste negativo no consume previsión. Purchase y Opening siguen exigiendo qty ≥ 0 (> 0 en Purchase). Así un único registro en Compras corrige stock y WAC del mes.
 8. **Opening con qty = 0** (decisión del negocio, 2026-12-11): una línea Opening con qty = 0 cuenta como *pendiente de inventario* ("Pending opening stock"), no como stock 0 confirmado. Los valores 0 de la sección 10 para esas posiciones se mostrarán como pendientes; se revisará en la Fase 2.
 
 ---

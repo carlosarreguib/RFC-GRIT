@@ -141,6 +141,72 @@ describe("WAC (§3.3)", () => {
     expect(m[2]!.wac).toBe(6); // base 0 → pv / pk
   });
 
+  it("an Adjustment with a price fixes the WAC of its month and the next months continue from it", () => {
+    const r = run({
+      purchases: [
+        opening("R-134a", 10000, { price: 2 }),
+        purchase({
+          type: "Adjustment",
+          qty: 5000,
+          price: 5,
+          status: null,
+          deliveryDate: "2027-02-10",
+        }),
+      ],
+    });
+    const m = rowOf(r, "R-134a EU").months;
+    expect(m[0]!.wac).toBe(2);
+    expect(m[1]!.adjustmentsIn).toBe(5);
+    expect(m[1]!.closing).toBe(15);
+    expect(m[1]!.wac).toBe(5); // fixed, not weighted
+    expect(m[2]!.wac).toBe(5); // the following months start from it
+    expect(m[1]!.stockValue).toBeCloseTo(15 * 5);
+  });
+
+  it("an Adjustment without price leaves the WAC untouched", () => {
+    const r = run({
+      purchases: [
+        opening("R-134a", 10000, { price: 2 }),
+        purchase({
+          type: "Adjustment",
+          qty: 5000,
+          price: null,
+          status: null,
+          deliveryDate: "2027-02-10",
+        }),
+      ],
+    });
+    expect(rowOf(r, "R-134a EU").months.every((x) => x.wac === 2)).toBe(true);
+  });
+
+  it("a negative Adjustment lowers the stock; qty 0 only changes the WAC", () => {
+    const r = run({
+      purchases: [
+        opening("R-134a", 10000, { price: 2 }),
+        purchase({
+          type: "Adjustment",
+          qty: -3000,
+          price: null,
+          status: null,
+          deliveryDate: "2027-02-10",
+        }),
+        purchase({
+          type: "Adjustment",
+          qty: 0,
+          price: 7,
+          status: null,
+          deliveryDate: "2027-03-10",
+        }),
+      ],
+    });
+    const m = rowOf(r, "R-134a EU").months;
+    expect(m[1]!.closing).toBe(7);
+    expect(m[2]!.closing).toBe(7);
+    expect(m[1]!.wac).toBe(2);
+    expect(m[2]!.wac).toBe(7);
+    expect(m[3]!.wac).toBe(7);
+  });
+
   it("no purchases in the month keeps the previous WAC", () => {
     const r = run({ purchases: [opening("R-134a", 1000, { price: 2 })] });
     expect(rowOf(r, "R-134a EU").months.every((x) => x.wac === 2)).toBe(true);

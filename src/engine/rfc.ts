@@ -63,6 +63,8 @@ export function computeRfc(ctx: Ctx, purchases: PurchaseLine[], sales: SaleLine[
     const recl = zero();
     const pv = months.map(() => 0); // Σ kg × price of Purchase lines (kg·€)
     const pendingCostMonth = months.map(() => false);
+    // WAC fixed by an Adjustment purchase line that carries a price (the latest delivery date wins)
+    const wacSet = months.map(() => null as { date: string; price: number } | null);
     let invalidFrom = Infinity; // month index from which aerosol % is pending
 
     // ----- opening lines
@@ -107,7 +109,14 @@ export function computeRfc(ctx: Ctx, purchases: PurchaseLine[], sales: SaleLine[
           if (l.price === null) pendingCostMonth[i] = true;
           else pv[i]! += kg * l.price;
         }
-      } else if (l.type === "Adjustment") add(adjIn);
+      } else if (l.type === "Adjustment") {
+        add(adjIn);
+        if (l.price !== null && Number.isFinite(l.price)) {
+          const date = l.deliveryDate ?? "";
+          const cur = wacSet[i];
+          if (!cur || date >= cur.date) wacSet[i] = { date, price: l.price };
+        }
+      }
     }
 
     // ----- sales flows
@@ -148,8 +157,11 @@ export function computeRfc(ctx: Ctx, purchases: PurchaseLine[], sales: SaleLine[
       // WAC (§3.3)
       const base = Math.max(opening ?? 0, 0);
       const pvT = pv[i]! / T;
+      const fixed = wacSet[i];
+      const costPending = pendingCostMonth[i]! && !fixed;
       let wac: number | null;
-      if (pendingCostMonth[i]) wac = null;
+      if (fixed) wac = fixed.price;
+      else if (costPending) wac = null;
       else if (base + purchasesKg <= 0) wac = prevWac;
       else if (prevWac === null) wac = purchasesKg > 0 ? pvT / purchasesKg : null;
       else wac = (base * prevWac + pvT) / (base + purchasesKg);
@@ -159,7 +171,7 @@ export function computeRfc(ctx: Ctx, purchases: PurchaseLine[], sales: SaleLine[
       let status: MonthStatus;
       if (opening === null || openingPendingInventory) status = "Pending opening stock";
       else if (pendingAerosol) status = "Pending aerosol %";
-      else if (pendingCostMonth[i]) status = "Pending cost";
+      else if (costPending) status = "Pending cost";
       else if (closing !== null && round3(closing) < 0) status = "BREAK";
       else status = "OK";
 

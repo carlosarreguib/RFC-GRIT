@@ -65,7 +65,7 @@ function consumeForecast(
     else if (r.basis === "Confirmed" && r.type === r.countsAsConfirmed)
       consumed.set(r.key, (consumed.get(r.key) ?? 0) + r.qty);
     else if (adjustmentsConsume && r.type === "Adjustment")
-      consumed.set(r.key, (consumed.get(r.key) ?? 0) + r.qty);
+      consumed.set(r.key, (consumed.get(r.key) ?? 0) + Math.max(0, r.qty));
   }
   return { forecast, consumed };
 }

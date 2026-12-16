@@ -102,9 +102,11 @@ export function validatePurchase(l: PurchaseInput, ctxOrEnv: Ctx | ValidationEnv
     req("price", l.price);
     req("status", l.status);
   }
-  if (l.qty !== null && l.type !== "Opening" && !(l.qty > 0))
+  // a purchase Adjustment is a stock correction: any kg, also 0 (WAC only) or negative
+  if (l.qty !== null && l.type !== "Opening" && l.type !== "Adjustment" && !(l.qty > 0))
     out.push({ field: "qty", code: "range" });
-  if (l.qty !== null && l.qty < 0) out.push({ field: "qty", code: "range" });
+  if (l.qty !== null && l.qty < 0 && l.type !== "Adjustment")
+    out.push({ field: "qty", code: "range" });
   if (l.price !== null && l.price < 0) out.push({ field: "price", code: "range" });
   if (!inFraction(l.prob)) out.push({ field: "prob", code: "range" });
   if (!inDates(l.deliveryDate)) out.push({ field: "deliveryDate", code: "range" });

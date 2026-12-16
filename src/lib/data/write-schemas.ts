@@ -14,7 +14,7 @@ export const purchaseWriteSchema = z.object({
   deliveryDate: iso.nullable(),
   product: z.string().min(1).max(200),
   reclaimed: z.boolean(),
-  qty: money.nullable(),
+  qty: z.number().finite().nullable(),
   origin: z.enum(["EU", "CN"]).nullable(),
   supplier: text.nullable(),
   price: money.nullable(),
@@ -22,6 +22,9 @@ export const purchaseWriteSchema = z.object({
   status: text.nullable(),
   prob: fraction.nullable(),
   notes: text.nullable(),
+}).refine((r) => r.qty === null || r.qty >= 0 || r.type === "Adjustment", {
+  path: ["qty"],
+  message: "only an Adjustment can be negative",
 });
 
 export const saleWriteSchema = z.object({
