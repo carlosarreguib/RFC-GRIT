@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { CellProps } from "react-datasheet-grid";
 
 export interface ComboColumnData {
@@ -22,6 +22,7 @@ export function ComboCell({
   columnData,
 }: CellProps<unknown, ComboColumnData>) {
   const ref = useRef<HTMLInputElement>(null);
+  const [typed, setTyped] = useState(false);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -34,15 +35,23 @@ export function ComboCell({
   }, [focus]);
 
   const value = columnData.get(rowData as never);
+  // The browser filters a <datalist> by the text in the input, so with "Sale" typed in only "Sale"
+  // would be offered. While the cell is focused and untouched we show it empty (the current value
+  // moves to the placeholder) so every option is listed; nothing changes until the user picks one.
+  const pristine = focus && !typed;
   return (
     <input
       ref={ref}
       className="dsg-input"
       list={columnData.listId(rowData as never)}
-      placeholder={columnData.placeholder}
+      placeholder={pristine ? value : columnData.placeholder}
       style={{ pointerEvents: focus ? "auto" : "none" }}
-      value={value}
-      onChange={(e) => setRowData(columnData.set(rowData as never, e.target.value) as never)}
+      value={pristine ? "" : value}
+      onBlur={() => setTyped(false)}
+      onChange={(e) => {
+        setTyped(true);
+        setRowData(columnData.set(rowData as never, e.target.value) as never);
+      }}
     />
   );
 }
