@@ -16,8 +16,8 @@ const PRODUCTS = new Map(
   ].map((p) => [p.name, p]),
 );
 const FORMATS = [
-  { code: "BOTTLE_H", labelEs: "Botellón horizontal", labelEn: "Horizontal bottle" },
-  { code: "ISO_HALF", labelEs: "Half ISO tank", labelEn: "Half ISO tank" },
+  { code: "BOTTLE_H", labelEs: "Botellón horizontal", labelEn: "Horizontal Drum" },
+  { code: "ISO_HALF", labelEs: "Medio ISO Tank", labelEn: "Half ISO Tank" },
 ];
 const LINES = [
   { product: "R-410A", formatCode: "BOTTLE_H", qty: 2080, price: 36.264 },
