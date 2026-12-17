@@ -14,6 +14,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "fixtures:extract": "tsx --tsconfig tsconfig.json scripts/extract-fixtures.ts",
+    "fixtures:extract:db": "tsx --tsconfig tsconfig.json scripts/extract-fixtures-db.ts",
     "db:types": "supabase gen types typescript --remote --schema public > src/types/database.ts",
     "db:types:offline": "tsx --tsconfig tsconfig.json scripts/gen-db-types.ts && prettier --write src/types/database.ts",
     "test:rls": "vitest run tests/rls",

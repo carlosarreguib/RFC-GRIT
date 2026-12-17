@@ -10,16 +10,27 @@ export const FIXTURES_DIR = "tests/fixtures";
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 /**
- * Where the engine input comes from: the Excel (default) or the migrated Supabase database
- * (`GOLDEN_SOURCE=db`, see `npm run test:golden:db`). The expected values are always the Excel's.
+ * Where the engine input comes from: the Excel (default) or the Supabase database
+ * (`GOLDEN_SOURCE=db`, see `npm run test:golden:db`).
+ *  - Excel source: expected values are the Excel's cached values (tests/fixtures), the real golden
+ *    check of the engine against the original model.
+ *  - DB source: after the historical reload (2026-12-17) the data no longer matches the Excel, so the
+ *    expected values come from the database itself (tests/fixtures-db, `npm run fixtures:extract:db`).
  */
 export const GOLDEN_SOURCE = process.env.GOLDEN_SOURCE === "db" ? "db" : "excel";
 const hasDbEnv = !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.SUPABASE_SECRET_KEY;
 
-/** Golden tests need the extracted fixtures (gitignored) and the Excel (or the database). */
+/** Excel-based golden tests need the extracted fixtures (gitignored) and the Excel. */
 export const hasGoldenData =
-  existsSync(`${FIXTURES_DIR}/sales.json`) &&
-  (GOLDEN_SOURCE === "db" ? hasDbEnv : existsSync(EXCEL_PATH));
+  GOLDEN_SOURCE === "excel" && existsSync(`${FIXTURES_DIR}/sales.json`) && existsSync(EXCEL_PATH);
+
+/** Database-based golden tests need the DB snapshot and the Supabase keys. */
+export const DB_FIXTURES_DIR = "tests/fixtures-db";
+export const hasDbGolden =
+  GOLDEN_SOURCE === "db" && hasDbEnv && existsSync(`${DB_FIXTURES_DIR}/snapshot.json`);
+
+/** Either source can run the engine (performance test). */
+export const hasEngineData = hasGoldenData || (GOLDEN_SOURCE === "db" && hasDbEnv);
 
 export const CURRENT_MONTH = "2026-12-01";
 

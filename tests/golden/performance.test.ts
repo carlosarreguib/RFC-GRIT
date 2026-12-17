@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { runEngine } from "@/engine";
-import { CURRENT_MONTH, goldenInput, hasGoldenData } from "./load";
+import { CURRENT_MONTH, goldenInput, hasEngineData } from "./load";
 
-describe.skipIf(!hasGoldenData)("performance", () => {
+describe.skipIf(!hasEngineData)("performance", () => {
   it("full engine run with the real data takes < 300 ms", async () => {
     const input = await goldenInput();
     runEngine(input, { currentMonth: CURRENT_MONTH }); // warm-up (JIT)

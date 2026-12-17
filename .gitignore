@@ -44,6 +44,7 @@ next-env.d.ts
 # sensitive data (real customers and prices)
 /data/
 /tests/fixtures/
+/tests/fixtures-db/
 
 # test output
 /playwright-report/

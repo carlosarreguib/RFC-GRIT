@@ -55,7 +55,7 @@ Documentos que debes leer antes de trabajar (y `docs/BRAND.md` cuando toques el 
 - `npm run fixtures:extract` (extrae los valores calculados del Excel a `tests/fixtures/`, necesario para los tests dorados; sin Excel/fixtures esos tests se omiten)
 - `npm run test:rls` (migraciones + RLS sobre Postgres real en memoria con PGlite, sin Docker) · `npm run db:types:offline` (regenera `src/types/database.ts` desde las migraciones) · `npm run db:types` (contra el proyecto Supabase enlazado)
 - `npm run create-admin -- email` (crea o promociona al primer admin; usa `.env.local`)
-- `npm run migrate:excel` (migración única Excel → Supabase, ya ejecutada; `-- --dry-run` valida sin tocar la base de datos) · `npm run test:golden:db` (los tests dorados con los datos leídos de Supabase)
+- `npm run migrate:excel` (migración única Excel → Supabase, ya ejecutada; `-- --dry-run` valida sin tocar la base de datos) · `npm run test:golden:db` (tests dorados sobre los datos de Supabase; valores esperados en `tests/fixtures-db/`, gitignored, regenerables con `npm run fixtures:extract:db` tras cada recarga histórica; los tests dorados contra el Excel siguen en `npm test`)
 - Scripts de Python que editen ficheros: usar `PYTHONUTF8=1` y `open(..., encoding="utf-8")` (con la codificación por defecto de Windows se corrompen los caracteres no ASCII y Turbopack falla con "failed to convert rope into string")
 - e2e: Supabase limita los inicios de sesión por IP (~30 cada 5 min). Los specs guardan una sesión por rol (`tests/e2e/session.ts`) y la reutilizan; no hagas login en cada test. Los e2e de vistas fijan `settings.current_month_override = 2026-12-01` y lo restauran a `null`
 - Rejilla: ver `docs/DECISIONS.md` (usar `DynamicDataSheetGrid`)

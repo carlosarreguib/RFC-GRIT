@@ -1,6 +1,6 @@
-// Runs the golden tests with the engine input read from the migrated Supabase database.
+// Runs the database golden tests (expected values from tests/fixtures-db, see fixtures:extract:db).
 import { spawnSync } from "node:child_process";
-const r = spawnSync("npx", ["vitest", "run", "tests/golden"], {
+const r = spawnSync("npx", ["vitest", "run", "tests/golden/db-snapshot.test.ts", "tests/golden/performance.test.ts"], {
   stdio: "inherit",
   shell: true,
   env: { ...process.env, GOLDEN_SOURCE: "db" },
