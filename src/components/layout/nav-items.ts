@@ -50,8 +50,6 @@ export const NAV_ITEMS: NavItem[] = [
     phase: 7,
   },
   { href: "/rfc", labelKey: "rfc", icon: Table2, section: "operations", phase: 7 },
-  { href: "/purchases", labelKey: "purchases", icon: Truck, section: "operations", phase: 6 },
-  { href: "/sales", labelKey: "sales", icon: ShoppingCart, section: "operations", phase: 6 },
   {
     href: "/purchase-forecast",
     labelKey: "purchaseForecast",
@@ -67,6 +65,8 @@ export const NAV_ITEMS: NavItem[] = [
     phase: 7,
   },
   { href: "/quotes", labelKey: "quotes", icon: Calculator, section: "operations", phase: 12 },
+  { href: "/purchases", labelKey: "purchases", icon: Truck, section: "operations", phase: 6 },
+  { href: "/sales", labelKey: "sales", icon: ShoppingCart, section: "operations", phase: 6 },
   { href: "/products", labelKey: "products", icon: Package, section: "masters", phase: 6 },
   { href: "/companies", labelKey: "companies", icon: Building2, section: "masters", phase: 6 },
   { href: "/settings", labelKey: "settings", icon: Settings, section: "admin", phase: 6 },
