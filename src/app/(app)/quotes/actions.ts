@@ -140,7 +140,6 @@ export async function saveQuoteCost(input: unknown): Promise<ActionResult> {
       productId: z.string().uuid(),
       costEu: nonNeg,
       costCn: nonNeg,
-      defaultCnPct: z.number().finite().min(0).max(1).nullable(),
     })
     .safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
@@ -150,7 +149,6 @@ export async function saveQuoteCost(input: unknown): Promise<ActionResult> {
     product_id: d.productId,
     cost_eu: d.costEu,
     cost_cn: d.costCn,
-    default_cn_pct: d.defaultCnPct ?? 0,
   });
   if (error) return { ok: false, error: mapDbError(error, "write") };
   revalidatePath("/quotes", "layout");

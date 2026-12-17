@@ -24,11 +24,11 @@ const PRODUCTS = new Map(
   ].map((p) => [p.name, p]),
 );
 const COSTS = new Map<string, QuoteCost>([
-  ["R-410A", { costEu: 20, costCn: 10, defaultCnPct: 0.1 }],
-  ["R-134a", { costEu: 18, costCn: 8, defaultCnPct: 0 }],
-  ["R-125", { costEu: 30, costCn: 6, defaultCnPct: 0 }],
-  ["R-143a", { costEu: null, costCn: 5, defaultCnPct: 0 }],
-  ["R-448A", { costEu: 40, costCn: null, defaultCnPct: 0.3 }],
+  ["R-410A", { costEu: 20, costCn: 10 }],
+  ["R-134a", { costEu: 18, costCn: 8 }],
+  ["R-125", { costEu: 30, costCn: 6 }],
+  ["R-143a", { costEu: null, costCn: 5 }],
+  ["R-448A", { costEu: 40, costCn: null }],
 ]);
 const PARAMS = { feePerTonne: 3 };
 const line = (over: Partial<QuoteLineInput>): QuoteLineInput => ({
@@ -45,7 +45,7 @@ const line = (over: Partial<QuoteLineInput>): QuoteLineInput => ({
 
 describe("quote line (§12)", () => {
   it("R-410A at 90 % EU / 10 % CN: cost 19 €/kg, fee 6.264 €/kg, 434.3 tCO2eq for 2 080 kg", () => {
-    const r = quoteLine(line({ qty: 2080 }), PRODUCTS, COSTS, PARAMS);
+    const r = quoteLine(line({ qty: 2080, cnPct: { "R-410A": 0.1 } }), PRODUCTS, COSTS, PARAMS);
     expect(r.costKg).toBeCloseTo(19, 9);
     expect(r.feeKg).toBeCloseTo(6.264, 9);
     expect(r.tco2eq).toBeCloseTo(434.304, 6);
@@ -55,7 +55,7 @@ describe("quote line (§12)", () => {
   });
 
   it("R-134a: typed price 28 (fee included), profit 8 €/kg, revenue 56 000 €", () => {
-    const costs = new Map(COSTS).set("R-134a", { costEu: 20, costCn: null, defaultCnPct: 0 });
+    const costs = new Map(COSTS).set("R-134a", { costEu: 20, costCn: null });
     const r = quoteLine(line({ product: "R-134a", qty: 2000, price: 28 }), PRODUCTS, costs, PARAMS);
     expect(r.priceKg).toBeCloseTo(28, 9);
     expect(r.profitKg).toBeCloseTo(8, 9);
@@ -110,11 +110,23 @@ describe("quote line (§12)", () => {
     expect(r.tco2eq).toBe(0);
   });
 
-  it("a component with only a CN cost comes from China by default", () => {
-    const r = quoteLine(line({ product: "R-404A" }), PRODUCTS, COSTS, PARAMS);
-    const c143 = r.components.find((c) => c.component === "R-143a")!;
-    expect(c143.cnPct).toBe(1);
-    expect(r.costKg).toBeCloseTo(0.44 * 30 + 0.04 * 18 + 0.52 * 5, 9);
+  it("every component starts at 0 % CN, even those with a CN cost; the user raises it", () => {
+    const r = quoteLine(line({ qty: 2080 }), PRODUCTS, COSTS, PARAMS);
+    expect(r.components[0]).toMatchObject({ cnPct: 0, canCn: true });
+    expect(r.costKg).toBeCloseTo(20, 9);
+    expect(r.tco2eq).toBe(0);
+    // a component with only a CN cost has no EU cost to start from: it is flagged until set to 100 %
+    const eu = quoteLine(line({ product: "R-404A" }), PRODUCTS, COSTS, PARAMS);
+    expect(eu.components.every((c) => c.cnPct === 0)).toBe(true);
+    expect(eu.missingCost).toEqual(["R-143a"]);
+    const cn = quoteLine(
+      line({ product: "R-404A", cnPct: { "R-143a": 1 } }),
+      PRODUCTS,
+      COSTS,
+      PARAMS,
+    );
+    expect(cn.missingCost).toEqual([]);
+    expect(cn.costKg).toBeCloseTo(0.44 * 30 + 0.04 * 18 + 0.52 * 5, 9);
   });
 
   it("missing cost: null when the component weighs ≥ 5 %, counted as 0 below 5 %", () => {
@@ -165,7 +177,7 @@ describe("quote line (§12)", () => {
 
 describe("quote totals (§12)", () => {
   it("only included lines count, in every column", () => {
-    const a = line({ qty: 2080 });
+    const a = line({ qty: 2080, cnPct: { "R-410A": 0.1 } });
     const b = line({ product: "R-448A", qty: 500, price: 45 });
     const c = line({ product: "R-134a", qty: 9999, include: false });
     const rows = [a, b, c].map((input) => ({

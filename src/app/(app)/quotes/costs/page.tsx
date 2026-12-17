@@ -26,7 +26,6 @@ export default async function QuoteCostsPage() {
     product: p.name,
     costEu: costs[p.name]?.costEu ?? null,
     costCn: costs[p.name]?.costCn ?? null,
-    defaultCnPct: costs[p.name]?.defaultCnPct ?? null,
     ...(hints[p.name] ?? { lastEu: null, lastCn: null, wacEu: null, wacCn: null }),
   }));
   const canEdit = canEditQuoteCosts(user.role);

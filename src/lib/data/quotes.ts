@@ -59,13 +59,13 @@ export async function loadQuoteCosts(
 ): Promise<Record<string, QuoteCost>> {
   const { data, error } = await supabase
     .from("quote_costs")
-    .select("product_id, cost_eu, cost_cn, default_cn_pct");
+    .select("product_id, cost_eu, cost_cn");
   if (error) throw new Error(error.message);
   const out: Record<string, QuoteCost> = {};
   for (const c of data ?? []) {
     const name = productName.get(c.product_id);
     if (name)
-      out[name] = { costEu: c.cost_eu, costCn: c.cost_cn, defaultCnPct: c.default_cn_pct };
+      out[name] = { costEu: c.cost_eu, costCn: c.cost_cn };
   }
   return out;
 }

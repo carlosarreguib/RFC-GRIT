@@ -11,8 +11,6 @@ const MISSING_COST_THRESHOLD = 0.05;
 export interface QuoteCost {
   costEu: number | null;
   costCn: number | null;
-  /** share produced in China proposed for the component (0–1) */
-  defaultCnPct: number;
 }
 
 export interface QuoteParams {
@@ -102,14 +100,6 @@ export function quoteRecipe(p: Product): Array<{ component: string; share: numbe
 export const quotaFeeKg = (p: Product, params: QuoteParams) =>
   (n(p.gwp) * params.feePerTonne) / 1000;
 
-/** Default % CN of a component: the cost table's default, only when it has a CN cost. */
-export function defaultCnPct(cost: QuoteCost | undefined): number {
-  if (!cost || cost.costCn === null) return 0;
-  // a component with only a CN cost always comes from China
-  if (cost.costEu === null) return 1;
-  return clamp01(cost.defaultCnPct);
-}
-
 export function quoteLine(
   line: QuoteLineInput,
   products: Map<string, Product>,
@@ -147,7 +137,7 @@ export function quoteLine(
     const costCn = c?.costCn ?? null;
     const canCn = costCn !== null;
     const requested = line.cnPct[component];
-    const cnPct = canCn ? clamp01(typeof requested === "number" ? requested : defaultCnPct(c)) : 0;
+    const cnPct = canCn ? clamp01(typeof requested === "number" ? requested : 0) : 0;
     const euPct = 1 - cnPct;
     const gwp = n(products.get(component)?.gwp);
 

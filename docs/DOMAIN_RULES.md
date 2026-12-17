@@ -291,7 +291,7 @@ Solo se guardan **entradas**: la tabla de costes (`quote_costs`), el factor de t
 
 ### 12.1 Receta y origen
 - La receta de una línea es la del producto: sus componentes más `self_pct` (el propio producto), como en R11.
-- Cada componente tiene coste EU y coste CN (€/kg) en `quote_costs`. Un componente **sin coste CN** no puede venir de China: su % CN es 0. Uno con **solo coste CN** viene siempre de China (100 %). En el resto, el % CN propuesto es `default_cn_pct` y se puede cambiar en cada línea (0–100 %).
+- Cada componente tiene coste EU y coste CN (€/kg) en `quote_costs`. Un componente **sin coste CN** no puede venir de China: su % CN es 0. El % CN de **todos** los componentes empieza en **0 %** y el usuario lo cambia en cada línea (0–100 %). Un componente con solo coste CN y sin coste EU queda como «falta coste» hasta que se le pone un % CN. La columna `quote_costs.default_cn_pct` ya no se usa (decisión 2026-12-18).
 
 ### 12.2 Coste, tasa y precio (por kg)
 - `coste_kg = Σ share × ((1 − %CN) × costeEU + %CN × costeCN)`. Si a un componente con share ≥ 0,05 le falta el coste del origen que usa, el coste de la línea es nulo («falta coste») y la oferta no se puede confirmar. Por debajo de 0,05 cuenta como 0.

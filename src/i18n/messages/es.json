@@ -846,7 +846,6 @@
       "product": "Producto",
       "costEu": "Coste EU (€/kg)",
       "costCn": "Coste CN (€/kg)",
-      "defaultCn": "% CN por defecto",
       "lastEu": "Última compra EU",
       "lastCn": "Última compra CN",
       "wacEu": "WAC EU",

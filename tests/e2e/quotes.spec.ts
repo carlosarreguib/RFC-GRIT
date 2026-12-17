@@ -58,13 +58,13 @@ test.describe("Quotation tool (real data)", () => {
     const cost = product.data
       ? await a
           .from("quote_costs")
-          .select("cost_eu, cost_cn, default_cn_pct")
+          .select("cost_eu, cost_cn")
           .eq("product_id", product.data.id)
           .maybeSingle()
       : null;
     const c = cost?.data;
     if (product.data && c?.cost_eu != null && c.cost_cn != null && customer.data) {
-      const p = c.default_cn_pct;
+      const p = 0; // every line starts at 0 % CN
       const gwp = product.data.gwp_ar4 ?? 0;
       expected = {
         cost: (1 - p) * c.cost_eu + p * c.cost_cn,

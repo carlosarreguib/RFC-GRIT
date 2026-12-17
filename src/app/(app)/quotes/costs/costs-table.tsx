@@ -15,7 +15,6 @@ export interface CostRow {
   product: string;
   costEu: number | null;
   costCn: number | null;
-  defaultCnPct: number | null;
   lastEu: number | null;
   lastCn: number | null;
   wacEu: number | null;
@@ -40,14 +39,6 @@ export function CostsTable({ rows, canEdit }: { rows: CostRow[]; canEdit: boolea
     },
     { key: "costEu", label: t("costEu"), kind: "number", nullable: true, width: "9rem" },
     { key: "costCn", label: t("costCn"), kind: "number", nullable: true, width: "9rem" },
-    {
-      key: "defaultCnPct",
-      label: t("defaultCn"),
-      kind: "percent",
-      nullable: true,
-      step: "1",
-      width: "8rem",
-    },
   ];
   const n = (v: number | null) =>
     v === null ? <span className="text-muted-foreground">—</span> : formatNumber(v, locale, 2);
@@ -59,7 +50,6 @@ export function CostsTable({ rows, canEdit }: { rows: CostRow[]; canEdit: boolea
         productId: r.id,
         costEu: r.lastEu ?? r.wacEu ?? r.costEu,
         costCn: r.lastCn ?? r.wacCn ?? r.costCn,
-        defaultCnPct: r.defaultCnPct,
       });
       setMessage(
         res.ok
@@ -120,7 +110,6 @@ export function CostsTable({ rows, canEdit }: { rows: CostRow[]; canEdit: boolea
             productId: r.id,
             costEu: r.costEu,
             costCn: r.costCn,
-            defaultCnPct: r.defaultCnPct,
           })
         }
       />
