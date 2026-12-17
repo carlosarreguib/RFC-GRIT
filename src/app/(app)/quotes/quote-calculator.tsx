@@ -20,6 +20,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  defaultFreight,
+  packageDeposits,
+  packagesKg,
   quoteLine,
   quoteTotals,
   validationEnv,
@@ -38,8 +41,14 @@ interface LineState {
   include: boolean;
   product: string;
   formatCode: string;
-  qty: string;
-  price: string;
+  /** number of packages and kg per package as typed (kg = packages × kg per package) */
+  packages: string;
+  kgPerPackage: string;
+  /** gas price per kg as typed (EU quota fee and IGF excluded) */
+  gasPrice: string;
+  /** the line charges the EU quota fee / the IGF to the customer */
+  chargeFee: boolean;
+  chargeIgf: boolean;
   royalty: string;
   containers: string;
   costPerContainer: string;
@@ -65,7 +74,8 @@ const TERMS = {
   en: { incoterm: "DAP", place: "" },
 } as const;
 
-const inputCls = "h-8 text-right tabular-nums";
+// inputs sit at the right of their cell, under their right-aligned header
+const inputCls = "ml-auto block h-8 text-right tabular-nums";
 const calcCls = "bg-muted/40 px-2 text-right tabular-nums whitespace-nowrap";
 
 let nextKey = 1;
@@ -76,8 +86,11 @@ function emptyLine(): LineState {
     include: true,
     product: "",
     formatCode: "",
-    qty: "",
-    price: "",
+    packages: "",
+    kgPerPackage: "",
+    gasPrice: "",
+    chargeFee: false,
+    chargeIgf: false,
     royalty: "",
     containers: "",
     costPerContainer: "",
@@ -136,8 +149,11 @@ export function QuoteCalculator(props: {
           ...emptyLine(),
           product: l.product,
           formatCode: l.formatCode ?? "",
-          qty: formatNumberRaw(l.qty, locale),
-          price: formatNumberRaw(l.price, locale),
+          packages: formatNumberRaw(l.packages, locale),
+          kgPerPackage: formatNumberRaw(l.kgPerPackage, locale),
+          gasPrice: formatNumberRaw(l.gasPrice, locale),
+          chargeFee: l.chargeFee,
+          chargeIgf: l.chargeIgf,
           royalty: l.royalty ? formatNumberRaw(l.royalty, locale) : "",
           containers: l.containers ? formatNumberRaw(l.containers, locale) : "",
           costPerContainer: l.costPerContainer ? formatNumberRaw(l.costPerContainer, locale) : "",
@@ -147,6 +163,10 @@ export function QuoteCalculator(props: {
           aerosol: l.aerosolPct === null ? "" : formatNumberRaw(l.aerosolPct * 100, locale),
         }))
       : [emptyLine()],
+  );
+  /** freight as typed; null = the default (freight under the free-freight kg, else included) */
+  const [freightText, setFreightText] = useState<string | null>(() =>
+    prefill ? formatNumberRaw(prefill.header.freightEur, locale) : null,
   );
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -159,7 +179,10 @@ export function QuoteCalculator(props: {
   const env = useMemo(() => validationEnv(ctx.products, []), [ctx.products]);
   const needsAerosol = (product: string) =>
     product !== "" && env.recipeHasZe(product) && !env.zeProducts.has(product);
-  const params = useMemo(() => ({ feePerTonne: ctx.feePerTonne }), [ctx.feePerTonne]);
+  const params = useMemo(
+    () => ({ feePerTonne: ctx.feePerTonne, igfPerTonne: ctx.igfPerTonne }),
+    [ctx.feePerTonne, ctx.igfPerTonne],
+  );
   const customer = ctx.customers.find((c) => c.id === header.companyId) ?? null;
 
   /** typed text → number | null (empty) | undefined (not a number / negative) */
@@ -182,23 +205,33 @@ export function QuoteCalculator(props: {
           const v = parseNumber(text, locale);
           if (typeof v === "number" && v >= 0 && v <= 100) cnPct[c] = v / 100;
         }
-        const qty = parseNumber(l.qty, locale);
-        const price = parseNumber(l.price, locale);
+        const packages = parseNumber(l.packages, locale);
+        const kgPerPackage = parseNumber(l.kgPerPackage, locale);
+        const price = parseNumber(l.gasPrice, locale);
+        const qty = packagesKg(
+          typeof packages === "number" ? packages : null,
+          typeof kgPerPackage === "number" ? kgPerPackage : null,
+        );
         const extra = [l.royalty, l.containers, l.costPerContainer].map((x) =>
           parseNumber(x, locale),
         );
         const aerosol = parseNumber(l.aerosol, locale);
         const valid =
           l.product !== "" &&
-          typeof qty === "number" &&
-          qty > 0 &&
+          typeof packages === "number" &&
+          Number.isInteger(packages) &&
+          packages > 0 &&
+          typeof kgPerPackage === "number" &&
+          kgPerPackage > 0 &&
           typeof price === "number" &&
           price >= 0 &&
           extra.every((x) => x === null || (typeof x === "number" && x >= 0));
         const input: QuoteLineInput = {
           product: l.product,
-          qty: typeof qty === "number" ? qty : null,
-          price: typeof price === "number" ? price : null,
+          qty,
+          gasPrice: typeof price === "number" ? price : null,
+          chargeFee: l.chargeFee,
+          chargeIgf: l.chargeIgf,
           royalty: extra[0] ?? 0,
           containers: extra[1] ?? 0,
           costPerContainer: extra[2] ?? 0,
@@ -210,8 +243,11 @@ export function QuoteCalculator(props: {
           ? {
               product: l.product,
               formatCode: l.formatCode || null,
-              qty: input.qty!,
-              price: input.price!,
+              packages: packages as number,
+              kgPerPackage: kgPerPackage as number,
+              gasPrice: input.gasPrice!,
+              chargeFee: l.chargeFee,
+              chargeIgf: l.chargeIgf && result.igfKg > 0,
               royalty: input.royalty,
               containers: input.containers,
               costPerContainer: input.costPerContainer,
@@ -226,12 +262,41 @@ export function QuoteCalculator(props: {
               include: l.include,
             }
           : null;
-        return { line: l, input, result, payload };
+        return {
+          line: l,
+          input,
+          result,
+          payload,
+          // packages and kg count for deposit and freight as soon as they are typed
+          packages:
+            l.product !== "" &&
+            typeof packages === "number" &&
+            Number.isInteger(packages) &&
+            packages > 0
+              ? packages
+              : null,
+        };
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- needsAerosol only reads env
     [lines, locale, products, costs, params, env],
   );
   const totals = quoteTotals(computed);
+  // deposit and default freight: every ticked line with packages, even before its price is typed
+  const ticked = computed.filter((c) => c.line.include && c.packages !== null);
+  const deposits = packageDeposits(
+    ticked.map((c) => ({ formatCode: c.line.formatCode || null, packages: c.packages })),
+    ctx.formats,
+  );
+  const autoFreight = defaultFreight(
+    ticked.reduce((a, c) => a + (c.input.qty ?? 0), 0),
+    ctx,
+  );
+  const freightParsed = freightText === null ? autoFreight : num(freightText);
+  const freight = typeof freightParsed === "number" ? freightParsed : null;
+  const formatLabel = (code: string) => {
+    const f = ctx.formats.find((x) => x.code === code);
+    return f ? (locale === "en" ? f.labelEn : f.labelEs) : code;
+  };
   const year = Number(header.expectedDate.slice(0, 4));
   const quotaLeft = ctx.quotaRemaining[year];
 
@@ -270,6 +335,7 @@ export function QuoteCalculator(props: {
         place: header.place.trim() || null,
         expectedDate: header.expectedDate,
         notes: header.notes.trim() || null,
+        freightEur: freight ?? 0,
       },
       lines: ls,
     };
@@ -284,6 +350,10 @@ export function QuoteCalculator(props: {
     const p = payload();
     if (!p || !p.lines.some((l) => l.include)) {
       setError(t("errors.noLines"));
+      return null;
+    }
+    if (freight === null) {
+      setError(t("errors.freight"));
       return null;
     }
     return p;
@@ -336,11 +406,14 @@ export function QuoteCalculator(props: {
     setDone(null);
     setError(null);
     setLines([emptyLine()]);
+    setFreightText(null);
     setHeader((h) => ({ ...h, companyId: "", notes: "" }));
     router.replace("/quotes");
   };
 
   const fieldId = (name: string) => `${formId}-${name}`;
+  /** columns of the lines table (for the rows that span it) */
+  const cols = limited ? 12 : 20;
   const included = computed.filter((c) => c.input.include);
 
   return (
@@ -454,7 +527,7 @@ export function QuoteCalculator(props: {
             <table
               className={cn(
                 "w-full border-collapse text-sm",
-                limited ? "min-w-[760px]" : "min-w-[1500px]",
+                limited ? "min-w-[1040px]" : "min-w-[1800px]",
               )}
               data-testid="quote-lines"
             >
@@ -464,19 +537,19 @@ export function QuoteCalculator(props: {
                   <th className="w-12 px-1 py-2">{t("lines.include")}</th>
                   <th className="px-1 py-2">{t("lines.product")}</th>
                   <th className="px-1 py-2">{t("lines.format")}</th>
-                  <th className="px-1 py-2 text-right">{t("lines.qty")}</th>
-                  <th className="px-1 py-2 text-right">{t("lines.price")}</th>
+                  <th className="px-1 py-2 text-right">{t("lines.packages")}</th>
+                  <th className="px-1 py-2 text-right">{t("lines.kgPerPackage")}</th>
+                  <th className="px-2 py-2 text-right">{t("lines.qty")}</th>
+                  <th className="px-1 py-2 text-right">{t("lines.gasPrice")}</th>
+                  <th className="px-2 py-2 text-right">{t("lines.feeKg")}</th>
+                  <th className="px-2 py-2 text-right">{t("lines.igfKg")}</th>
+                  <th className="px-2 py-2 text-right">{t("lines.customerPrice")}</th>
                   {!limited && (
                     <>
                       <th className="px-1 py-2 text-right">{t("lines.royalty")}</th>
                       <th className="px-1 py-2 text-right">{t("lines.containers")}</th>
                       <th className="px-1 py-2 text-right">{t("lines.costPerContainer")}</th>
                       <th className="px-2 py-2 text-right">{t("lines.costKg")}</th>
-                    </>
-                  )}
-                  <th className="px-2 py-2 text-right">{t("lines.feeKg")}</th>
-                  {!limited && (
-                    <>
                       <th className="px-2 py-2 text-right">{t("lines.profitKg")}</th>
                       <th className="px-2 py-2 text-right">{t("lines.margin")}</th>
                       <th className="px-2 py-2 text-right">{t("lines.tco2eq")}</th>
@@ -489,7 +562,7 @@ export function QuoteCalculator(props: {
               <tbody>
                 {computed.length === 0 && (
                   <tr>
-                    <td colSpan={18} className="text-muted-foreground px-2 py-4 text-center">
+                    <td colSpan={cols} className="text-muted-foreground px-2 py-4 text-center">
                       {t("lines.empty")}
                     </td>
                   </tr>
@@ -497,8 +570,12 @@ export function QuoteCalculator(props: {
                 {computed.map(({ line: l, input, result: r }, i) => {
                   const label = l.product || `#${i + 1}`;
                   const bad = (text: string) => text !== "" && num(text) === undefined;
+                  const badPackages =
+                    l.packages !== "" &&
+                    !(Number.isInteger(num(l.packages)) && (num(l.packages) as number) > 0);
                   const aerosolMissing =
                     needsAerosol(l.product) && parseNumber(l.aerosol, locale) == null;
+                  const hasIgf = l.product !== "" && r.igfKg > 0;
                   return (
                     <Fragment key={l.key}>
                       <tr
@@ -532,7 +609,9 @@ export function QuoteCalculator(props: {
                             data-testid="quote-product"
                             className="border-input bg-background h-8 w-40 rounded-md border px-2 text-sm"
                             value={l.product}
-                            onChange={(e) => update(l.key, { product: e.target.value, cn: {} })}
+                            onChange={(e) =>
+                              update(l.key, { product: e.target.value, cn: {}, chargeIgf: false })
+                            }
                           >
                             <option value="">{t("lines.chooseProduct")}</option>
                             {ctx.products.map((p) => (
@@ -545,6 +624,7 @@ export function QuoteCalculator(props: {
                         <td className="px-1 py-1">
                           <select
                             aria-label={`${t("lines.format")} ${label}`}
+                            data-testid="quote-format"
                             className="border-input bg-background h-8 w-40 rounded-md border px-2 text-sm"
                             value={l.formatCode}
                             onChange={(e) => update(l.key, { formatCode: e.target.value })}
@@ -557,24 +637,88 @@ export function QuoteCalculator(props: {
                             ))}
                           </select>
                         </td>
-                        {(
-                          [
-                            ["qty", "w-24"],
-                            ["price", "w-24"],
-                          ] as const
-                        ).map(([k, w]) => (
-                          <td key={k} className="px-1 py-1">
-                            <Input
-                              inputMode="decimal"
-                              data-testid={`quote-${k}`}
-                              aria-label={`${t(`lines.${k}`)} ${label}`}
-                              aria-invalid={bad(l[k]) || undefined}
-                              className={cn(inputCls, w)}
-                              value={l[k]}
-                              onChange={(e) => update(l.key, { [k]: e.target.value })}
+                        <td className="px-1 py-1">
+                          <Input
+                            inputMode="numeric"
+                            data-testid="quote-packages"
+                            aria-label={`${t("lines.packages")} ${label}`}
+                            aria-invalid={badPackages || undefined}
+                            className={cn(inputCls, "w-20")}
+                            value={l.packages}
+                            onChange={(e) => update(l.key, { packages: e.target.value })}
+                          />
+                        </td>
+                        <td className="px-1 py-1">
+                          <Input
+                            inputMode="decimal"
+                            data-testid="quote-kgPerPackage"
+                            aria-label={`${t("lines.kgPerPackage")} ${label}`}
+                            aria-invalid={bad(l.kgPerPackage) || undefined}
+                            className={cn(inputCls, "w-24")}
+                            value={l.kgPerPackage}
+                            onChange={(e) => update(l.key, { kgPerPackage: e.target.value })}
+                          />
+                        </td>
+                        <td className={calcCls} data-testid="quote-kg">
+                          {fmt(input.qty, 0)}
+                        </td>
+                        <td className="px-1 py-1">
+                          <Input
+                            inputMode="decimal"
+                            data-testid="quote-gasPrice"
+                            aria-label={`${t("lines.gasPrice")} ${label}`}
+                            aria-invalid={bad(l.gasPrice) || undefined}
+                            className={cn(inputCls, "w-24")}
+                            value={l.gasPrice}
+                            onChange={(e) => update(l.key, { gasPrice: e.target.value })}
+                          />
+                        </td>
+                        <td className="px-2 py-1">
+                          <label className="flex items-center justify-end gap-2 whitespace-nowrap tabular-nums">
+                            <input
+                              type="checkbox"
+                              className="size-4"
+                              data-testid="quote-chargeFee"
+                              aria-label={`${t("lines.chargeFee")} ${label}`}
+                              checked={l.chargeFee}
+                              disabled={!l.product}
+                              onChange={(e) => update(l.key, { chargeFee: e.target.checked })}
                             />
-                          </td>
-                        ))}
+                            <span
+                              data-testid="quote-feeKg"
+                              className={cn(!l.chargeFee && "text-muted-foreground line-through")}
+                            >
+                              {fmt(l.product ? r.feeKg : null)}
+                            </span>
+                          </label>
+                        </td>
+                        <td className="px-2 py-1">
+                          <label className="flex items-center justify-end gap-2 whitespace-nowrap tabular-nums">
+                            <input
+                              type="checkbox"
+                              className="size-4"
+                              data-testid="quote-chargeIgf"
+                              aria-label={`${t("lines.chargeIgf")} ${label}`}
+                              checked={l.chargeIgf && hasIgf}
+                              disabled={!hasIgf}
+                              onChange={(e) => update(l.key, { chargeIgf: e.target.checked })}
+                            />
+                            <span
+                              data-testid="quote-igfKg"
+                              className={cn(
+                                !(l.chargeIgf && hasIgf) && "text-muted-foreground line-through",
+                              )}
+                            >
+                              {fmt(l.product ? r.igfKg : null)}
+                            </span>
+                          </label>
+                        </td>
+                        <td
+                          className={cn(calcCls, "font-medium")}
+                          data-testid="quote-customerPrice"
+                        >
+                          {fmt(r.customerPriceKg)}
+                        </td>
                         {(["royalty", "containers", "costPerContainer"] as const)
                           .filter(() => !limited)
                           .map((k) => (
@@ -590,21 +734,16 @@ export function QuoteCalculator(props: {
                             </td>
                           ))}
                         {!limited && (
-                          <td className={calcCls} data-testid="quote-costKg">
-                            {r.missingCost.length > 0 ? (
-                              <span className="text-destructive font-medium">
-                                {t("lines.missingCost", { list: r.missingCost.join(", ") })}
-                              </span>
-                            ) : (
-                              fmt(l.product ? r.costKg : null)
-                            )}
-                          </td>
-                        )}
-                        <td className={calcCls} data-testid="quote-feeKg">
-                          {fmt(l.product ? r.feeKg : null)}
-                        </td>
-                        {!limited && (
                           <>
+                            <td className={calcCls} data-testid="quote-costKg">
+                              {r.missingCost.length > 0 ? (
+                                <span className="text-destructive font-medium">
+                                  {t("lines.missingCost", { list: r.missingCost.join(", ") })}
+                                </span>
+                              ) : (
+                                fmt(l.product ? r.costKg : null)
+                              )}
+                            </td>
                             <td
                               className={cn(calcCls, (r.profitKg ?? 0) < 0 && "text-destructive")}
                               data-testid="quote-profitKg"
@@ -636,7 +775,7 @@ export function QuoteCalculator(props: {
                       {aerosolMissing && !l.open && (
                         <tr>
                           <td />
-                          <td colSpan={17} className="text-destructive px-1 pb-1 text-xs">
+                          <td colSpan={cols - 1} className="text-destructive px-1 pb-1 text-xs">
                             {t("lines.needsAerosol")}
                           </td>
                         </tr>
@@ -644,7 +783,7 @@ export function QuoteCalculator(props: {
                       {l.open && l.product && (
                         <tr className="bg-muted/20 border-b">
                           <td />
-                          <td colSpan={17} className="px-2 py-3">
+                          <td colSpan={cols - 1} className="px-2 py-3">
                             <RecipePanel
                               result={r}
                               line={l}
@@ -664,6 +803,70 @@ export function QuoteCalculator(props: {
                 })}
               </tbody>
             </table>
+          </div>
+
+          <div
+            className="mt-4 flex flex-wrap items-start gap-x-10 gap-y-4 text-sm"
+            data-testid="quote-extras"
+          >
+            <div className="flex flex-col gap-1">
+              <span className="text-muted-foreground text-xs">{t("extras.deposit")}</span>
+              {deposits.length === 0 ? (
+                <span className="text-muted-foreground">{t("extras.noDeposit")}</span>
+              ) : (
+                <ul className="flex flex-col gap-0.5 tabular-nums" data-testid="quote-deposits">
+                  {deposits.map((d) => (
+                    <li key={d.formatCode}>
+                      {t("extras.depositLine", {
+                        format: formatLabel(d.formatCode),
+                        count: d.packages,
+                        unit: fmt(d.unitEur, 0),
+                        amount: fmt(d.amount, 0),
+                      })}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor={fieldId("freight")} className="text-muted-foreground text-xs">
+                {t("extras.freight")}
+              </Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id={fieldId("freight")}
+                  inputMode="decimal"
+                  data-testid="quote-freight"
+                  aria-invalid={freight === null || undefined}
+                  className="h-8 w-24 text-right tabular-nums"
+                  value={freightText ?? formatNumberRaw(autoFreight, locale)}
+                  onChange={(e) => {
+                    setDone(null);
+                    setFreightText(e.target.value);
+                  }}
+                />
+                <span aria-hidden>€</span>
+                <span className="text-muted-foreground text-xs" data-testid="quote-freight-hint">
+                  {freight === 0 ? t("extras.included") : null}
+                </span>
+                {freightText !== null && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8"
+                    onClick={() => setFreightText(null)}
+                  >
+                    {t("extras.freightDefault")}
+                  </Button>
+                )}
+              </div>
+              <p className="text-muted-foreground max-w-sm text-xs">
+                {t("extras.freightHint", {
+                  amount: fmt(ctx.freightEur, 0),
+                  kg: fmt(ctx.freightFreeFromKg, 0),
+                })}
+              </p>
+            </div>
           </div>
         </CardContent>
       </Card>

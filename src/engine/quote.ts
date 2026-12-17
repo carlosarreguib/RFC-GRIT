@@ -8,6 +8,10 @@ import type { Product } from "./types";
 /** Below this recipe share a component without cost counts as 0 (same threshold as R11). */
 const MISSING_COST_THRESHOLD = 0.05;
 
+/** IGF (Spanish tax on fluorinated gases): only gases with GWP ≥ 150, at most 100 €/kg. */
+export const IGF_MIN_GWP = 150;
+export const IGF_MAX_EUR_KG = 100;
+
 export interface QuoteCost {
   costEu: number | null;
   costCn: number | null;
@@ -16,13 +20,20 @@ export interface QuoteCost {
 export interface QuoteParams {
   /** € per tCO2eq: fee €/kg = GWP × value / 1000 */
   feePerTonne: number;
+  /** IGF, € per tCO2eq (15): IGF €/kg = GWP × value / 1000, see IGF_MIN_GWP / IGF_MAX_EUR_KG */
+  igfPerTonne: number;
 }
 
 export interface QuoteLineInput {
   product: string;
+  /** kg = number of packages × kg per package */
   qty: number | null;
-  /** price per kg the customer pays, EU quota fee included (null = not filled in yet) */
-  price: number | null;
+  /** gas price per kg, EU quota fee and IGF excluded (null = not filled in yet) */
+  gasPrice: number | null;
+  /** the line charges the EU quota fee to the customer */
+  chargeFee: boolean;
+  /** the line charges the IGF to the customer */
+  chargeIgf: boolean;
   royalty: number;
   containers: number;
   costPerContainer: number;
@@ -50,8 +61,16 @@ export interface QuoteLineResult {
   /** components with share ≥ 5 % whose cost is missing in the origin used */
   missingCost: string[];
   costKg: number | null;
+  /** EU quota fee and IGF of the product, €/kg (whether charged or not) */
   feeKg: number;
+  igfKg: number;
+  /** what the line charges of each, €/kg (0 when its box is not ticked) */
+  feeCharged: number;
+  igfCharged: number;
+  /** sale price per kg: gas + fee charged (the IGF is a tax, not revenue) */
   priceKg: number | null;
+  /** what the customer pays per kg: gas + fee charged + IGF charged */
+  customerPriceKg: number | null;
   profitKg: number | null;
   profitPct: number | null;
   revenue: number;
@@ -97,8 +116,15 @@ export function quoteRecipe(p: Product): Array<{ component: string; share: numbe
 }
 
 /** EU quota fee of a product, €/kg. */
-export const quotaFeeKg = (p: Product, params: QuoteParams) =>
+export const quotaFeeKg = (p: Product, params: Pick<QuoteParams, "feePerTonne">) =>
   (n(p.gwp) * params.feePerTonne) / 1000;
+
+/** IGF of a product, €/kg: GWP × rate / 1000 when GWP ≥ 150, capped at 100 €/kg; else 0. */
+export function igfKg(p: Pick<Product, "gwp">, params: Pick<QuoteParams, "igfPerTonne">): number {
+  const gwp = n(p.gwp);
+  if (gwp < IGF_MIN_GWP) return 0;
+  return Math.min((gwp * params.igfPerTonne) / 1000, IGF_MAX_EUR_KG);
+}
 
 export function quoteLine(
   line: QuoteLineInput,
@@ -113,7 +139,11 @@ export function quoteLine(
     missingCost: [],
     costKg: null,
     feeKg: 0,
+    igfKg: 0,
+    feeCharged: 0,
+    igfCharged: 0,
     priceKg: null,
+    customerPriceKg: null,
     profitKg: null,
     profitPct: null,
     revenue: 0,
@@ -127,10 +157,13 @@ export function quoteLine(
   if (!p) return empty;
 
   const feeKg = quotaFeeKg(p, params);
+  const igf = igfKg(p, params);
+  const feeCharged = line.chargeFee ? feeKg : 0;
+  const igfCharged = line.chargeIgf ? igf : 0;
   const missingCost: string[] = [];
   let costKg: number | null = 0;
   let tco2PerKg = 0;
-  let profitCnPerKg: number | null = line.price === null ? null : 0;
+  let profitCnPerKg: number | null = line.gasPrice === null ? null : 0;
   const components = quoteRecipe(p).map(({ component, share }): QuoteComponent => {
     const c = costs.get(component);
     const costEu = c?.costEu ?? null;
@@ -151,13 +184,13 @@ export function quoteLine(
 
     tco2PerKg += (gwp * share * cnPct) / 1000;
     if (profitCnPerKg !== null && cnPct > 0)
-      profitCnPerKg += share * cnPct * (n(line.price) - feeKg - n(costCn));
+      profitCnPerKg += share * cnPct * (n(line.gasPrice) - n(costCn));
 
     return { component, share, gwp, costEu, costCn, canCn, cnPct, costKg: contribution };
   });
   if (missingCost.length > 0) costKg = null;
 
-  const priceKg = line.price;
+  const priceKg = line.gasPrice === null ? null : line.gasPrice + feeCharged;
   const shipment = n(line.containers) * n(line.costPerContainer);
   const shippingKg = qty > 0 ? shipment / qty : 0;
   const profitKg =
@@ -170,7 +203,11 @@ export function quoteLine(
     missingCost,
     costKg,
     feeKg,
+    igfKg: igf,
+    feeCharged,
+    igfCharged,
     priceKg,
+    customerPriceKg: priceKg === null ? null : priceKg + igfCharged,
     profitKg,
     profitPct: profitKg === null || !priceKg ? null : profitKg / priceKg,
     revenue: priceKg === null ? 0 : qty * priceKg,
@@ -221,4 +258,55 @@ export function saleEuPct(
     if (products.get(c.component)?.splitEuCn) out[c.component] = 1 - c.cnPct;
   }
   return out;
+}
+
+/** kg of a line: number of packages × kg per package (null while either is missing). */
+export function packagesKg(packages: number | null, kgPerPackage: number | null): number | null {
+  return typeof packages === "number" && typeof kgPerPackage === "number"
+    ? packages * kgPerPackage
+    : null;
+}
+
+export interface FreightParams {
+  /** freight charged to small orders, € */
+  freightEur: number;
+  /** from this many kg the freight is included */
+  freightFreeFromKg: number;
+}
+
+/** Default freight of an offer: `freightEur` under `freightFreeFromKg` kg, otherwise included (0). */
+export const defaultFreight = (totalKg: number, p: FreightParams) =>
+  totalKg > 0 && totalKg < p.freightFreeFromKg ? p.freightEur : 0;
+
+export interface PackageDeposit {
+  formatCode: string;
+  packages: number;
+  /** deposit per package, € */
+  unitEur: number;
+  amount: number;
+}
+
+/**
+ * Deposit of the returnable packages of an offer, per package type: total number of packages of
+ * each format with a deposit, in the order of `formats`.
+ */
+export function packageDeposits(
+  lines: Array<{ formatCode: string | null; packages: number | null }>,
+  formats: Array<{ code: string; depositEur: number }>,
+): PackageDeposit[] {
+  const count = new Map<string, number>();
+  for (const l of lines)
+    if (l.formatCode && typeof l.packages === "number" && l.packages > 0)
+      count.set(l.formatCode, (count.get(l.formatCode) ?? 0) + l.packages);
+  return formats
+    .filter((f) => f.depositEur > 0 && (count.get(f.code) ?? 0) > 0)
+    .map((f) => {
+      const packages = count.get(f.code)!;
+      return {
+        formatCode: f.code,
+        packages,
+        unitEur: f.depositEur,
+        amount: packages * f.depositEur,
+      };
+    });
 }

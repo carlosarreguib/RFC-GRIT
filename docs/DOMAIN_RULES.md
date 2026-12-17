@@ -287,7 +287,7 @@ Las compras se sustituyeron por `data/Compras.xlsx` (819 Purchase, todas Deliver
 
 ## 12. Cotizador (sustituye a «Quotation Tool – Refrigerants.xlsx»; decisiones del 2026-12-17)
 
-Solo se guardan **entradas**: la tabla de costes (`quote_costs`), el factor de tasa (`settings.quota_fee_eur_per_t`), los formatos de envase y, al confirmar, la oferta con sus líneas. Los resultados guardados en `quote_lines` (coste, beneficio, tCO2eq, beneficio CN) son una foto de la oferta y el motor no los usa.
+Solo se guardan **entradas**: la tabla de costes (`quote_costs`), el factor de tasa (`settings.quota_fee_eur_per_t`), el tipo del IGF y los portes por defecto (`settings.igf_eur_per_t`, `freight_eur`, `freight_free_from_kg`), los formatos de envase con su depósito y, al confirmar, la oferta con sus líneas. Los resultados guardados en `quote_lines` (coste, beneficio, tCO2eq, beneficio CN) son una foto de la oferta y el motor no los usa.
 
 ### 12.1 Receta y origen
 - La receta de una línea es la del producto: sus componentes más `self_pct` (el propio producto), como en R11.
@@ -296,28 +296,34 @@ Solo se guardan **entradas**: la tabla de costes (`quote_costs`), el factor de t
 ### 12.2 Coste, tasa y precio (por kg)
 - `coste_kg = Σ share × ((1 − %CN) × costeEU + %CN × costeCN)`. Si a un componente con share ≥ 0,05 le falta el coste del origen que usa, el coste de la línea es nulo («falta coste») y la oferta no se puede confirmar. Por debajo de 0,05 cuenta como 0.
 - `tasa_kg = GWP(producto) × quota_fee_eur_per_t / 1000` (3 €/t equivale al 0,003 del Excel).
-- `precio_kg` es el precio que teclea el usuario, **con la tasa ya incluida** (no se suma nada automáticamente). Se guarda en `quote_lines.base_price` y `pass_fee` queda siempre a verdadero.
+- **IGF** (Impuesto sobre los Gases Fluorados, decisión 2026-12-18): `igf_kg = min(GWP × igf_eur_per_t / 1000, 100)` si GWP ≥ 150; si no, 0. `igf_eur_per_t` = 15 €/tCO2eq por defecto, editable por un admin en Configuración. Productos muestra la columna IGF (€/kg), calculada.
+- El usuario teclea el **precio del gas** (`precio_gas`, sin tasa ni IGF), obligatorio, y marca en cada línea si cobra la tasa UE (`pass_fee`) y el IGF (`charge_igf`). Lo no marcado no se cobra ni sale en la oferta: una tasa UE no cobrada la asume la empresa (menos margen); un IGF no cobrado no se aplica (cliente exento).
+- `precio_kg` (precio de venta) = `precio_gas + (pass_fee ? tasa_kg : 0)`. El IGF es un impuesto: no es ingreso ni entra en el margen. Lo que paga el cliente por kg es `precio_kg + (charge_igf ? igf_kg : 0)`. `quote_lines.base_price` guarda el precio del gas.
+- Cantidad: `kg = nº de envases × kg por envase`.
 - `beneficio_kg = precio_kg − coste_kg − royalty − contenedores × coste_contenedor / kg`; `margen = beneficio_kg / precio_kg`.
 
 ### 12.3 Totales de la línea
 - ingreso = kg × precio_kg; coste = kg × (coste_kg + royalty); envío = contenedores × coste_contenedor; beneficio = kg × beneficio_kg.
 - `tCO2eq = kg × Σ GWP(componente) × share × %CN / 1000` (solo lo producido en China).
-- `beneficio_CN = Σ kg × share × %CN × (precio_kg − tasa_kg − costeCN(componente))` (precio sin tasa); `€/tCO2eq = beneficio_CN / tCO2eq` y «–» si tCO2eq = 0.
+- `beneficio_CN = Σ kg × share × %CN × (precio_gas − costeCN(componente))` (precio sin tasa ni IGF); `€/tCO2eq = beneficio_CN / tCO2eq` y «–» si tCO2eq = 0.
 
 ### 12.4 Totales de la oferta
-- Solo cuentan las líneas con «incluir» marcado y completas (producto, kg > 0 y precio). Todas las columnas usan el mismo criterio.
+- Solo cuentan las líneas con «incluir» marcado y completas (producto, nº de envases entero > 0, kg por envase > 0 y precio del gas). Todas las columnas usan el mismo criterio.
 - Margen total = Σ beneficio / Σ ingreso. Como referencia se muestra la cuota CN restante del año de la fecha prevista (§5.5) y lo que quedaría tras la oferta.
 
 ### 12.5 Confirmación → Ventas
 - Una venta por línea incluida: type Sale, status Quotation, fecha = fecha prevista, producto, kg, mercado del cliente (obligatorio), cliente, comercial = el del perfil del usuario que confirma, incoterm de la oferta, precio = `precio_kg`, `eu_pct_by_component` = 1 − %CN de cada componente con reparto EU/CN, `aerosol_pct` de la línea cuando la receta lleva ze (R7), notas «Oferta Q-AAAA-NNNN».
 - El servidor recalcula cada línea y valida la venta con las reglas de §8 antes de escribir. La numeración es correlativa por año de la fecha prevista.
-- La oferta al cliente muestra producto (y nombre comercial), clasificación de seguridad (A1, A2L, A2 o A3; `products.safety_class`), formato, kg, precio por kg (con la tasa UE incluida), importe y una nota sobre la tasa; nunca costes ni márgenes. Una oferta confirmada se regenera con los precios guardados en sus líneas.
+- La oferta al cliente (igual para todos los roles) tiene las columnas: producto (y nombre comercial), clasificación de seguridad (A1, A2L, A2 o A3; `products.safety_class`), formato, nº de envases («10 × 10 kg»), precio del gas (€/kg) y, solo si alguna línea las cobra, tasa UE (€/kg) e IGF (€/kg) («—» en las líneas que no las cobran). **Sin importes ni fila de totales**: debajo de las líneas solo el desglose de:
+  - **Depósito de envases**: por tipo de envase, nº total de envases de ese tipo en la oferta × depósito unitario = importe (`packaging_formats.deposit_eur`: 12L 50 €, 27L 90 €, 61L 130 €; botellones e ISO tank, 0, no salen).
+  - **Portes**: uno por oferta (`quotes.freight_eur`). Por defecto `freight_eur` (30 €) si la oferta suma menos de `freight_free_from_kg` (100 kg) y «incluidos» (0) a partir de ahí; se puede cambiar en cada oferta.
+- Notas al pie: unidades, tasa UE e IGF (si salen), depósito y seguridad. Nunca costes ni márgenes. Una oferta confirmada se regenera con los precios, la tasa y el IGF guardados en sus líneas y los portes guardados; el depósito unitario es el vigente del formato.
 
 ### 12.6 Desviaciones respecto al Excel de cotización (incoherencias de su apartado 11, corregidas)
 1. Precios y costes tecleados a mano en la hoja STUDY (R-1234yf, R-134a, R-290) no existen: todo sale de la receta, la tabla de costes y la línea.
 2. Las referencias a filas o bloques equivocados (Z de R-1233zd y R-290, AA de R-134a, `% Comp.!AK22`) desaparecen: el cálculo es el mismo para todos los productos.
 3. El beneficio CN se calcula en todas las líneas con una única fórmula (precio base, sin tasa); en el Excel solo existía en 10 filas y con dos variantes.
 4. Los totales de tCO2eq y beneficio CN filtran por «incluir», igual que el resto.
-5. La tasa va incluida en el precio que se teclea, igual en ES y EN; el factor de la tasa es un parámetro.
+5. Se teclea el precio del gas; la tasa UE y el IGF se calculan y se marcan por línea, igual en ES y EN; los factores son parámetros.
 6. Sin tipo de cambio (todo en €) ni columna «Cont.»: el envío es contenedores × coste por contenedor.
 7. Las líneas manuales de las hojas Customer se sustituyen por líneas normales de la calculadora (cualquier producto, formato, kg y precio).

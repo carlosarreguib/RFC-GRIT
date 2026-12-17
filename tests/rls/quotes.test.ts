@@ -39,6 +39,7 @@ const header = (company = customer) =>
     place: "Milano",
     expected_date: "2027-03-15",
     notes: "test",
+    freight_eur: 30,
   });
 const lines = () =>
   JSON.stringify([
@@ -46,9 +47,13 @@ const lines = () =>
       product_id: product,
       format_code: "BOTTLE_H",
       qty: 2080,
+      packages: 208,
+      kg_per_package: 10,
       base_price: 30,
       pass_fee: true,
       fee_kg: 6.264,
+      charge_igf: true,
+      igf_kg: 31.32,
       price: 36.264,
       cost_kg: 19,
       royalty: 0,
@@ -141,7 +146,10 @@ describe("confirm_quote", () => {
       ).rows;
       const line = (
         await q(
-          "select position, format_code, base_price::float b, pass_fee, cn_split, qty::float qty from quote_lines where quote_id = $1",
+          `select l.position, l.format_code, l.base_price::float b, l.pass_fee, l.cn_split, l.qty::float qty,
+                  l.packages::float packages, l.kg_per_package::float kgpp, l.charge_igf, l.igf_kg::float igf,
+                  q.freight_eur::float freight
+           from quote_lines l join quotes q on q.id = l.quote_id where l.quote_id = $1`,
           [res.id],
         )
       ).rows;
@@ -172,6 +180,11 @@ describe("confirm_quote", () => {
         pass_fee: true,
         cn_split: { "R-410A": 0.1 },
         qty: 2080,
+        packages: 208,
+        kgpp: 10,
+        charge_igf: true,
+        igf: 31.32,
+        freight: 30,
       },
     ]);
   });

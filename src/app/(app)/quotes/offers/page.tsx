@@ -44,7 +44,11 @@ export default async function QuoteOffersPage() {
             <tbody>
               {quotes.map((q) => {
                 const qty = q.lines.reduce((a, l) => a + l.qty, 0);
-                const amount = q.lines.reduce((a, l) => a + l.qty * l.price, 0);
+                // what the sales record: gas + EU fee when charged (the IGF is a tax)
+                const amount = q.lines.reduce(
+                  (a, l) => a + l.qty * (l.gasPrice + (l.chargeFee ? l.feeKg : 0)),
+                  0,
+                );
                 const statuses = new Map<string, number>();
                 for (const l of q.lines) {
                   const s = l.saleId ? (l.saleStatus ?? "?") : t("saleDeleted");

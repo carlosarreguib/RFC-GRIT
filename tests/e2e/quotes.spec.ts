@@ -36,6 +36,7 @@ test.describe("Quotation tool (real data)", () => {
   let expected: {
     cost: number;
     fee: number;
+    igf: number;
     tco2: number;
     customer: string;
     option: string;
@@ -47,7 +48,7 @@ test.describe("Quotation tool (real data)", () => {
     const a = admin();
     const [product, settings, customer] = await Promise.all([
       a.from("products").select("id, gwp_ar4").eq("name", "R-410A").single(),
-      a.from("settings").select("quota_fee_eur_per_t").eq("id", 1).single(),
+      a.from("settings").select("quota_fee_eur_per_t, igf_eur_per_t").eq("id", 1).single(),
       a
         .from("companies")
         .select("name, market")
@@ -71,6 +72,8 @@ test.describe("Quotation tool (real data)", () => {
       expected = {
         cost: (1 - p) * c.cost_eu + p * c.cost_cn,
         fee: (gwp * (settings.data?.quota_fee_eur_per_t ?? 3)) / 1000,
+        // IGF: GWP ≥ 150, at most 100 €/kg
+        igf: gwp >= 150 ? Math.min((gwp * (settings.data?.igf_eur_per_t ?? 15)) / 1000, 100) : 0,
         tco2: (2080 * gwp * p) / 1000,
         customer: customer.data.name,
         option: `${customer.data.name} · ${customer.data.market}`,
@@ -130,13 +133,29 @@ test.describe("Quotation tool (real data)", () => {
     await page.getByLabel(/Notas para el cliente/).fill(tag);
     const line = page.getByTestId("quote-line-0");
     await line.getByTestId("quote-product").selectOption("R-410A");
-    await line.getByTestId("quote-qty").fill("2080");
-    const finalPrice = Math.round((30 + e.fee) * 100) / 100;
-    await line.getByTestId("quote-price").fill(n(finalPrice, 2));
+    await line.getByTestId("quote-format").selectOption("CYL12");
+    // 208 packages × 10 kg = 2 080 kg
+    await line.getByTestId("quote-packages").fill("208");
+    await line.getByTestId("quote-kgPerPackage").fill("10");
+    await expect(line.getByTestId("quote-kg")).toHaveText(n(2080, 0));
+    await line.getByTestId("quote-gasPrice").fill("30");
+    // EU fee and IGF: shown, charged only when ticked
+    await expect(line.getByTestId("quote-customerPrice")).toHaveText(n(30, 2));
+    await line.getByTestId("quote-chargeFee").check();
+    await line.getByTestId("quote-chargeIgf").check();
+    const salePrice = 30 + e.fee;
 
     await expect(line.getByTestId("quote-costKg")).toHaveText(n(e.cost, 2));
     await expect(line.getByTestId("quote-feeKg")).toHaveText(n(e.fee, 2));
+    await expect(line.getByTestId("quote-igfKg")).toHaveText(n(e.igf, 2));
+    await expect(line.getByTestId("quote-customerPrice")).toHaveText(n(salePrice + e.igf, 2));
     await expect(line.getByTestId("quote-tco2eq")).toHaveText(n(e.tco2, 0));
+    // deposit of the 12L cylinders; 2 080 kg ≥ 100 kg: freight included
+    await expect(page.getByTestId("quote-deposits")).toHaveText(
+      `12L: 208 × 50 € = ${n(10400, 0)} €`,
+    );
+    await expect(page.getByTestId("quote-freight")).toHaveValue("0");
+    await expect(page.getByTestId("quote-freight-hint")).toHaveText("Incluidos");
 
     const pdf = await download(page, () => page.getByTestId("quote-pdf").click());
     expect(pdf.buf.subarray(0, 5).toString()).toBe("%PDF-");
@@ -147,15 +166,24 @@ test.describe("Quotation tool (real data)", () => {
       "EXW Avinyó",
       e.customer,
       "R-410A",
-      n(2080 * finalPrice, 0),
+      "208 × 10 kg",
+      "Precio gas EXW",
+      "Tasa UE",
+      "IGF",
+      n(e.igf, 2),
+      `12L: 208 × 50 € = ${n(10400, 0)} €`,
+      "Portes",
+      "Incluidos",
     ])
       expect(text).toContain(s);
+    // no amounts or totals in the offer: only the breakdown
+    expect(text).not.toMatch(/Total|Importe/);
 
     // the same draft in English: every label of the document follows the offer's language
     await page.getByLabel("Idioma de la oferta").selectOption("en");
     const pdfEn = await download(page, () => page.getByTestId("quote-pdf").click());
     const textEn = (await pdfPages(pdfEn.buf)).join("\n");
-    for (const s of ["Quotation", "Draft", "Price DAP", "The price includes the EU Quota Fee"])
+    for (const s of ["Quotation", "Draft", "Gas price DAP", "EU Quota Fee", "Freight", "Included"])
       expect(textEn).toContain(s);
     expect(textEn).not.toContain("Oferta");
     await page.getByLabel("Idioma de la oferta").selectOption("es");
@@ -168,14 +196,24 @@ test.describe("Quotation tool (real data)", () => {
 
     const { data: q } = await admin()
       .from("quotes")
-      .select("number, quote_lines(sale_id, sales(status, price, qty, notes))")
+      .select(
+        "number, freight_eur, quote_lines(sale_id, packages, kg_per_package, pass_fee, charge_igf, sales(status, price, qty, notes))",
+      )
       .eq("notes", tag)
       .single();
     expect(q!.number).toBe(number);
     const sale = q!.quote_lines[0]!.sales!;
     expect(sale.status).toBe("Quotation");
     expect(sale.qty).toBe(2080);
-    expect(sale.price).toBeCloseTo(finalPrice, 9);
+    // the sale gets gas + EU fee; the IGF is a tax, not revenue
+    expect(sale.price).toBeCloseTo(salePrice, 9);
+    expect(q!.quote_lines[0]).toMatchObject({
+      packages: 208,
+      kg_per_package: 10,
+      pass_fee: true,
+      charge_igf: true,
+    });
+    expect(q!.freight_eur).toBe(0);
     expect(sale.notes).toBe(`Oferta ${number}`);
 
     await page.goto("/quotes/offers");
@@ -218,9 +256,15 @@ test.describe("Quotation tool (real data)", () => {
     await page.getByLabel(/Notas para el cliente/).fill(tag);
     const line = page.getByTestId("quote-line-0");
     await line.getByTestId("quote-product").selectOption("R-410A");
-    await line.getByTestId("quote-qty").fill("1000");
-    await line.getByTestId("quote-price").fill("40");
+    // a small order: 2 × 10 kg, freight 30 € by default
+    await line.getByTestId("quote-packages").fill("2");
+    await line.getByTestId("quote-kgPerPackage").fill("10");
+    await expect(page.getByTestId("quote-freight")).toHaveValue("30");
+    await line.getByTestId("quote-packages").fill("100");
+    await expect(page.getByTestId("quote-freight")).toHaveValue("0");
+    await line.getByTestId("quote-gasPrice").fill("40");
     await expect(line.getByTestId("quote-feeKg")).toHaveText(n(e.fee, 2));
+    await expect(line.getByTestId("quote-igfKg")).toHaveText(n(e.igf, 2));
     for (const id of ["quote-costKg", "quote-profitKg", "quote-tco2eq"])
       await expect(page.getByTestId(id)).toHaveCount(0);
     for (const id of ["cost", "profit", "tco2eq", "profitCn", "eurPerT"])

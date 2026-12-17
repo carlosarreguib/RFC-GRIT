@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  defaultFreight,
+  igfKg,
+  packageDeposits,
+  packagesKg,
   quoteLine,
   quoteRecipe,
   quoteTotals,
@@ -30,11 +34,13 @@ const COSTS = new Map<string, QuoteCost>([
   ["R-143a", { costEu: null, costCn: 5 }],
   ["R-448A", { costEu: 40, costCn: null }],
 ]);
-const PARAMS = { feePerTonne: 3 };
+const PARAMS = { feePerTonne: 3, igfPerTonne: 15 };
 const line = (over: Partial<QuoteLineInput>): QuoteLineInput => ({
   product: "R-410A",
   qty: 1000,
-  price: 30,
+  gasPrice: 30,
+  chargeFee: false,
+  chargeIgf: false,
   royalty: 0,
   containers: 0,
   costPerContainer: 0,
@@ -54,9 +60,14 @@ describe("quote line (§12)", () => {
     ]);
   });
 
-  it("R-134a: typed price 28 (fee included), profit 8 €/kg, revenue 56 000 €", () => {
+  it("R-134a: gas price 28 and no fee charged, profit 8 €/kg, revenue 56 000 €", () => {
     const costs = new Map(COSTS).set("R-134a", { costEu: 20, costCn: null });
-    const r = quoteLine(line({ product: "R-134a", qty: 2000, price: 28 }), PRODUCTS, costs, PARAMS);
+    const r = quoteLine(
+      line({ product: "R-134a", qty: 2000, gasPrice: 28 }),
+      PRODUCTS,
+      costs,
+      PARAMS,
+    );
     expect(r.priceKg).toBeCloseTo(28, 9);
     expect(r.profitKg).toBeCloseTo(8, 9);
     expect(r.profitPct).toBeCloseTo(8 / 28, 9);
@@ -79,9 +90,15 @@ describe("quote line (§12)", () => {
     expect(r.shipment).toBe(500);
   });
 
-  it("blends: share-weighted EU/CN cost, GWP of the CN part, CN profit without the fee", () => {
+  it("blends: share-weighted EU/CN cost, GWP of the CN part, CN profit on the gas price", () => {
     const r = quoteLine(
-      line({ product: "R-407C", qty: 100, price: 30, cnPct: { "R-410A": 0.1, "R-134a": 0.1 } }),
+      line({
+        product: "R-407C",
+        qty: 100,
+        gasPrice: 30,
+        chargeFee: true,
+        cnPct: { "R-410A": 0.1, "R-134a": 0.1 },
+      }),
       PRODUCTS,
       COSTS,
       PARAMS,
@@ -90,11 +107,8 @@ describe("quote line (§12)", () => {
     expect(r.costKg).toBeCloseTo(expected, 9);
     expect(r.feeKg).toBeCloseTo((1773.85 * 3) / 1000, 9);
     expect(r.tco2eq).toBeCloseTo((100 * (1430 * 0.52 * 0.1 + 2088 * 0.46 * 0.1)) / 1000, 9);
-    const fee = (1773.85 * 3) / 1000;
-    expect(r.profitCn).toBeCloseTo(
-      100 * (0.52 * 0.1 * (30 - fee - 8) + 0.46 * 0.1 * (30 - fee - 10)),
-      9,
-    );
+    // the charged fee goes to the EU, not to the CN profit: gas price − CN cost
+    expect(r.profitCn).toBeCloseTo(100 * (0.52 * 0.1 * (30 - 8) + 0.46 * 0.1 * (30 - 10)), 9);
     expect(r.eurPerTco2eq).toBeCloseTo(r.profitCn! / r.tco2eq, 9);
   });
 
@@ -148,7 +162,12 @@ describe("quote line (§12)", () => {
   });
 
   it("% CN is clamped to 0–1; no price means no price, profit or CN profit", () => {
-    const r = quoteLine(line({ cnPct: { "R-410A": 1.7 }, price: null }), PRODUCTS, COSTS, PARAMS);
+    const r = quoteLine(
+      line({ cnPct: { "R-410A": 1.7 }, gasPrice: null }),
+      PRODUCTS,
+      COSTS,
+      PARAMS,
+    );
     expect(r.components[0]!.cnPct).toBe(1);
     expect(r.priceKg).toBeNull();
     expect(r.profitKg).toBeNull();
@@ -175,10 +194,99 @@ describe("quote line (§12)", () => {
   });
 });
 
+describe("EU fee and IGF charged per line (§12)", () => {
+  it("IGF: 15 €/tCO2eq × GWP for GWP ≥ 150, 0 below, at most 100 €/kg", () => {
+    const p = { feePerTonne: 3, igfPerTonne: 15 };
+    expect(igfKg({ gwp: 2088 }, p)).toBeCloseTo(31.32, 9);
+    expect(igfKg({ gwp: 150 }, p)).toBeCloseTo(2.25, 9);
+    expect(igfKg({ gwp: 149 }, p)).toBe(0);
+    expect(igfKg({ gwp: 3 }, p)).toBe(0);
+    expect(igfKg({ gwp: null }, p)).toBe(0);
+    expect(igfKg({ gwp: 7000 }, p)).toBe(100);
+    expect(igfKg({ gwp: 2088 }, { igfPerTonne: 20 })).toBeCloseTo(41.76, 9);
+  });
+
+  it("both ticked: the sale price is gas + fee, the customer pays gas + fee + IGF", () => {
+    const r = quoteLine(line({ chargeFee: true, chargeIgf: true }), PRODUCTS, COSTS, PARAMS);
+    expect(r.feeKg).toBeCloseTo(6.264, 9);
+    expect(r.igfKg).toBeCloseTo(31.32, 9);
+    expect(r.feeCharged).toBeCloseTo(6.264, 9);
+    expect(r.igfCharged).toBeCloseTo(31.32, 9);
+    expect(r.priceKg).toBeCloseTo(36.264, 9);
+    expect(r.customerPriceKg).toBeCloseTo(67.584, 9);
+    // the IGF is a tax: not revenue and not profit
+    expect(r.revenue).toBeCloseTo(1000 * 36.264, 6);
+    expect(r.profitKg).toBeCloseTo(36.264 - 20, 9);
+  });
+
+  it("unticked: nothing charged; an unticked fee is absorbed by the margin", () => {
+    const r = quoteLine(line({}), PRODUCTS, COSTS, PARAMS);
+    expect(r.feeKg).toBeCloseTo(6.264, 9);
+    expect(r.feeCharged).toBe(0);
+    expect(r.igfCharged).toBe(0);
+    expect(r.priceKg).toBe(30);
+    expect(r.customerPriceKg).toBe(30);
+    expect(r.profitKg).toBeCloseTo(10, 9);
+    // a gas under GWP 150 has no IGF to charge even if ticked
+    const hc = quoteLine(
+      line({ product: "R-600", chargeIgf: true }),
+      PRODUCTS,
+      new Map([["R-600", { costEu: 3, costCn: null }]]),
+      PARAMS,
+    );
+    expect(hc.igfKg).toBe(0);
+    expect(hc.customerPriceKg).toBe(30);
+  });
+});
+
+describe("packages, deposit and freight (§12)", () => {
+  it("kg = number of packages × kg per package", () => {
+    expect(packagesKg(10, 10)).toBe(100);
+    expect(packagesKg(1, 20000)).toBe(20000);
+    expect(packagesKg(null, 10)).toBeNull();
+    expect(packagesKg(3, null)).toBeNull();
+  });
+
+  it("deposit per package type: total packages of each format with a deposit, in format order", () => {
+    const formats = [
+      { code: "CYL12", depositEur: 50 },
+      { code: "CYL27", depositEur: 90 },
+      { code: "CYL61", depositEur: 130 },
+      { code: "ISO", depositEur: 0 },
+    ];
+    expect(
+      packageDeposits(
+        [
+          { formatCode: "CYL61", packages: 1 },
+          { formatCode: "CYL12", packages: 3 },
+          { formatCode: "ISO", packages: 1 },
+          { formatCode: "CYL12", packages: 2 },
+          { formatCode: null, packages: 4 },
+          { formatCode: "CYL27", packages: null },
+        ],
+        formats,
+      ),
+    ).toEqual([
+      { formatCode: "CYL12", packages: 5, unitEur: 50, amount: 250 },
+      { formatCode: "CYL61", packages: 1, unitEur: 130, amount: 130 },
+    ]);
+    expect(packageDeposits([], formats)).toEqual([]);
+  });
+
+  it("freight: 30 € under 100 kg, included (0) from 100 kg", () => {
+    const p = { freightEur: 30, freightFreeFromKg: 100 };
+    expect(defaultFreight(99.9, p)).toBe(30);
+    expect(defaultFreight(12, p)).toBe(30);
+    expect(defaultFreight(100, p)).toBe(0);
+    expect(defaultFreight(20000, p)).toBe(0);
+    expect(defaultFreight(0, p)).toBe(0);
+  });
+});
+
 describe("quote totals (§12)", () => {
   it("only included lines count, in every column", () => {
     const a = line({ qty: 2080, cnPct: { "R-410A": 0.1 } });
-    const b = line({ product: "R-448A", qty: 500, price: 45 });
+    const b = line({ product: "R-448A", qty: 500, gasPrice: 45 });
     const c = line({ product: "R-134a", qty: 9999, include: false });
     const rows = [a, b, c].map((input) => ({
       input,

@@ -86,6 +86,7 @@ export type Database = {
         Row: {
           active: boolean
           code: string
+          deposit_eur: number
           label_en: string
           label_es: string
           sort: number
@@ -94,6 +95,7 @@ export type Database = {
         Insert: {
           active?: boolean
           code: string
+          deposit_eur?: number
           label_en: string
           label_es: string
           sort?: number
@@ -101,6 +103,7 @@ export type Database = {
         Update: {
           active?: boolean
           code?: string
+          deposit_eur?: number
           label_en?: string
           label_es?: string
           sort?: number
@@ -374,6 +377,7 @@ export type Database = {
         Row: {
           aerosol_pct: number | null
           base_price: number
+          charge_igf: boolean
           cn_split: NonNullable<Json>
           containers: number
           cost_kg: number | null
@@ -381,6 +385,9 @@ export type Database = {
           fee_kg: number
           format_code: string | null
           id: string
+          igf_kg: number
+          kg_per_package: number | null
+          packages: number | null
           pass_fee: boolean
           position: number
           product_id: string
@@ -396,6 +403,7 @@ export type Database = {
         Insert: {
           aerosol_pct?: number | null
           base_price: number
+          charge_igf?: boolean
           cn_split?: NonNullable<Json>
           containers?: number
           cost_kg?: number | null
@@ -403,6 +411,9 @@ export type Database = {
           fee_kg?: number
           format_code?: string | null
           id?: string
+          igf_kg?: number
+          kg_per_package?: number | null
+          packages?: number | null
           pass_fee?: boolean
           position?: number
           product_id: string
@@ -417,6 +428,7 @@ export type Database = {
         Update: {
           aerosol_pct?: number | null
           base_price?: number
+          charge_igf?: boolean
           cn_split?: NonNullable<Json>
           containers?: number
           cost_kg?: number | null
@@ -424,6 +436,9 @@ export type Database = {
           fee_kg?: number
           format_code?: string | null
           id?: string
+          igf_kg?: number
+          kg_per_package?: number | null
+          packages?: number | null
           pass_fee?: boolean
           position?: number
           product_id?: string
@@ -472,6 +487,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           expected_date: string
+          freight_eur: number
           id: string
           incoterm: string | null
           language: string
@@ -485,6 +501,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           expected_date: string
+          freight_eur?: number
           id?: string
           incoterm?: string | null
           language?: string
@@ -497,6 +514,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           expected_date?: string
+          freight_eur?: number
           id?: string
           incoterm?: string | null
           language?: string
@@ -693,7 +711,10 @@ export type Database = {
       settings: {
         Row: {
           current_month_override: string | null
+          freight_eur: number
+          freight_free_from_kg: number
           id: number
+          igf_eur_per_t: number
           opening_date: string
           pipeline_threshold: number | null
           quota_fee_eur_per_t: number
@@ -702,7 +723,10 @@ export type Database = {
         ComputedFields: never
         Insert: {
           current_month_override?: string | null
+          freight_eur?: number
+          freight_free_from_kg?: number
           id?: number
+          igf_eur_per_t?: number
           opening_date: string
           pipeline_threshold?: number | null
           quota_fee_eur_per_t?: number
@@ -710,7 +734,10 @@ export type Database = {
         }
         Update: {
           current_month_override?: string | null
+          freight_eur?: number
+          freight_free_from_kg?: number
           id?: number
+          igf_eur_per_t?: number
           opening_date?: string
           pipeline_threshold?: number | null
           quota_fee_eur_per_t?: number

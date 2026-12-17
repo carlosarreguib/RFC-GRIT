@@ -1,11 +1,12 @@
-import type { Product } from "@/engine";
+import { packageDeposits, type Product } from "@/engine";
 import { makeFmt } from "@/lib/view/format";
 import { addTable, isoToDate, newWorkbook, toBuffer } from "./xlsx";
 import type { ExportCtx, Tr } from "./context";
 
 /**
- * Customer offer (the Excel's "Customer ENG / ESP" sheets): only what the customer sees – product,
- * packaging, kg, price (EU quota fee included) and total. Never costs or margins.
+ * Customer offer (DOMAIN_RULES §12): only what the customer sees – product, packaging, number of
+ * packages, gas price and, when the line charges them, the EU quota fee and the IGF; then the
+ * deposit of the packages and the freight. No amounts or totals, never costs or margins.
  */
 export interface OfferLine {
   product: string;
@@ -13,10 +14,22 @@ export interface OfferLine {
   /** ASHRAE 34 / ISO 817 safety class (A1, A2L, A2, A3), null when not set */
   safetyClass: string | null;
   format: string | null;
+  packages: number;
+  kgPerPackage: number;
+  /** kg = packages × kg per package */
   qty: number;
-  /** price per kg, EU quota fee included */
-  price: number;
-  total: number;
+  /** gas price per kg (fee and IGF excluded) */
+  gasPrice: number;
+  /** EU quota fee / IGF per kg charged by this line; null = not charged (not in the offer) */
+  fee: number | null;
+  igf: number | null;
+}
+
+export interface OfferDeposit {
+  format: string;
+  packages: number;
+  unitEur: number;
+  amount: number;
 }
 
 export interface OfferDoc {
@@ -29,45 +42,67 @@ export interface OfferDoc {
   place: string | null;
   expectedDate: string;
   notes: string | null;
+  /** freight of the whole offer, €; 0 = included */
+  freightEur: number;
+  /** IGF rate (€/tCO2eq), for the note */
+  igfPerTonne: number;
   lines: OfferLine[];
-  total: number;
-  totalKg: number;
+  /** the EU fee / IGF columns appear only when some line charges them */
+  showFee: boolean;
+  showIgf: boolean;
+  deposits: OfferDeposit[];
 }
 
 export interface OfferLineInput {
   product: string;
   formatCode: string | null;
-  qty: number;
-  price: number;
+  packages: number;
+  kgPerPackage: number;
+  gasPrice: number;
+  /** charged €/kg, null = not charged */
+  fee: number | null;
+  igf: number | null;
 }
 
-/** Builds the offer from the typed prices (the EU quota fee is already inside them). */
+export type OfferFormat = { code: string; labelEs: string; labelEn: string; depositEur: number };
+
+/** Builds the offer from the lines to include (fee and IGF already resolved per line). */
 export function buildOffer(
-  head: Omit<OfferDoc, "lines" | "total" | "totalKg">,
+  head: Omit<OfferDoc, "lines" | "showFee" | "showIgf" | "deposits">,
   lines: OfferLineInput[],
   products: Map<string, Product>,
-  formats: Array<{ code: string; labelEs: string; labelEn: string }>,
+  formats: OfferFormat[],
 ): OfferDoc {
-  const fmtLabel = new Map(
-    formats.map((f) => [f.code, head.language === "en" ? f.labelEn : f.labelEs]),
-  );
+  const label = (code: string) => {
+    const f = formats.find((x) => x.code === code);
+    return f ? (head.language === "en" ? f.labelEn : f.labelEs) : code;
+  };
   const out = lines.map((l): OfferLine => {
     const p = products.get(l.product);
     return {
       product: l.product,
       tradeName: p?.tradeName ?? null,
       safetyClass: p?.safetyClass ?? null,
-      format: l.formatCode ? (fmtLabel.get(l.formatCode) ?? l.formatCode) : null,
-      qty: l.qty,
-      price: l.price,
-      total: l.qty * l.price,
+      format: l.formatCode ? label(l.formatCode) : null,
+      packages: l.packages,
+      kgPerPackage: l.kgPerPackage,
+      qty: l.packages * l.kgPerPackage,
+      gasPrice: l.gasPrice,
+      fee: l.fee,
+      igf: l.igf,
     };
   });
   return {
     ...head,
     lines: out,
-    total: out.reduce((a, l) => a + l.total, 0),
-    totalKg: out.reduce((a, l) => a + l.qty, 0),
+    showFee: out.some((l) => l.fee !== null),
+    showIgf: out.some((l) => l.igf !== null),
+    deposits: packageDeposits(lines, formats).map((d) => ({
+      format: label(d.formatCode),
+      packages: d.packages,
+      unitEur: d.unitEur,
+      amount: d.amount,
+    })),
   };
 }
 
@@ -100,7 +135,8 @@ export function offerFileName(doc: OfferDoc, stamp: string, ext: string) {
 }
 
 export async function offerWorkbook(doc: OfferDoc, ctx: ExportCtx): Promise<Buffer> {
-  const t = (k: string) => ctx.t(`quotes.doc.${k}`, { incoterm: incotermText(doc) });
+  const t = (k: string, v: Record<string, string | number> = {}) =>
+    ctx.t(`quotes.doc.${k}`, { incoterm: doc.incoterm ?? "", ...v });
   const wb = newWorkbook(ctx, t("title"));
   const ws = addTable(
     wb,
@@ -110,21 +146,41 @@ export async function offerWorkbook(doc: OfferDoc, ctx: ExportCtx): Promise<Buff
       { header: t("tradeName"), width: 18, value: (l: OfferLine) => l.tradeName },
       { header: t("safetyClass"), width: 12, value: (l: OfferLine) => l.safetyClass },
       { header: t("format"), width: 24, value: (l: OfferLine) => l.format },
-      { header: t("qty"), width: 14, kind: "num1", value: (l: OfferLine) => l.qty },
+      { header: t("packages"), width: 12, kind: "int", value: (l: OfferLine) => l.packages },
       {
-        header: ctx.t("quotes.doc.price", { incoterm: doc.incoterm ?? "" }),
-        width: 14,
-        kind: "num2",
-        value: (l: OfferLine) => l.price,
+        header: t("kgPerPackage"),
+        width: 12,
+        kind: "num1",
+        value: (l: OfferLine) => l.kgPerPackage,
       },
-      { header: t("amount"), width: 16, kind: "int", value: (l: OfferLine) => l.total },
+      { header: t("gasPrice"), width: 16, kind: "num2", value: (l: OfferLine) => l.gasPrice },
+      ...(doc.showFee
+        ? [{ header: t("fee"), width: 14, kind: "num2" as const, value: (l: OfferLine) => l.fee }]
+        : []),
+      ...(doc.showIgf
+        ? [{ header: t("igf"), width: 14, kind: "num2" as const, value: (l: OfferLine) => l.igf }]
+        : []),
     ],
     doc.lines,
   );
-  const total = ws.addRow([t("total"), null, null, null, doc.totalKg, null, doc.total]);
-  total.font = { bold: true };
-  total.getCell(5).numFmt = "#,##0.0";
-  total.getCell(7).numFmt = "#,##0";
+  ws.addRow([]);
+  for (const d of doc.deposits) {
+    const row = ws.addRow([
+      t("deposit"),
+      t("depositLine", {
+        format: d.format,
+        count: d.packages,
+        unit: ctx.f.n(d.unitEur, 0),
+        amount: ctx.f.n(d.amount, 0),
+      }),
+    ]);
+    row.getCell(1).font = { bold: true };
+  }
+  const freight = ws.addRow([
+    t("freight"),
+    doc.freightEur > 0 ? `${ctx.f.n(doc.freightEur, 0)} €` : t("freightIncluded"),
+  ]);
+  freight.getCell(1).font = { bold: true };
   ws.addRow([]);
   const meta: Array<[string, string | Date | null]> = [
     [t("number"), doc.number ?? t("draft")],
@@ -139,7 +195,17 @@ export async function offerWorkbook(doc: OfferDoc, ctx: ExportCtx): Promise<Buff
     row.getCell(1).font = { bold: true };
     if (v instanceof Date) row.getCell(2).numFmt = "dd/mm/yyyy";
   }
-  ws.addRow([t("feeNote")]);
-  if (doc.lines.some((l) => l.safetyClass)) ws.addRow([t("safetyNote")]);
+  for (const note of offerNotes(doc, ctx)) ws.addRow([note]);
   return toBuffer(wb);
+}
+
+/** Footnotes of the offer: units, and what each charged item is. */
+export function offerNotes(doc: OfferDoc, ctx: ExportCtx): string[] {
+  const t = (k: string, v: Record<string, string | number> = {}) => ctx.t(`quotes.doc.${k}`, v);
+  const notes = [t("unitNote")];
+  if (doc.showFee) notes.push(t("feeNote"));
+  if (doc.showIgf) notes.push(t("igfNote", { rate: ctx.f.n(doc.igfPerTonne, 0) }));
+  if (doc.deposits.length) notes.push(t("depositNote"));
+  if (doc.lines.some((l) => l.safetyClass)) notes.push(t("safetyNote"));
+  return notes;
 }

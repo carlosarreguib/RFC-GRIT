@@ -50,6 +50,29 @@ export async function saveSettings(input: unknown): Promise<ActionResult> {
   );
 }
 
+/** Offer parameters (DOMAIN_RULES §12): IGF rate and default freight. */
+export async function saveOfferSettings(input: unknown): Promise<ActionResult> {
+  return guarded(
+    input,
+    z.object({
+      igfPerTonne: z.number().finite().min(0).max(1000),
+      freightEur: z.number().finite().min(0).max(1e5),
+      freightFreeFromKg: z.number().finite().min(0).max(1e6),
+    }),
+    async (d, supabase) =>
+      (
+        await supabase
+          .from("settings")
+          .update({
+            igf_eur_per_t: d.igfPerTonne,
+            freight_eur: d.freightEur,
+            freight_free_from_kg: d.freightFreeFromKg,
+          })
+          .eq("id", 1)
+      ).error,
+  );
+}
+
 export async function saveQuota(input: unknown): Promise<ActionResult> {
   return guarded(
     input,
@@ -172,11 +195,18 @@ export async function saveFormat(input: unknown, isNew: boolean): Promise<Action
         .transform((c) => c.toUpperCase()),
       labelEs: z.string().trim().min(1).max(80),
       labelEn: z.string().trim().min(1).max(80),
+      depositEur: z.number().finite().min(0).max(1e5),
       active: z.boolean(),
       sort: z.number().int().min(0).max(1000),
     }),
     async (d, supabase) => {
-      const row = { label_es: d.labelEs, label_en: d.labelEn, active: d.active, sort: d.sort };
+      const row = {
+        label_es: d.labelEs,
+        label_en: d.labelEn,
+        deposit_eur: d.depositEur,
+        active: d.active,
+        sort: d.sort,
+      };
       return (
         isNew
           ? await supabase.from("packaging_formats").insert({ code: d.code, ...row })

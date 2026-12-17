@@ -86,7 +86,19 @@ export {
   validationEnv,
 } from "./quality";
 export type { FieldIssue, ValidationData, ValidationEnv } from "./quality";
-export { quoteLine, quoteRecipe, quoteTotals, quotaFeeKg, saleEuPct } from "./quote";
+export {
+  defaultFreight,
+  igfKg,
+  IGF_MAX_EUR_KG,
+  IGF_MIN_GWP,
+  packageDeposits,
+  packagesKg,
+  quoteLine,
+  quoteRecipe,
+  quoteTotals,
+  quotaFeeKg,
+  saleEuPct,
+} from "./quote";
 export type {
   QuoteComponent,
   QuoteCost,

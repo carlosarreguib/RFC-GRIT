@@ -4,6 +4,7 @@ import { z } from "zod";
 import en from "@/i18n/messages/en.json";
 import es from "@/i18n/messages/es.json";
 import { quotePayloadSchema } from "@/app/(app)/quotes/schema";
+import { igfKg, quotaFeeKg } from "@/engine";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { getEngineResult } from "@/lib/data/engine-cache";
 import { loadQuotes } from "@/lib/data/quotes";
@@ -28,9 +29,13 @@ const json = (error: string, status: number) => NextResponse.json({ error }, { s
 
 async function offerData(role: Role) {
   const supabase = await dataClient(role);
-  const [r, formats] = await Promise.all([
+  const [r, formats, settings] = await Promise.all([
     getEngineResult(),
-    supabase.from("packaging_formats").select("code, label_es, label_en"),
+    supabase
+      .from("packaging_formats")
+      .select("code, label_es, label_en, deposit_eur")
+      .order("sort"),
+    supabase.from("settings").select("quota_fee_eur_per_t, igf_eur_per_t").eq("id", 1).single(),
   ]);
   return {
     supabase,
@@ -39,7 +44,12 @@ async function offerData(role: Role) {
       code: f.code,
       labelEs: f.label_es,
       labelEn: f.label_en,
+      depositEur: f.deposit_eur,
     })),
+    params: {
+      feePerTonne: settings.data?.quota_fee_eur_per_t ?? 3,
+      igfPerTonne: settings.data?.igf_eur_per_t ?? 15,
+    },
   };
 }
 
@@ -68,7 +78,7 @@ export async function GET(request: NextRequest) {
   const format = request.nextUrl.searchParams.get("format") === "xlsx" ? "xlsx" : "pdf";
   const [q] = await loadQuotes({ id, viewer: user });
   if (!q) return json("not_found", 404);
-  const { supabase, products, formats } = await offerData(user.role);
+  const { supabase, products, formats, params } = await offerData(user.role);
   const company = await supabase.from("companies").select("country").eq("id", q.companyId).single();
   const doc = buildOffer(
     {
@@ -80,8 +90,19 @@ export async function GET(request: NextRequest) {
       place: q.place,
       expectedDate: q.expectedDate,
       notes: q.notes,
+      freightEur: q.freightEur,
+      igfPerTonne: params.igfPerTonne,
     },
-    q.lines,
+    // as confirmed: the fee and IGF stored with each line
+    q.lines.map((l): OfferLineInput => ({
+      product: l.product,
+      formatCode: l.formatCode,
+      packages: l.packages ?? 1,
+      kgPerPackage: l.kgPerPackage ?? l.qty,
+      gasPrice: l.gasPrice,
+      fee: l.chargeFee ? l.feeKg : null,
+      igf: l.chargeIgf ? l.igfKg : null,
+    })),
     products,
     formats,
   );
@@ -98,9 +119,9 @@ export async function POST(request: NextRequest) {
   const parsed = draftBody.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json("invalid", 400);
   const { header, lines, format } = parsed.data;
-  const included: OfferLineInput[] = lines.filter((l) => l.include);
+  const { supabase, products, formats, params } = await offerData(user.role);
+  const included = lines.filter((l) => l.include);
   if (included.length === 0) return json("invalid", 400);
-  const { supabase, products, formats } = await offerData(user.role);
   if (included.some((l) => !products.has(l.product))) return json("invalid", 400);
   const company = await supabase
     .from("companies")
@@ -118,8 +139,21 @@ export async function POST(request: NextRequest) {
       place: header.place,
       expectedDate: header.expectedDate,
       notes: header.notes,
+      freightEur: header.freightEur,
+      igfPerTonne: params.igfPerTonne,
     },
-    included,
+    included.map((l): OfferLineInput => {
+      const p = products.get(l.product)!;
+      return {
+        product: l.product,
+        formatCode: l.formatCode,
+        packages: l.packages,
+        kgPerPackage: l.kgPerPackage,
+        gasPrice: l.gasPrice,
+        fee: l.chargeFee ? quotaFeeKg(p, params) : null,
+        igf: l.chargeIgf && igfKg(p, params) > 0 ? igfKg(p, params) : null,
+      };
+    }),
     products,
     formats,
   );

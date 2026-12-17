@@ -14,8 +14,11 @@ export interface QuoteContext {
   costs: Record<string, QuoteCost>;
   customers: Array<{ id: string; name: string; market: string | null; country: string | null }>;
   incoterms: string[];
-  formats: Array<{ code: string; labelEs: string; labelEn: string }>;
+  formats: Array<{ code: string; labelEs: string; labelEn: string; depositEur: number }>;
   feePerTonne: number;
+  igfPerTonne: number;
+  freightEur: number;
+  freightFreeFromKg: number;
   /** year → F-Gas quota left (tCO2eq) before this offer; null = no quota set */
   quotaRemaining: Record<number, number | null>;
   currentMonth: string;
@@ -35,12 +38,21 @@ export interface SavedQuote {
   notes: string | null;
   createdAt: string;
   createdBy: string | null;
+  freightEur: number;
   lines: Array<{
     product: string;
     formatCode: string | null;
+    /** kg */
     qty: number;
-    price: number;
+    /** null on offers saved before packages existed (none in production) */
+    packages: number | null;
+    kgPerPackage: number | null;
+    /** gas price per kg */
+    gasPrice: number;
+    chargeFee: boolean;
     feeKg: number;
+    chargeIgf: boolean;
+    igfKg: number;
     royalty: number;
     containers: number;
     costPerContainer: number;
@@ -100,10 +112,14 @@ export async function loadQuoteContext(role: Role): Promise<QuoteContext> {
     supabase.from("incoterms").select("code").order("code"),
     supabase
       .from("packaging_formats")
-      .select("code, label_es, label_en")
+      .select("code, label_es, label_en, deposit_eur")
       .eq("active", true)
       .order("sort"),
-    supabase.from("settings").select("quota_fee_eur_per_t").eq("id", 1).single(),
+    supabase
+      .from("settings")
+      .select("quota_fee_eur_per_t, igf_eur_per_t, freight_eur, freight_free_from_kg")
+      .eq("id", 1)
+      .single(),
   ]);
   const productName = new Map((products.data ?? []).map((p) => [p.id, p.name]));
   return {
@@ -124,8 +140,12 @@ export async function loadQuoteContext(role: Role): Promise<QuoteContext> {
       code: f.code,
       labelEs: f.label_es,
       labelEn: f.label_en,
+      depositEur: f.deposit_eur,
     })),
     feePerTonne: settings.data?.quota_fee_eur_per_t ?? 3,
+    igfPerTonne: settings.data?.igf_eur_per_t ?? 15,
+    freightEur: settings.data?.freight_eur ?? 30,
+    freightFreeFromKg: settings.data?.freight_free_from_kg ?? 100,
     quotaRemaining: limited ? {} : quotaRemaining(r),
     currentMonth: r.currentMonth,
     limited,
@@ -141,7 +161,7 @@ export async function loadQuotes(
   let query = supabase
     .from("quotes")
     .select(
-      "id, number, company_id, language, incoterm, place, expected_date, notes, created_at, created_by, companies(name), quote_lines(position, format_code, qty, base_price, fee_kg, royalty, containers, cost_per_container, cn_split, aerosol_pct, sale_id, products(name), sales(status))",
+      "id, number, company_id, language, incoterm, place, expected_date, notes, created_at, created_by, freight_eur, companies(name), quote_lines(position, format_code, qty, packages, kg_per_package, base_price, pass_fee, fee_kg, charge_igf, igf_kg, royalty, containers, cost_per_container, cn_split, aerosol_pct, sale_id, products(name), sales(status))",
     )
     .order("created_at", { ascending: false });
   // the quote-only role sees only the offers they made
@@ -170,14 +190,20 @@ export async function loadQuotes(
     notes: q.notes,
     createdAt: q.created_at,
     createdBy: q.created_by ? (names.get(q.created_by) ?? null) : null,
+    freightEur: q.freight_eur,
     lines: [...(q.quote_lines ?? [])]
       .sort((a, b) => a.position - b.position)
       .map((l) => ({
         product: l.products?.name ?? "",
         formatCode: l.format_code,
         qty: l.qty,
-        price: l.base_price,
+        packages: l.packages,
+        kgPerPackage: l.kg_per_package,
+        gasPrice: l.base_price,
+        chargeFee: l.pass_fee,
         feeKg: l.fee_kg,
+        chargeIgf: l.charge_igf,
+        igfKg: l.igf_kg,
         royalty: limited ? 0 : l.royalty,
         containers: limited ? 0 : l.containers,
         costPerContainer: limited ? 0 : l.cost_per_container,

@@ -40,7 +40,7 @@ export async function confirmQuote(input: unknown): Promise<ConfirmQuoteResult> 
     getEngineResult(),
     reader.from("products").select("id, name"),
     reader.from("companies").select("id, name, market").eq("id", d.header.companyId).maybeSingle(),
-    reader.from("settings").select("quota_fee_eur_per_t").eq("id", 1).single(),
+    reader.from("settings").select("quota_fee_eur_per_t, igf_eur_per_t").eq("id", 1).single(),
   ]);
   if (!company.data) return { ok: false, error: "invalid" };
   if (!company.data.market) return { ok: false, error: "noMarket" };
@@ -49,11 +49,15 @@ export async function confirmQuote(input: unknown): Promise<ConfirmQuoteResult> 
   const costs = new Map<string, QuoteCost>(
     Object.entries(await loadQuoteCosts(reader, productName)),
   );
-  const params = { feePerTonne: settings.data?.quota_fee_eur_per_t ?? 3 };
+  const params = {
+    feePerTonne: settings.data?.quota_fee_eur_per_t ?? 3,
+    igfPerTonne: settings.data?.igf_eur_per_t ?? 15,
+  };
   const env = validationEnv(r.input.products, r.input.statuses);
 
   const out = [];
-  for (const l of lines) {
+  for (const raw of lines) {
+    const l = { ...raw, qty: raw.packages * raw.kgPerPackage };
     if (!r.ctx.products.has(l.product) || !productId.has(l.product))
       return { ok: false, error: "invalid" };
     const res = quoteLine(l, r.ctx.products, costs, params);
@@ -87,9 +91,14 @@ export async function confirmQuote(input: unknown): Promise<ConfirmQuoteResult> 
       product_id: productId.get(l.product),
       format_code: l.formatCode,
       qty: l.qty,
-      base_price: l.price,
-      pass_fee: true, // the price typed already includes the EU quota fee
+      packages: l.packages,
+      kg_per_package: l.kgPerPackage,
+      base_price: l.gasPrice,
+      pass_fee: l.chargeFee,
       fee_kg: res.feeKg,
+      charge_igf: l.chargeIgf && res.igfKg > 0,
+      igf_kg: res.igfKg,
+      // the Sale gets gas + EU fee when charged; the IGF is a tax, not revenue
       price: res.priceKg,
       cost_kg: res.costKg,
       royalty: l.royalty,
@@ -115,6 +124,7 @@ export async function confirmQuote(input: unknown): Promise<ConfirmQuoteResult> 
       place: d.header.place,
       expected_date: d.header.expectedDate,
       notes: d.header.notes,
+      freight_eur: d.header.freightEur,
     },
     p_lines: out,
   });

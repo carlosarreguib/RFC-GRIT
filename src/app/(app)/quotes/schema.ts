@@ -14,13 +14,20 @@ export const quoteHeaderSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .refine((s) => s >= "2020-01-01" && s <= "2040-12-31"),
   notes: z.string().trim().max(500).nullable(),
+  /** freight of the whole offer, € (0 = included) */
+  freightEur: money,
 });
 
 export const quoteLineSchema = z.object({
   product: z.string().min(1).max(100),
   formatCode: z.string().max(20).nullable(),
-  qty: z.number().finite().gt(0).max(1e8),
-  price: money,
+  /** kg = packages × kgPerPackage (the server derives it) */
+  packages: z.number().int().gt(0).max(1e5),
+  kgPerPackage: z.number().finite().gt(0).max(1e5),
+  /** gas price per kg, EU quota fee and IGF excluded */
+  gasPrice: money,
+  chargeFee: z.boolean(),
+  chargeIgf: z.boolean(),
   royalty: money,
   containers: z.number().finite().min(0).max(1000),
   costPerContainer: money,

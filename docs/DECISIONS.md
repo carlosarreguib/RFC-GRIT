@@ -75,3 +75,11 @@ Lecciones: `DataSheetGrid` (por defecto) es la variante **estática** y congela 
 - Seguridad en base de datos (migraciones `20261218000003` y `20261218000004`): `can_read_data()` sustituye a `is_active_user()` en todas las políticas de lectura, así que el rol no lee ninguna tabla (solo su perfil). El servidor lee por él con el cliente privilegiado (`dataClient`) y solo pasa campos seguros. `confirm_quote` pasó a `security definer` y comprueba el rol (admin, comercial o cotizador): es la única vía de escritura de este rol.
 - Si falta el coste de algún componente al confirmar, el cotizador recibe un aviso genérico («faltan datos internos, avisa a un administrador»), no el detalle.
 - Cada pantalla nueva debe llamar a `requireUser()` (rechaza al cotizador por defecto); solo el shell, el Cotizador y la cuenta usan `requireUser({ allowQuoteOnly: true })`.
+
+## Oferta: precio del gas, tasa UE, IGF, envases, depósito y portes (2026-12-18)
+- Reglas en `DOMAIN_RULES.md` §12. Migración `20261218000005`.
+- En cada línea se teclean nº de envases, kg por envase y **precio del gas** (sin tasa ni IGF); la tasa UE y el IGF se calculan y cada línea tiene su casilla para cobrarlos. Lo no marcado no se cobra ni sale en la oferta. Por defecto las dos casillas están **desmarcadas**.
+- La venta creada al confirmar lleva precio = gas + tasa UE si se cobra; el IGF (impuesto) no es ingreso. `quote_lines.base_price` cambió de significado (antes: precio con tasa); no había ofertas guardadas.
+- IGF: 15 €/tCO2eq × GWP para GWP ≥ 150, con tope de 100 €/kg; el tipo es editable en Configuración → Ofertas. Productos muestra la columna IGF calculada (no se guarda).
+- La oferta (PDF y Excel, igual para todos los roles) no lleva importes ni totales: solo las líneas y debajo el depósito por tipo de envase y una línea de portes. Admin y comercial siguen viendo en la calculadora sus columnas internas.
+- Depósito por envase en Configuración → Formatos (12L 50 €, 27L 90 €, 61L 130 €). Portes por defecto en Configuración → Ofertas (30 € por debajo de 100 kg; incluidos desde 100 kg), editables en cada oferta.

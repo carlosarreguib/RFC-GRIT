@@ -20,7 +20,7 @@ export default async function SettingsPage() {
     supabase.from("incoterms").select("code").order("code"),
     supabase
       .from("packaging_formats")
-      .select("code, label_es, label_en, active, sort")
+      .select("code, label_es, label_en, deposit_eur, active, sort")
       .order("sort"),
   ]);
   const order = [
@@ -39,6 +39,12 @@ export default async function SettingsPage() {
       currentMonthOverride: settings.data?.current_month_override ?? null,
       pipelineThreshold: settings.data?.pipeline_threshold ?? null,
       quotaFeePerTonne: settings.data?.quota_fee_eur_per_t ?? 3,
+    },
+    offerSettings: {
+      id: "1",
+      igfPerTonne: settings.data?.igf_eur_per_t ?? 15,
+      freightEur: settings.data?.freight_eur ?? 30,
+      freightFreeFromKg: settings.data?.freight_free_from_kg ?? 100,
     },
     quotas: (quotas.data ?? []).map((q) => ({
       id: String(q.year),
@@ -60,6 +66,7 @@ export default async function SettingsPage() {
       code: f.code,
       labelEs: f.label_es,
       labelEn: f.label_en,
+      depositEur: f.deposit_eur,
       active: f.active,
       sort: f.sort,
     })),

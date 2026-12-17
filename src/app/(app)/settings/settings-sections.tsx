@@ -13,6 +13,7 @@ import {
   saveMarket,
   saveQuota,
   saveRep,
+  saveOfferSettings,
   saveSettings,
   saveStatus,
 } from "./actions";
@@ -23,6 +24,12 @@ interface SettingsRow {
   currentMonthOverride: string | null;
   pipelineThreshold: number | null;
   quotaFeePerTonne: number;
+}
+interface OfferSettingsRow {
+  id: string;
+  igfPerTonne: number;
+  freightEur: number;
+  freightFreeFromKg: number;
 }
 interface QuotaRow {
   id: string;
@@ -55,12 +62,14 @@ interface FormatRow {
   code: string;
   labelEs: string;
   labelEn: string;
+  depositEur: number;
   active: boolean;
   sort: number;
 }
 
 export interface SettingsData {
   settings: SettingsRow;
+  offerSettings: OfferSettingsRow;
   quotas: QuotaRow[];
   statuses: StatusRow[];
   markets: MarketRow[];
@@ -100,6 +109,11 @@ export function SettingsSections({ data, canEdit }: { data: SettingsData; canEdi
     { key: "currentMonthOverride", label: t("override"), kind: "date" },
     { key: "pipelineThreshold", label: t("threshold"), kind: "percent", step: "1" },
     { key: "quotaFeePerTonne", label: t("quotaFee"), kind: "number", step: "any" },
+  ];
+  const offerFields: FieldDef<OfferSettingsRow>[] = [
+    { key: "igfPerTonne", label: t("igfRate"), kind: "number", step: "any" },
+    { key: "freightEur", label: t("freight"), kind: "number", step: "any" },
+    { key: "freightFreeFromKg", label: t("freightFreeFrom"), kind: "number", step: "any" },
   ];
   const quotaFields: FieldDef<QuotaRow>[] = [
     {
@@ -148,6 +162,7 @@ export function SettingsSections({ data, canEdit }: { data: SettingsData; canEdi
     },
     { key: "labelEs", label: t("formatEs"), kind: "text" },
     { key: "labelEn", label: t("formatEn"), kind: "text" },
+    { key: "depositEur", label: t("deposit"), kind: "number", step: "any", width: "8rem" },
     { key: "sort", label: t("sort"), kind: "number", step: "1", width: "6rem" },
     { key: "active", label: t("active"), kind: "checkbox", width: "6rem" },
   ];
@@ -169,6 +184,21 @@ export function SettingsSections({ data, canEdit }: { data: SettingsData; canEdi
               currentMonthOverride: r.currentMonthOverride,
               pipelineThreshold: r.pipelineThreshold,
               quotaFeePerTonne: r.quotaFeePerTonne,
+            })
+          }
+        />
+      </Section>
+      <Section title={t("offers")} hint={t("offersHint")} wide>
+        <EditableTable<OfferSettingsRow>
+          testId="settings-offers"
+          rows={[data.offerSettings]}
+          fields={offerFields}
+          canEdit={canEdit}
+          onSave={(r) =>
+            saveOfferSettings({
+              igfPerTonne: r.igfPerTonne,
+              freightEur: r.freightEur,
+              freightFreeFromKg: r.freightFreeFromKg,
             })
           }
         />
@@ -236,6 +266,7 @@ export function SettingsSections({ data, canEdit }: { data: SettingsData; canEdi
             code: "",
             labelEs: "",
             labelEn: "",
+            depositEur: 0,
             active: true,
             sort: (data.formats.at(-1)?.sort ?? 0) + 1,
           })}

@@ -23,6 +23,8 @@ export interface ProductRow {
   costRef: number | null;
   nonStockCost: number | null;
   recipeTotal: number;
+  /** IGF €/kg: GWP × rate / 1000 when GWP ≥ 150, at most 100 €/kg (DOMAIN_RULES §12) */
+  igf: number;
 }
 
 export function ProductsTable({ rows, canEdit }: { rows: ProductRow[]; canEdit: boolean }) {
@@ -85,12 +87,14 @@ export function ProductsTable({ rows, canEdit }: { rows: ProductRow[]; canEdit: 
         costRef: null,
         nonStockCost: null,
         recipeTotal: 1,
+        igf: 0,
       })}
       onSave={(row, isNew) => saveProduct(row, isNew)}
       onDelete={(row) => deleteProduct(row.id)}
       extra={[
         { header: t("costRef"), render: (r) => n(r.costRef, 2), numeric: true },
         { header: t("nonStockCost"), render: (r) => n(r.nonStockCost, 2), numeric: true },
+        { header: t("igf"), render: (r) => n(r.igf, 2), numeric: true },
         {
           header: t("recipe"),
           numeric: true,
