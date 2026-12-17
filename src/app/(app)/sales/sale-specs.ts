@@ -108,6 +108,7 @@ export function saleSpecs(role: Role): ColSpec<SaleRow>[] {
       width: 90,
       kind: "number",
       get: (r) => r.price,
+      decimals: 2,
       set: set("price"),
     },
     {
@@ -154,13 +155,13 @@ export function saleSpecs(role: Role): ColSpec<SaleRow>[] {
     calcText("productKey", "productKey", 130, (r) => r.productKey),
     calcText("basis", "basis", 90, (r) => r.basis),
     calcPercent("effProb", "effProb", 80, (r) => r.effProb),
-    calcNumber("amount", "amount", 110, (r) => r.amount, 2),
-    calcNumber("weightedAmount", "weightedAmount", 120, (r) => r.weightedAmount, 2),
+    calcNumber("amount", "amount", 110, (r) => r.amount, 0),
+    calcNumber("weightedAmount", "weightedAmount", 120, (r) => r.weightedAmount, 0),
     calcNumber("countedKg", "countedKg", 100, (r) => r.countedKg, 0),
-    calcNumber("countedAmount", "countedAmount", 120, (r) => r.countedAmount, 2),
+    calcNumber("countedAmount", "countedAmount", 120, (r) => r.countedAmount, 0),
     calcText("salesOrigin", "salesOrigin", 90, (r) => r.salesOrigin),
-    calcNumber("cost", "cost", 100, (r) => r.cost, 2),
-    calcNumber("margin", "margin", 100, (r) => r.margin, 2),
+    calcNumber("cost", "cost", 100, (r) => r.cost, 0),
+    calcNumber("margin", "margin", 100, (r) => r.margin, 0),
     calcPercent("marginPct", "marginPct", 80, (r) => r.marginPct),
   ];
 }

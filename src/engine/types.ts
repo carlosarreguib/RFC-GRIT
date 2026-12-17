@@ -21,6 +21,8 @@ export interface MarketDef {
 export interface Product {
   name: string;
   tradeName: string | null;
+  /** ISO 817 / ASHRAE 34 safety class (A1, A2L, A2, A3); null = not filled in yet */
+  safetyClass: string | null;
   category: Category;
   isStock: boolean;
   /** display order of stock positions in the RFC (null = after the ordered ones, by name) */

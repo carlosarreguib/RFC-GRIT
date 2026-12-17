@@ -133,7 +133,7 @@ test.describe("Quotation tool (real data)", () => {
 
     await expect(line.getByTestId("quote-costKg")).toHaveText(n(e.cost, 2));
     await expect(line.getByTestId("quote-feeKg")).toHaveText(n(e.fee, 2));
-    await expect(line.getByTestId("quote-tco2eq")).toHaveText(n(e.tco2, 1));
+    await expect(line.getByTestId("quote-tco2eq")).toHaveText(n(e.tco2, 0));
 
     const pdf = await download(page, () => page.getByTestId("quote-pdf").click());
     expect(pdf.buf.subarray(0, 5).toString()).toBe("%PDF-");
@@ -144,7 +144,7 @@ test.describe("Quotation tool (real data)", () => {
       "EXW Avinyó",
       e.customer,
       "R-410A",
-      n(2080 * finalPrice, 2),
+      n(2080 * finalPrice, 0),
     ])
       expect(text).toContain(s);
 

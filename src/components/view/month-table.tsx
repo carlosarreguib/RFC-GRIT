@@ -95,7 +95,7 @@ export function MonthTable({
               </td>
               {r.extra?.map((e, i) => (
                 <td key={i} className="p-1.5 text-right">
-                  {typeof e === "number" ? f.n(e, 1) : e}
+                  {typeof e === "number" ? f.n(e, 0) : e}
                 </td>
               ))}
             </tr>

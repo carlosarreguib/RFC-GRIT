@@ -217,7 +217,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <Kpi
             testId="kpi-sales-keur"
             label={t("kpi.salesKEur")}
-            value={f.n(k.countedSalesKEur, 1)}
+            value={f.n(k.countedSalesKEur, 0)}
             unit="k€"
           />
           <Kpi
@@ -229,7 +229,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <Kpi
             testId="kpi-purchases-keur"
             label={t("kpi.purchasesKEur")}
-            value={f.n(k.countedPurchasesKEur, 1)}
+            value={f.n(k.countedPurchasesKEur, 0)}
             unit="k€"
           />
         </KpiGroup>
@@ -249,7 +249,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <Kpi
             testId="kpi-margin"
             label={t("kpi.margin")}
-            value={f.n(k.marginKEur, 1)}
+            value={f.n(k.marginKEur, 0)}
             unit="k€"
             alert={isNegative(k.marginKEur)}
           />
@@ -264,13 +264,13 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <Kpi
             testId="kpi-gross"
             label={t("kpi.gross")}
-            value={f.n(k.grossOfferedKEur, 1)}
+            value={f.n(k.grossOfferedKEur, 0)}
             unit="k€"
           />
           <Kpi
             testId="kpi-pipeline"
             label={t("kpi.pipeline")}
-            value={f.n(k.weightedPipelineKEur, 1)}
+            value={f.n(k.weightedPipelineKEur, 0)}
             unit="k€"
           />
           <Kpi
@@ -290,7 +290,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <Kpi
             testId="kpi-quota-left"
             label={t("kpi.quotaLeft")}
-            value={f.n(k.remainingQuota, 1)}
+            value={f.n(k.remainingQuota, 0)}
             unit="tCO2eq"
             alert={isNegative(k.remainingQuota)}
           />
@@ -407,7 +407,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         <ChartCard
           title={t("charts.topCustomers")}
           tableLabel={tableLabel}
-          table={{ head: [t("customer"), "k€"], rows: top.map((x) => [x.name, f.n(x.value, 1)]) }}
+          table={{ head: [t("customer"), "k€"], rows: top.map((x) => [x.name, f.n(x.value, 0)]) }}
         >
           <RankedBars data={top} unit="k€" />
         </ChartCard>
@@ -422,7 +422,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           tableLabel={tableLabel}
           table={{
             head: [t("month"), t("series.actual"), t("series.planned")],
-            rows: quotaSeries.map((x) => [x.label, f.n(x.actual, 1), f.n(x.planned, 1)]),
+            rows: quotaSeries.map((x) => [x.label, f.n(x.actual, 0), f.n(x.planned, 0)]),
           }}
         >
           <MonthlyLines
@@ -444,7 +444,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           title={t("charts.margin")}
           description={t("charts.year", { year: yr })}
           tableLabel={tableLabel}
-          table={{ head: [t("month"), "k€"], rows: margin.map((x) => [x.label, f.n(x.kEur, 1)]) }}
+          table={{ head: [t("month"), "k€"], rows: margin.map((x) => [x.label, f.n(x.kEur, 0)]) }}
         >
           <MonthlyBars data={margin} unit="k€" series={[{ key: "kEur", name: t("kpi.margin") }]} />
         </ChartCard>
@@ -528,11 +528,11 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                 {d.quota.months.map((m) => (
                   <tr key={m.month} className="border-t tabular-nums">
                     <td className="p-1.5">{monthLabel(m.month)}</td>
-                    <td className="p-1.5 text-right">{f.n(m.actual, 1)}</td>
-                    <td className="p-1.5 text-right">{f.n(m.planned, 1)}</td>
-                    <td className="p-1.5 text-right">{f.n(m.cumulative, 1)}</td>
+                    <td className="p-1.5 text-right">{f.n(m.actual, 0)}</td>
+                    <td className="p-1.5 text-right">{f.n(m.planned, 0)}</td>
+                    <td className="p-1.5 text-right">{f.n(m.cumulative, 0)}</td>
                     <td className="p-1.5 text-right">
-                      {m.remaining === null ? "" : f.n(m.remaining, 1)}
+                      {m.remaining === null ? "" : f.n(m.remaining, 0)}
                     </td>
                     <td className="p-1.5 text-right">
                       {m.pctUsed === null ? "" : f.pct(m.pctUsed)}
@@ -544,13 +544,13 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                   <td className="p-1.5 text-right">
                     {f.n(
                       d.quota.months.reduce((a, m) => a + m.actual, 0),
-                      1,
+                      0,
                     )}
                   </td>
-                  <td className="p-1.5 text-right">{f.n(d.quota.totalPlanned, 1)}</td>
+                  <td className="p-1.5 text-right">{f.n(d.quota.totalPlanned, 0)}</td>
                   <td className="p-1.5 text-right" />
                   <td className="p-1.5 text-right">
-                    {d.quota.remaining === null ? "" : f.n(d.quota.remaining, 1)}
+                    {d.quota.remaining === null ? "" : f.n(d.quota.remaining, 0)}
                   </td>
                   <td className="p-1.5 text-right">
                     {d.quota.pctUsed === null ? "" : f.pct(d.quota.pctUsed)}
@@ -580,8 +580,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                   <tr key={m.month} className="border-t tabular-nums">
                     <td className="p-1.5">{monthLabel(m.month)}</td>
                     <td className="p-1.5 text-right">{f.n(m.countedT, 1)}</td>
-                    <td className="p-1.5 text-right">{f.n(m.countedKEur, 1)}</td>
-                    <td className="p-1.5 text-right">{f.n(m.marginKEur, 1)}</td>
+                    <td className="p-1.5 text-right">{f.n(m.countedKEur, 0)}</td>
+                    <td className="p-1.5 text-right">{f.n(m.marginKEur, 0)}</td>
                   </tr>
                 ))}
                 <tr className="border-t font-semibold tabular-nums">
@@ -595,13 +595,13 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                   <td className="p-1.5 text-right">
                     {f.n(
                       d.salesTable.reduce((a, m) => a + m.countedKEur, 0),
-                      1,
+                      0,
                     )}
                   </td>
                   <td className="p-1.5 text-right">
                     {f.n(
                       d.salesTable.reduce((a, m) => a + m.marginKEur, 0),
-                      1,
+                      0,
                     )}
                   </td>
                 </tr>

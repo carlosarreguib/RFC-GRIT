@@ -66,7 +66,7 @@ export default async function QuoteOffersPage() {
                     </td>
                     <td className="px-2 py-2 text-right tabular-nums">{q.lines.length}</td>
                     <td className="px-2 py-2 text-right tabular-nums">{n(qty, 0)}</td>
-                    <td className="px-2 py-2 text-right tabular-nums">{n(amount, 2)}</td>
+                    <td className="px-2 py-2 text-right tabular-nums">{n(amount, 0)}</td>
                     <td className="px-2 py-2">{q.createdBy ?? "—"}</td>
                     <td className="px-2 py-2">
                       <span className="flex flex-wrap gap-1">

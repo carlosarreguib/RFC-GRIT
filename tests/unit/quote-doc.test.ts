@@ -6,16 +6,21 @@ import { product } from "./helpers";
 
 const PRODUCTS = new Map(
   [
-    product("R-410A", { gwp: 2088, tradeName: "Genetron AZ-20", recipe: { "R-410A": 1 } }),
-    product("R-290", { gwp: 3, category: "HC", recipe: {} }),
+    product("R-410A", {
+      gwp: 2088,
+      safetyClass: "A1",
+      tradeName: "Genetron AZ-20",
+      recipe: { "R-410A": 1 },
+    }),
+    product("R-290", { gwp: 3, safetyClass: "A3", category: "HC", recipe: {} }),
   ].map((p) => [p.name, p]),
 );
 const FORMATS = [
-  { code: "DRUM", labelEs: "Bidón", labelEn: "Roll drum" },
-  { code: "ISO", labelEs: "Cisterna", labelEn: "ISO tank" },
+  { code: "BOTTLE_H", labelEs: "Botellón horizontal", labelEn: "Horizontal bottle" },
+  { code: "ISO_HALF", labelEs: "Half ISO tank", labelEn: "Half ISO tank" },
 ];
 const LINES = [
-  { product: "R-410A", formatCode: "ISO", qty: 2080, price: 36.264 },
+  { product: "R-410A", formatCode: "BOTTLE_H", qty: 2080, price: 36.264 },
   { product: "R-290", formatCode: null, qty: 100, price: 5 },
 ];
 const head = (language: "es" | "en") => ({
@@ -34,7 +39,7 @@ describe("customer offer document (DOMAIN_RULES §12)", () => {
 
   it("the typed price is the price (fee included); totals over the lines", () => {
     expect(es.lines[0]!.price).toBeCloseTo(36.264, 9);
-    expect(es.lines[0]!.format).toBe("Cisterna");
+    expect(es.lines[0]!.format).toBe("Botellón horizontal");
     expect(es.total).toBeCloseTo(2080 * 36.264 + 500, 6);
     expect(es.totalKg).toBe(2180);
   });
@@ -53,8 +58,8 @@ describe("customer offer document (DOMAIN_RULES §12)", () => {
     expect(header).toContain("Precio EXW (€/kg)");
     expect(header).not.toContain("Avinyó (€/kg)");
     expect(header).not.toMatch(/coste|margen|beneficio/i);
-    expect(rowValues(ws, 2)[4]).toBeCloseTo(36.264, 9);
-    expect(rowValues(ws, 4)[5]).toBeCloseTo(es.total, 6);
+    expect(rowValues(ws, 2)[5]).toBeCloseTo(36.264, 9);
+    expect(rowValues(ws, 4)[6]).toBeCloseTo(es.total, 6);
   });
 
   it("PDF in English: DAP terms, trade name and the total", async () => {
@@ -71,8 +76,10 @@ describe("customer offer document (DOMAIN_RULES §12)", () => {
       "DAP Milano",
       "The price includes the EU Quota Fee",
       "1 March 2027",
+      "ISO 817 / ASHRAE 34",
+      "Safety",
     ])
       expect(text).toContain(s);
-    expect(text).toContain("75,929.12 €");
+    expect(text).toContain("75,929 €");
   });
 });

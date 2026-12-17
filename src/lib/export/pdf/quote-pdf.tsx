@@ -11,7 +11,7 @@ export async function offerPdf(doc: OfferDoc, ctx: ExportCtx): Promise<Buffer> {
   // the price column names only the term (DAP), the place stays in the header
   const priceHeader = ctx.t("quotes.doc.price", { incoterm: doc.incoterm ?? "" });
   const { f } = ctx;
-  const eur = (v: number) => `${f.n(v, 2)} €`;
+  const eur = (v: number) => `${f.n(v, 0)} €`;
   const meta: Array<[string, string]> = [
     [t("number"), doc.number ?? t("draft")],
     [t("date"), longDate(new Date(), doc.language)],
@@ -22,7 +22,8 @@ export async function offerPdf(doc: OfferDoc, ctx: ExportCtx): Promise<Buffer> {
   ];
 
   const columns = [
-    { header: t("product"), w: 4.5 },
+    { header: t("product"), w: 4 },
+    { header: t("safetyClass"), w: 1.5 },
     { header: t("format"), w: 2.5 },
     { header: t("qty"), w: 2, align: "right" as const },
     { header: priceHeader, w: 2, align: "right" as const },
@@ -30,13 +31,15 @@ export async function offerPdf(doc: OfferDoc, ctx: ExportCtx): Promise<Buffer> {
   ];
   const rows: Array<Array<string | PdfCell>> = doc.lines.map((l) => [
     l.tradeName ? `${l.product} (${l.tradeName})` : l.product,
+    l.safetyClass ?? "—",
     l.format ?? "—",
     f.nMax(l.qty, 1),
     f.n(l.price, 2),
-    f.n(l.total, 2),
+    f.n(l.total, 0),
   ]);
   rows.push([
     { text: t("total"), bold: true },
+    "",
     "",
     { text: f.nMax(doc.totalKg, 1), bold: true },
     "",
@@ -92,6 +95,9 @@ export async function offerPdf(doc: OfferDoc, ctx: ExportCtx): Promise<Buffer> {
         <PdfTable columns={columns} rows={rows} fontSize={8.5} rowHeight={16} />
         <Text style={{ fontSize: 7.5, color: PDF.muted, marginTop: 4 }}>{t("unitNote")}</Text>
         <Text style={{ fontSize: 7.5, color: PDF.muted, marginTop: 2 }}>{t("feeNote")}</Text>
+        {doc.lines.some((l) => l.safetyClass) && (
+          <Text style={{ fontSize: 7.5, color: PDF.muted, marginTop: 2 }}>{t("safetyNote")}</Text>
+        )}
 
         {doc.notes && (
           <View style={{ marginTop: 14 }}>

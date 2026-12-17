@@ -594,9 +594,9 @@ export function QuoteCalculator(props: {
                           {pct(r.profitPct)}
                         </td>
                         <td className={calcCls} data-testid="quote-tco2eq">
-                          {fmt(l.product && input.qty ? r.tco2eq : null, 1)}
+                          {fmt(l.product && input.qty ? r.tco2eq : null, 0)}
                         </td>
-                        <td className={calcCls}>{fmt(r.eurPerTco2eq)}</td>
+                        <td className={calcCls}>{fmt(r.eurPerTco2eq, 0)}</td>
                         <td className="px-1 py-1">
                           <Button
                             variant="ghost"
@@ -655,14 +655,14 @@ export function QuoteCalculator(props: {
               [
                 ["lines", String(totals.lines)],
                 ["qty", fmt(totals.qty, 0)],
-                ["revenue", fmt(totals.revenue)],
-                ["cost", fmt(totals.cost)],
-                ["shipment", fmt(totals.shipment)],
-                ["profit", fmt(totals.profit)],
+                ["revenue", fmt(totals.revenue, 0)],
+                ["cost", fmt(totals.cost, 0)],
+                ["shipment", fmt(totals.shipment, 0)],
+                ["profit", fmt(totals.profit, 0)],
                 ["margin", pct(totals.profitPct)],
-                ["tco2eq", fmt(totals.tco2eq, 1)],
-                ["profitCn", fmt(totals.profitCn)],
-                ["eurPerT", fmt(totals.eurPerTco2eq)],
+                ["tco2eq", fmt(totals.tco2eq, 0)],
+                ["profitCn", fmt(totals.profitCn, 0)],
+                ["eurPerT", fmt(totals.eurPerTco2eq, 0)],
               ] as const
             ).map(([k, v]) => (
               <div key={k}>
@@ -677,7 +677,7 @@ export function QuoteCalculator(props: {
               <dd className="font-medium tabular-nums">
                 {quotaLeft === null || quotaLeft === undefined
                   ? t("totals.noQuota")
-                  : fmt(quotaLeft, 1)}
+                  : fmt(quotaLeft, 0)}
               </dd>
             </div>
             {typeof quotaLeft === "number" && (
@@ -689,7 +689,7 @@ export function QuoteCalculator(props: {
                     quotaLeft - totals.tco2eq < 0 && "text-destructive",
                   )}
                 >
-                  {fmt(quotaLeft - totals.tco2eq, 1)}
+                  {fmt(quotaLeft - totals.tco2eq, 0)}
                 </dd>
               </div>
             )}
@@ -771,7 +771,7 @@ export function QuoteCalculator(props: {
           count: included.length,
           customer: customer?.name ?? "",
           date: formatDate(header.expectedDate, locale),
-          total: fmt(totals.revenue),
+          total: fmt(totals.revenue, 0),
         })}
         confirmLabel={t("confirm.ok")}
         cancelLabel={t("confirm.cancel")}
@@ -817,8 +817,8 @@ function RecipePanel(props: {
                 {formatNumber(c.share * 100, locale, 1)} %
               </td>
               <td className="px-2 py-1 text-right tabular-nums">{fmt(c.gwp, 0)}</td>
-              <td className="px-2 py-1 text-right tabular-nums">{fmt(c.costEu, 3)}</td>
-              <td className="px-2 py-1 text-right tabular-nums">{fmt(c.costCn, 3)}</td>
+              <td className="px-2 py-1 text-right tabular-nums">{fmt(c.costEu, 2)}</td>
+              <td className="px-2 py-1 text-right tabular-nums">{fmt(c.costCn, 2)}</td>
               <td className="px-2 py-1 text-right">
                 {c.canCn ? (
                   <span className="inline-flex items-center gap-1">
@@ -842,7 +842,7 @@ function RecipePanel(props: {
                   c.costKg === null && c.share >= 0.05 && "text-destructive",
                 )}
               >
-                {fmt(c.costKg, 3)}
+                {fmt(c.costKg, 2)}
               </td>
             </tr>
           ))}

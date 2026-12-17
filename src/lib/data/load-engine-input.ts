@@ -103,6 +103,7 @@ export async function loadEngineInput(supabase: Client): Promise<EngineInput> {
   const products: Product[] = productRows.map((p) => ({
     name: p.name,
     tradeName: p.trade_name,
+    safetyClass: p.safety_class,
     category: p.category,
     isStock: p.is_stock,
     stockOrder: p.stock_order,

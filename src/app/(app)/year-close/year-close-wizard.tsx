@@ -266,7 +266,7 @@ export function YearCloseWizard(props: {
                     </th>
                     <td className="px-3 py-1.5 text-right tabular-nums">{fmt(r.item.kg, 1)}</td>
                     <td className="px-3 py-1.5 text-right tabular-nums">
-                      {r.item.cost === null ? "–" : fmt(r.item.cost, 4)}
+                      {r.item.cost === null ? "–" : fmt(r.item.cost, 2)}
                     </td>
                     {step === 3 && (
                       <>
@@ -354,7 +354,7 @@ export function YearCloseWizard(props: {
             <dt className="text-muted-foreground">{t("step4.totalKg")}</dt>
             <dd className="tabular-nums">{fmt(totals.kg, 1)}</dd>
             <dt className="text-muted-foreground">{t("step4.totalValue")}</dt>
-            <dd className="tabular-nums">{fmt(totals.value / 1000, 1)} k€</dd>
+            <dd className="tabular-nums">{fmt(totals.value / 1000, 0)} k€</dd>
             <dt className="text-muted-foreground">{t("step4.newOpening")}</dt>
             <dd>{proposal.newOpeningDate}</dd>
           </dl>

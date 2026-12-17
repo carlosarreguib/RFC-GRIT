@@ -10,6 +10,8 @@ import type { ExportCtx, Tr } from "./context";
 export interface OfferLine {
   product: string;
   tradeName: string | null;
+  /** ASHRAE 34 / ISO 817 safety class (A1, A2L, A2, A3), null when not set */
+  safetyClass: string | null;
   format: string | null;
   qty: number;
   /** price per kg, EU quota fee included */
@@ -54,6 +56,7 @@ export function buildOffer(
     return {
       product: l.product,
       tradeName: p?.tradeName ?? null,
+      safetyClass: p?.safetyClass ?? null,
       format: l.formatCode ? (fmtLabel.get(l.formatCode) ?? l.formatCode) : null,
       qty: l.qty,
       price: l.price,
@@ -105,6 +108,7 @@ export async function offerWorkbook(doc: OfferDoc, ctx: ExportCtx): Promise<Buff
     [
       { header: t("product"), width: 26, value: (l: OfferLine) => l.product },
       { header: t("tradeName"), width: 18, value: (l: OfferLine) => l.tradeName },
+      { header: t("safetyClass"), width: 12, value: (l: OfferLine) => l.safetyClass },
       { header: t("format"), width: 24, value: (l: OfferLine) => l.format },
       { header: t("qty"), width: 14, kind: "num1", value: (l: OfferLine) => l.qty },
       {
@@ -113,14 +117,14 @@ export async function offerWorkbook(doc: OfferDoc, ctx: ExportCtx): Promise<Buff
         kind: "num2",
         value: (l: OfferLine) => l.price,
       },
-      { header: t("amount"), width: 16, kind: "num2", value: (l: OfferLine) => l.total },
+      { header: t("amount"), width: 16, kind: "int", value: (l: OfferLine) => l.total },
     ],
     doc.lines,
   );
-  const total = ws.addRow([t("total"), null, null, doc.totalKg, null, doc.total]);
+  const total = ws.addRow([t("total"), null, null, null, doc.totalKg, null, doc.total]);
   total.font = { bold: true };
-  total.getCell(4).numFmt = "#,##0.0";
-  total.getCell(6).numFmt = "#,##0.00";
+  total.getCell(5).numFmt = "#,##0.0";
+  total.getCell(7).numFmt = "#,##0";
   ws.addRow([]);
   const meta: Array<[string, string | Date | null]> = [
     [t("number"), doc.number ?? t("draft")],
@@ -136,5 +140,6 @@ export async function offerWorkbook(doc: OfferDoc, ctx: ExportCtx): Promise<Buff
     if (v instanceof Date) row.getCell(2).numFmt = "dd/mm/yyyy";
   }
   ws.addRow([t("feeNote")]);
+  if (doc.lines.some((l) => l.safetyClass)) ws.addRow([t("safetyNote")]);
   return toBuffer(wb);
 }

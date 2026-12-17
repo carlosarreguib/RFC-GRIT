@@ -23,6 +23,7 @@ export default async function ProductsPage() {
       id: p.id,
       name: p.name,
       tradeName: p.trade_name,
+      safetyClass: p.safety_class,
       category: p.category,
       isStock: p.is_stock,
       splitEuCn: p.split_eu_cn,

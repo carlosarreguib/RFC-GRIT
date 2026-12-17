@@ -107,9 +107,9 @@ describe.skipIf(!hasGoldenData)("exports with the real data (DOMAIN_RULES §10)"
     for (const s of [
       "Año = 2026",
       "607,9",
-      "20.600,9",
+      "20.601",
       "728,2",
-      "15.696,6",
+      "15.697",
       "3.617",
       "33,89",
       "98,4 %",

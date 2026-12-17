@@ -169,7 +169,7 @@ export function RecipeEditor({
                 {t("nonStockCost")}:{" "}
                 {nonStockCost == null
                   ? t("unknownCost")
-                  : `${formatNumber(nonStockCost, locale, 3)} €/kg`}
+                  : `${formatNumber(nonStockCost, locale, 2)} €/kg`}
               </td>
             </tr>
           </tfoot>

@@ -46,7 +46,7 @@ export async function allWorkbook(
     "Quotas",
     [
       { header: t("settings.year"), width: 8, value: (q: [string, number | null]) => Number(q[0]) },
-      { header: t("settings.quota"), width: 16, kind: "num2", value: (q) => q[1] },
+      { header: t("settings.quota"), width: 16, kind: "int", value: (q) => q[1] },
     ],
     Object.entries(settings.quotas),
   );
@@ -120,6 +120,7 @@ export async function allWorkbook(
     [
       { header: t("products.name"), width: 18, value: (p: (typeof products)[number]) => p.name },
       { header: t("products.tradeName"), width: 18, value: (p) => p.tradeName },
+      { header: t("products.safetyClass"), width: 10, value: (p) => p.safetyClass },
       { header: t("products.category"), width: 10, value: (p) => p.category },
       {
         header: t("products.stock"),
@@ -134,7 +135,7 @@ export async function allWorkbook(
       },
       { header: t("products.defaultEu"), width: 12, kind: "percent", value: (p) => p.defaultEuPct },
       { header: t("products.gwp"), width: 10, kind: "num6", value: (p) => p.gwp },
-      { header: t("products.stdCost"), width: 12, kind: "num6", value: (p) => p.stdCost },
+      { header: t("products.stdCost"), width: 12, kind: "num2", value: (p) => p.stdCost },
       { header: t("products.aerosolGrade"), width: 16, value: (p) => p.aerosolGradeProduct },
     ],
     products,

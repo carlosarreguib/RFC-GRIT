@@ -5,7 +5,7 @@ import { addTable, isoToDate, newWorkbook, toBuffer, type XCol, type XKind } fro
 function kindOf<R extends BaseRow>(s: ColSpec<R>): XKind {
   if (s.kind === "date") return "date";
   if (s.kind === "percent") return "percent";
-  if (s.kind === "number") return s.id === "qty" ? "num3" : "num6";
+  if (s.kind === "number") return s.id === "qty" ? "num3" : s.id === "price" ? "num2" : "num6";
   if (s.kind === "calc") {
     if (s.calcFmt === "percent") return "percent";
     if (s.calcFmt === "number") {

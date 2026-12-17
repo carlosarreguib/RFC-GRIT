@@ -1,6 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createTranslator } from "next-intl";
-import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import en from "@/i18n/messages/en.json";
 import es from "@/i18n/messages/es.json";

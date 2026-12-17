@@ -14,6 +14,7 @@ const productSchema = z.object({
   id: z.string().min(1),
   name: z.string().trim().min(1).max(100),
   tradeName: z.string().trim().max(100).nullable(),
+  safetyClass: z.enum(["A1", "A2L", "A2", "A3"]).nullable(),
   category: z.enum(["HFC", "HFO", "HC", "Others"]),
   isStock: z.boolean(),
   splitEuCn: z.boolean(),
@@ -34,6 +35,7 @@ export async function saveProduct(input: unknown, isNew: boolean): Promise<Actio
   const values = {
     name: p.name,
     trade_name: p.tradeName,
+    safety_class: p.safetyClass,
     category: p.category,
     is_stock: p.isStock,
     split_eu_cn: p.splitEuCn,

@@ -117,6 +117,7 @@ export type Database = {
           id: string
           is_stock: boolean
           name: string
+          safety_class: string | null
           split_eu_cn: boolean
           std_cost_eur_kg: number | null
           stock_order: number | null
@@ -133,6 +134,7 @@ export type Database = {
           id?: string
           is_stock?: boolean
           name: string
+          safety_class?: string | null
           split_eu_cn?: boolean
           std_cost_eur_kg?: number | null
           stock_order?: number | null
@@ -148,6 +150,7 @@ export type Database = {
           id?: string
           is_stock?: boolean
           name?: string
+          safety_class?: string | null
           split_eu_cn?: boolean
           std_cost_eur_kg?: number | null
           stock_order?: number | null

@@ -178,10 +178,10 @@ export default async function PurchaseForecastPage({
           rows={quotaRows}
           labelHeader={t("quota.row")}
           totalHeader={t("year")}
-          decimals={1}
+          decimals={0}
         />
         <p className="text-muted-foreground mt-1 text-xs">
-          {annual === null ? t("quota.none") : t("quota.annual", { value: f.n(annual, 1) })}
+          {annual === null ? t("quota.none") : t("quota.annual", { value: f.n(annual, 0) })}
         </p>
       </div>
 

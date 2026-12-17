@@ -63,3 +63,8 @@ Lecciones: `DataSheetGrid` (por defecto) es la variante **estática** y congela 
 - Dashboard: los 16 indicadores se agrupan en cuatro bloques (volumen, precios y margen, pipeline, stock y cuota) y se marcan en rojo las roturas, el margen negativo o la cuota superada. La barra de filtros muestra cuántos hay activos y pliega los secundarios ("Más filtros"), que se abren solos si alguno está en uso.
 - Usuarios: la lista va antes del formulario de alta; la contraseña temporal se asigna desde un botón que despliega el campo.
 - Cada pantalla tiene su título de pestaña ("Productos · Refrigerants RFC").
+
+## Formatos de envase, clasificación de seguridad y cifras (2026-12-18)
+- Formatos de envase del cotizador: Botellón horizontal, Botellón vertical, ISO tank, Half ISO tank y los pequeños de 61 L, 27 L y 12 L (migración `20261218000001`). Sustituyen a Bidón y Botellón.
+- `products.safety_class` (A1, A2L, A2, A3, opcional) se edita en Productos y sale en la oferta con una nota (ISO 817 / ASHRAE 34). Los valores precargados salen de ASHRAE 34 y hay que revisarlos.
+- Cifras en pantalla, Excel y PDF: los precios y costes en €/kg llevan **2 decimales**; el resto de importes (€, k€, margen, valor de stock, €/tCO2eq) y la cuota (tCO2eq) van **sin decimales y redondeados** (no truncados; `Intl.NumberFormat` redondea). Toneladas, kg y porcentajes no cambian. Solo es presentación: la base de datos y el motor conservan toda la precisión.

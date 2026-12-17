@@ -238,7 +238,7 @@ export default async function RfcPage() {
                         </td>
                         {row.months.map((m) => (
                           <td key={m.monthKey} className="p-1.5 text-right">
-                            <Num v={m.stockValue} f={f} d={2} />
+                            <Num v={m.stockValue} f={f} d={0} />
                           </td>
                         ))}
                       </tr>

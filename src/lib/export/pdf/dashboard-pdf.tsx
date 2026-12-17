@@ -93,10 +93,10 @@ export async function dashboardPdf(
   const quotaRows = [
     ...d.quota.months.map((m) => [
       f.monthShort(yr, m.month),
-      f.n(m.actual, 1),
-      f.n(m.planned, 1),
-      f.n(m.cumulative, 1),
-      m.remaining === null ? "" : f.n(m.remaining, 1),
+      f.n(m.actual, 0),
+      f.n(m.planned, 0),
+      f.n(m.cumulative, 0),
+      m.remaining === null ? "" : f.n(m.remaining, 0),
       m.pctUsed === null ? "" : f.pct(m.pctUsed),
     ]),
     [
@@ -104,13 +104,13 @@ export async function dashboardPdf(
       {
         text: f.n(
           d.quota.months.reduce((a, m) => a + m.actual, 0),
-          1,
+          0,
         ),
         bold: true,
       } as PdfCell,
-      { text: f.n(d.quota.totalPlanned, 1), bold: true } as PdfCell,
+      { text: f.n(d.quota.totalPlanned, 0), bold: true } as PdfCell,
       "",
-      { text: d.quota.remaining === null ? "" : f.n(d.quota.remaining, 1), bold: true } as PdfCell,
+      { text: d.quota.remaining === null ? "" : f.n(d.quota.remaining, 0), bold: true } as PdfCell,
       { text: d.quota.pctUsed === null ? "" : f.pct(d.quota.pctUsed), bold: true } as PdfCell,
     ],
   ];
@@ -126,8 +126,8 @@ export async function dashboardPdf(
     ...d.salesTable.map((m) => [
       f.monthShort(yr, m.month),
       f.n(m.countedT, 1),
-      f.n(m.countedKEur, 1),
-      f.n(m.marginKEur, 1),
+      f.n(m.countedKEur, 0),
+      f.n(m.marginKEur, 0),
     ]),
     [
       { text: t("dashboard.tables.total"), bold: true } as PdfCell,
@@ -141,14 +141,14 @@ export async function dashboardPdf(
       {
         text: f.n(
           sum((m) => m.countedKEur),
-          1,
+          0,
         ),
         bold: true,
       } as PdfCell,
       {
         text: f.n(
           sum((m) => m.marginKEur),
-          1,
+          0,
         ),
         bold: true,
       } as PdfCell,
@@ -259,7 +259,7 @@ export async function dashboardPdf(
               labels={mlabels}
               width={HALF}
               height={190}
-              fmt={(v) => f.n(v, 1)}
+              fmt={(v) => f.n(v, 0)}
               series={[
                 {
                   name: t("dashboard.kpi.margin"),

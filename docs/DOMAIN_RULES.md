@@ -311,7 +311,7 @@ Solo se guardan **entradas**: la tabla de costes (`quote_costs`), el factor de t
 ### 12.5 Confirmación → Ventas
 - Una venta por línea incluida: type Sale, status Quotation, fecha = fecha prevista, producto, kg, mercado del cliente (obligatorio), cliente, comercial = el del perfil del usuario que confirma, incoterm de la oferta, precio = `precio_kg`, `eu_pct_by_component` = 1 − %CN de cada componente con reparto EU/CN, `aerosol_pct` de la línea cuando la receta lleva ze (R7), notas «Oferta Q-AAAA-NNNN».
 - El servidor recalcula cada línea y valida la venta con las reglas de §8 antes de escribir. La numeración es correlativa por año de la fecha prevista.
-- La oferta al cliente muestra producto (y nombre comercial), formato, kg, precio por kg (con la tasa UE incluida), importe y una nota sobre la tasa; nunca costes ni márgenes. Una oferta confirmada se regenera con los precios guardados en sus líneas.
+- La oferta al cliente muestra producto (y nombre comercial), clasificación de seguridad (A1, A2L, A2 o A3; `products.safety_class`), formato, kg, precio por kg (con la tasa UE incluida), importe y una nota sobre la tasa; nunca costes ni márgenes. Una oferta confirmada se regenera con los precios guardados en sus líneas.
 
 ### 12.6 Desviaciones respecto al Excel de cotización (incoherencias de su apartado 11, corregidas)
 1. Precios y costes tecleados a mano en la hoja STUDY (R-1234yf, R-134a, R-290) no existen: todo sale de la receta, la tabla de costes y la línea.

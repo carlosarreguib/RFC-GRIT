@@ -44,7 +44,7 @@ const lines = () =>
   JSON.stringify([
     {
       product_id: product,
-      format_code: "DRUM",
+      format_code: "BOTTLE_H",
       qty: 2080,
       base_price: 30,
       pass_fee: true,
@@ -69,7 +69,15 @@ describe("quote tables – RLS", () => {
         u(r),
         async (q) => (await q("select * from packaging_formats")).rows,
       );
-      expect(n.length).toBe(4);
+      expect(n.map((f) => String(f.code)).sort()).toEqual([
+        "BOTTLE_H",
+        "BOTTLE_V",
+        "CYL12",
+        "CYL27",
+        "CYL61",
+        "ISO",
+        "ISO_HALF",
+      ]);
     }
     await expect(db.asAnon((q) => q("select * from quote_costs"))).rejects.toThrow();
     const inactive = await db.asUser(
@@ -159,7 +167,7 @@ describe("confirm_quote", () => {
     expect(out.line).toEqual([
       {
         position: 1,
-        format_code: "DRUM",
+        format_code: "BOTTLE_H",
         b: 30,
         pass_fee: true,
         cn_split: { "R-410A": 0.1 },

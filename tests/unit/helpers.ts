@@ -10,6 +10,7 @@ import {
 export const product = (name: string, over: Partial<Product> = {}): Product => ({
   name,
   tradeName: null,
+  safetyClass: null,
   category: "HFC",
   isStock: false,
   stockOrder: null,

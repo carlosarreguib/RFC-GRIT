@@ -91,7 +91,7 @@ test.describe("Excel and PDF exports (real data, current month pinned to 2026-12
       "Usuario:",
       "Año = 2026",
       n(ui.dashboard.kpis.countedSalesT),
-      n(ui.dashboard.kpis.countedSalesKEur),
+      n(ui.dashboard.kpis.countedSalesKEur, 0),
       n(ui.dashboard.kpis.lines, 0),
       ui.dashboard.topCustomers[0]!.customer,
     ])

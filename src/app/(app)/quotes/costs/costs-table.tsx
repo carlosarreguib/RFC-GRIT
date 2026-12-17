@@ -50,7 +50,7 @@ export function CostsTable({ rows, canEdit }: { rows: CostRow[]; canEdit: boolea
     },
   ];
   const n = (v: number | null) =>
-    v === null ? <span className="text-muted-foreground">—</span> : formatNumber(v, locale, 3);
+    v === null ? <span className="text-muted-foreground">—</span> : formatNumber(v, locale, 2);
 
   /** latest purchase price, or the WAC when the origin has no purchase */
   const copy = (r: CostRow) =>

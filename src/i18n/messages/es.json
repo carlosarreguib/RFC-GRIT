@@ -331,6 +331,7 @@
     "subtitle": "Productos, recetas y costes. El coste de referencia y el coste no-stock los calcula el motor.",
     "name": "Producto",
     "tradeName": "Nombre comercial",
+    "safetyClass": "Seguridad",
     "category": "Categoría",
     "stock": "Stock",
     "stockOrder": "Orden",
@@ -866,12 +867,14 @@
       "product": "Producto",
       "tradeName": "Nombre comercial",
       "format": "Formato",
+      "safetyClass": "Seguridad",
       "qty": "Cantidad (kg)",
       "price": "Precio {incoterm} (€/kg)",
       "amount": "Importe (€)",
       "total": "Total",
       "unitNote": "Precios en euros por kg.",
       "feeNote": "El precio incluye la tasa UE: tasa de asignación de cuota de gases fluorados de la UE, proporcional al GWP de cada gas.",
+      "safetyNote": "Seguridad: clasificación del refrigerante según ISO 817 / ASHRAE 34 (A1 no inflamable; A2L ligeramente inflamable; A2 inflamable; A3 muy inflamable).",
       "notes": "Observaciones"
     }
   }

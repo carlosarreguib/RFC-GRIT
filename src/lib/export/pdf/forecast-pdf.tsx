@@ -161,12 +161,12 @@ export async function purchaseForecastPdf(
         <Text style={styles.h2}>{t("forecast.quota.title", { year })}</Text>
         <PdfTable
           columns={qc.cols}
-          rows={qRows.map((r) => toCells(ctx, r, qc.phase, [r.label], [], 1))}
+          rows={qRows.map((r) => toCells(ctx, r, qc.phase, [r.label], [], 0))}
         />
         <Text style={{ fontSize: 6.5, color: PDF.muted, marginTop: 2 }}>
           {annual === null
             ? t("forecast.quota.none")
-            : t("forecast.quota.annual", { value: f.n(annual, 1) })}
+            : t("forecast.quota.annual", { value: f.n(annual, 0) })}
         </Text>
       </ReportPage>
       {chunk(calRows, 24).map((rows, i) => (
@@ -180,7 +180,7 @@ export async function purchaseForecastPdf(
                 r,
                 cc.phase,
                 [r.group ?? "", r.label],
-                [f.n(r.extra ?? 0, 1)],
+                [f.n(r.extra ?? 0, 0)],
                 undefined,
               ),
             )}

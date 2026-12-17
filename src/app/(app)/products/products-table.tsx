@@ -10,6 +10,7 @@ export interface ProductRow {
   id: string;
   name: string;
   tradeName: string | null;
+  safetyClass: string | null;
   category: "HFC" | "HFO" | "HC" | "Others";
   isStock: boolean;
   splitEuCn: boolean;
@@ -30,6 +31,14 @@ export function ProductsTable({ rows, canEdit }: { rows: ProductRow[]; canEdit: 
   const fields: FieldDef<ProductRow>[] = [
     { key: "name", label: t("name"), kind: "text", width: "9.5rem" },
     { key: "tradeName", label: t("tradeName"), kind: "text", width: "9.5rem" },
+    {
+      key: "safetyClass",
+      label: t("safetyClass"),
+      kind: "select",
+      nullable: true,
+      width: "6rem",
+      options: ["A1", "A2L", "A2", "A3"].map((c) => ({ value: c, label: c })),
+    },
     {
       key: "category",
       label: t("category"),
@@ -64,6 +73,7 @@ export function ProductsTable({ rows, canEdit }: { rows: ProductRow[]; canEdit: 
         id: "new",
         name: "",
         tradeName: null,
+        safetyClass: null,
         category: "HFC",
         isStock: false,
         splitEuCn: false,
@@ -80,7 +90,7 @@ export function ProductsTable({ rows, canEdit }: { rows: ProductRow[]; canEdit: 
       onDelete={(row) => deleteProduct(row.id)}
       extra={[
         { header: t("costRef"), render: (r) => n(r.costRef, 2), numeric: true },
-        { header: t("nonStockCost"), render: (r) => n(r.nonStockCost, 3), numeric: true },
+        { header: t("nonStockCost"), render: (r) => n(r.nonStockCost, 2), numeric: true },
         {
           header: t("recipe"),
           numeric: true,

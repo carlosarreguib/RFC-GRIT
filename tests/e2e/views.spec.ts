@@ -70,14 +70,14 @@ test.describe("RFC, Dashboard and calendars (real data, current month pinned to 
     const kpi = (id: string) => page.getByTestId(id);
     const k = ui.dashboard.kpis as Record<string, number>;
     await expect(kpi("kpi-sales-t")).toContainText(n(k.countedSalesT));
-    await expect(kpi("kpi-sales-keur")).toContainText(n(k.countedSalesKEur));
+    await expect(kpi("kpi-sales-keur")).toContainText(n(k.countedSalesKEur, 0));
     await expect(kpi("kpi-purchases-t")).toContainText(n(k.countedPurchasesT));
-    await expect(kpi("kpi-purchases-keur")).toContainText(n(k.countedPurchasesKEur));
+    await expect(kpi("kpi-purchases-keur")).toContainText(n(k.countedPurchasesKEur, 0));
     await expect(kpi("kpi-lines")).toContainText(n(k.lines, 0));
     await expect(kpi("kpi-avg-sales")).toContainText(n(k.avgSalesPrice, 2));
     await expect(kpi("kpi-avg-purchase")).toContainText(n(k.avgPurchasePrice, 2));
-    await expect(kpi("kpi-gross")).toContainText(n(k.grossOfferedKEur));
-    await expect(kpi("kpi-pipeline")).toContainText(n(k.weightedPipelineKEur));
+    await expect(kpi("kpi-gross")).toContainText(n(k.grossOfferedKEur, 0));
+    await expect(kpi("kpi-pipeline")).toContainText(n(k.weightedPipelineKEur, 0));
     await expect(kpi("kpi-conversion")).toContainText(pct(k.conversion));
     await expect(kpi("kpi-reclaimed")).toContainText(n(k.reclaimedSalesT));
     await expect(kpi("kpi-breaks")).toContainText(String(k.positionsWithBreak));
@@ -96,9 +96,9 @@ test.describe("RFC, Dashboard and calendars (real data, current month pinned to 
 
     // F-Gas quota table: confirmed, forecast (planned) and December
     const quota = page.getByTestId("quota-table");
-    await expect(quota).toContainText(n(ui.dashboard.quotaActual));
-    await expect(quota).toContainText(n(ui.dashboard.quotaPlanned));
-    await expect(quota).toContainText(n(ui.dashboard.quotaDecember));
+    await expect(quota).toContainText(n(ui.dashboard.quotaActual, 0));
+    await expect(quota).toContainText(n(ui.dashboard.quotaPlanned, 0));
+    await expect(quota).toContainText(n(ui.dashboard.quotaDecember, 0));
 
     // top customers (table view of the chart)
     await page
@@ -110,12 +110,12 @@ test.describe("RFC, Dashboard and calendars (real data, current month pinned to 
     const [c1, c2] = ui.dashboard.topCustomers;
     const top = page.locator("details", { hasText: c1!.customer });
     await expect(top).toContainText(c1!.customer);
-    await expect(top).toContainText(n(c1!.kEur));
+    await expect(top).toContainText(n(c1!.kEur, 0));
     await expect(top).toContainText(c2!.customer);
-    await expect(top).toContainText(n(c2!.kEur));
+    await expect(top).toContainText(n(c2!.kEur, 0));
 
     // counted sales table: total k€
-    await expect(page.getByTestId("sales-table")).toContainText(n(ui.dashboard.salesTableKEur));
+    await expect(page.getByTestId("sales-table")).toContainText(n(ui.dashboard.salesTableKEur, 0));
   });
 
   test("Dashboard filters live in the URL and are shareable", async ({ page }) => {
@@ -157,7 +157,7 @@ test.describe("RFC, Dashboard and calendars (real data, current month pinned to 
     const ze = page.getByTestId("rfc-detail-R-1234ze");
     await ze.locator("summary").click();
     await expect(ze.locator("tr").filter({ hasText: "Valor de stock" })).toContainText(
-      n(ui.rfc.ze.stockValue, 2),
+      n(ui.rfc.ze.stockValue, 0),
     );
     for (const al of ui.alerts)
       await expect(page.getByTestId(`rfc-detail-${al.position}`).locator("summary")).toContainText(
@@ -172,8 +172,8 @@ test.describe("RFC, Dashboard and calendars (real data, current month pinned to 
     await expect(origin.locator("tr").filter({ hasText: /^EU/ })).toContainText(nMax(pf.EU));
     await expect(origin.locator("tr").filter({ hasText: /^CN/ })).toContainText(nMax(pf.CN));
     await expect(origin.locator("tr").filter({ hasText: /^Total/ })).toContainText(nMax(pf.total));
-    await expect(page.getByTestId("pf-quota")).toContainText(n(pf.quotaByYear["2026"]));
-    await expect(page.getByTestId("pf-quota")).toContainText(n(pf.quotaDecember2026)); // December
+    await expect(page.getByTestId("pf-quota")).toContainText(n(pf.quotaByYear["2026"], 0));
+    await expect(page.getByTestId("pf-quota")).toContainText(n(pf.quotaDecember2026, 0)); // December
 
     // current month: red border + aria-current on the header
     await expect(page.getByTestId("pf-origin").locator('th[aria-current="date"]')).toContainText(
@@ -181,7 +181,7 @@ test.describe("RFC, Dashboard and calendars (real data, current month pinned to 
     );
 
     for (const year of ["2023", "2024", "2025"] as const) {
-      const total = n(pf.quotaByYear[year]);
+      const total = n(pf.quotaByYear[year], 0);
       await page.goto(`/purchase-forecast?year=${year}`);
       await expect(
         page.getByTestId("pf-quota").locator("tr").filter({ hasText: "Acumulado" }),

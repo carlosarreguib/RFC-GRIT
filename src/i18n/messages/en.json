@@ -331,6 +331,7 @@
     "subtitle": "Products, recipes and costs. The reference cost and the non-stock cost are calculated by the engine.",
     "name": "Product",
     "tradeName": "Trade name",
+    "safetyClass": "Safety class",
     "category": "Category",
     "stock": "Stock",
     "stockOrder": "Order",
@@ -866,12 +867,14 @@
       "product": "Product",
       "tradeName": "Trade name",
       "format": "Format",
+      "safetyClass": "Safety",
       "qty": "Quantity (kg)",
       "price": "Price {incoterm} (€/kg)",
       "amount": "Amount (€)",
       "total": "Total",
       "unitNote": "Prices in euros per kg.",
       "feeNote": "The price includes the EU Quota Fee: EU fluorinated-gas quota allocation fee, proportional to each gas's GWP.",
+      "safetyNote": "Safety: refrigerant classification per ISO 817 / ASHRAE 34 (A1 non-flammable; A2L lower flammability; A2 flammable; A3 higher flammability).",
       "notes": "Remarks"
     }
   }

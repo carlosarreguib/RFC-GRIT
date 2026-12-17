@@ -152,6 +152,7 @@ export function parseProducts(wb: ExcelJS.Workbook): Product[] {
     products.push({
       name,
       tradeName: str(ws.getCell(r, 2)),
+      safetyClass: null,
       category: category as Category,
       isStock: yes(ws.getCell(r, 4)),
       stockOrder: STOCK_ORDER.indexOf(name) >= 0 ? STOCK_ORDER.indexOf(name) : null,

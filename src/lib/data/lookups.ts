@@ -36,6 +36,7 @@ export async function loadLookups(): Promise<Lookups> {
   const productList: Product[] = (products.data ?? []).map((p) => ({
     name: p.name,
     tradeName: null,
+    safetyClass: null,
     category: "Others",
     isStock: false,
     stockOrder: null,

@@ -90,6 +90,7 @@ export function purchaseSpecs(role: Role): ColSpec<PurchaseRow>[] {
       width: 90,
       kind: "number",
       get: (r) => r.price,
+      decimals: 2,
       set: set("price"),
     },
     {
@@ -123,10 +124,10 @@ export function purchaseSpecs(role: Role): ColSpec<PurchaseRow>[] {
     calcText("category", "category", 80, (r) => r.category),
     calcText("basis", "basis", 90, (r) => r.basis),
     calcPercent("effProb", "effProb", 80, (r) => r.effProb),
-    calcNumber("amount", "amount", 110, (r) => r.amount, 2),
+    calcNumber("amount", "amount", 110, (r) => r.amount, 0),
     calcNumber("countedKg", "countedKg", 100, (r) => r.countedKg, 0),
-    calcNumber("countedAmount", "countedAmount", 120, (r) => r.countedAmount, 2),
-    calcNumber("tco2eq", "tco2eq", 90, (r) => r.tco2eq, 1),
-    calcNumber("quotaTco2eq", "quotaTco2eq", 100, (r) => r.quotaTco2eq, 1),
+    calcNumber("countedAmount", "countedAmount", 120, (r) => r.countedAmount, 0),
+    calcNumber("tco2eq", "tco2eq", 90, (r) => r.tco2eq, 0),
+    calcNumber("quotaTco2eq", "quotaTco2eq", 100, (r) => r.quotaTco2eq, 0),
   ];
 }

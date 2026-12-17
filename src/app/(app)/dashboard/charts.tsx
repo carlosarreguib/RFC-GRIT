@@ -22,6 +22,9 @@ const SERIES = ["var(--viz-1)", "var(--viz-2)", "var(--viz-3)", "var(--viz-4)"] 
 const axis = { fontSize: 11, fill: "var(--viz-text)" } as const;
 const grid = <CartesianGrid stroke="var(--viz-grid)" vertical={false} />;
 
+/** decimals shown per unit: t keep 1, €/kg 2; k€ and tCO2eq are whole numbers */
+const dec = (unit: string) => (unit === "t" ? 1 : unit === "€/kg" ? 2 : 0);
+
 function useNum() {
   const locale = useLocale() as GridLocale;
   return (v: unknown, d = 1) =>
@@ -70,7 +73,7 @@ export function MonthlyBars({
             width={48}
             tickFormatter={(v) => num(v, 0)}
           />
-          <Tooltip {...tooltipStyle} formatter={(v) => `${num(v)} ${unit}`} />
+          <Tooltip {...tooltipStyle} formatter={(v) => `${num(v, dec(unit))} ${unit}`} />
           {series.length > 1 && <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />}
           {series.map((s, i) => (
             <Bar
@@ -113,7 +116,7 @@ export function RankedBars({
             width={120}
             interval={0}
           />
-          <Tooltip {...tooltipStyle} formatter={(v) => `${num(v)} ${unit}`} />
+          <Tooltip {...tooltipStyle} formatter={(v) => `${num(v, dec(unit))} ${unit}`} />
           <Bar
             dataKey="value"
             fill="var(--viz-1)"
@@ -123,7 +126,7 @@ export function RankedBars({
               position: "right",
               fontSize: 11,
               fill: "var(--viz-text)",
-              formatter: (v: unknown) => num(v, 0),
+              formatter: (v: unknown) => num(v, dec(unit)),
             }}
           />
         </BarChart>
@@ -163,7 +166,7 @@ export function MonthlyLines({
           <Tooltip
             {...tooltipStyle}
             cursor={{ stroke: "var(--viz-grid)" }}
-            formatter={(v) => `${num(v)} ${unit}`}
+            formatter={(v) => `${num(v, dec(unit))} ${unit}`}
           />
           {series.length > 1 && <Legend iconType="plainline" wrapperStyle={{ fontSize: 12 }} />}
           {reference && (
