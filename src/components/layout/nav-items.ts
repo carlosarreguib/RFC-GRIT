@@ -3,6 +3,7 @@ import {
   CalendarRange,
   CalendarCheck,
   CalendarClock,
+  Calculator,
   LayoutDashboard,
   Package,
   Settings,
@@ -29,7 +30,8 @@ export type NavItem = {
     | "companies"
     | "settings"
     | "users"
-    | "yearClose";
+    | "yearClose"
+    | "quotes";
   icon: LucideIcon;
   /** group heading in the sidebar (`nav.sections.*`) */
   section: NavSection;
@@ -64,6 +66,7 @@ export const NAV_ITEMS: NavItem[] = [
     section: "operations",
     phase: 7,
   },
+  { href: "/quotes", labelKey: "quotes", icon: Calculator, section: "operations", phase: 12 },
   { href: "/products", labelKey: "products", icon: Package, section: "masters", phase: 6 },
   { href: "/companies", labelKey: "companies", icon: Building2, section: "masters", phase: 6 },
   { href: "/settings", labelKey: "settings", icon: Settings, section: "admin", phase: 6 },

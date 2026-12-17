@@ -12,6 +12,8 @@ export function ConfirmDialog(props: {
   cancelLabel: string;
   onConfirm: () => void;
   onCancel: () => void;
+  /** "destructive" (default) for deletions; "default" for a positive action */
+  variant?: "destructive" | "default";
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -36,7 +38,7 @@ export function ConfirmDialog(props: {
         <Button variant="outline" size="sm" onClick={props.onCancel}>
           {props.cancelLabel}
         </Button>
-        <Button variant="destructive" size="sm" onClick={props.onConfirm}>
+        <Button variant={props.variant ?? "destructive"} size="sm" onClick={props.onConfirm}>
           {props.confirmLabel}
         </Button>
       </div>

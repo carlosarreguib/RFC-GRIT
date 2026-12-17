@@ -6,7 +6,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import {
   deleteIncoterm,
   deleteMarket,
+  deleteFormat,
   deleteStatus,
+  saveFormat,
   saveIncoterm,
   saveMarket,
   saveQuota,
@@ -20,6 +22,7 @@ interface SettingsRow {
   openingDate: string | null;
   currentMonthOverride: string | null;
   pipelineThreshold: number | null;
+  quotaFeePerTonne: number;
 }
 interface QuotaRow {
   id: string;
@@ -47,6 +50,14 @@ interface IncotermRow {
   id: string;
   code: string;
 }
+interface FormatRow {
+  id: string;
+  code: string;
+  labelEs: string;
+  labelEn: string;
+  active: boolean;
+  sort: number;
+}
 
 export interface SettingsData {
   settings: SettingsRow;
@@ -55,6 +66,7 @@ export interface SettingsData {
   markets: MarketRow[];
   reps: RepRow[];
   incoterms: IncotermRow[];
+  formats: FormatRow[];
 }
 
 function Section({
@@ -87,6 +99,7 @@ export function SettingsSections({ data, canEdit }: { data: SettingsData; canEdi
     { key: "openingDate", label: t("openingDate"), kind: "date" },
     { key: "currentMonthOverride", label: t("override"), kind: "date" },
     { key: "pipelineThreshold", label: t("threshold"), kind: "percent", step: "1" },
+    { key: "quotaFeePerTonne", label: t("quotaFee"), kind: "number", step: "any" },
   ];
   const quotaFields: FieldDef<QuotaRow>[] = [
     {
@@ -125,6 +138,19 @@ export function SettingsSections({ data, canEdit }: { data: SettingsData; canEdi
     { key: "name", label: t("repName"), kind: "text" },
     { key: "active", label: t("active"), kind: "checkbox", width: "6rem" },
   ];
+  const formatFields: FieldDef<FormatRow>[] = [
+    {
+      key: "code",
+      label: t("code"),
+      kind: "text",
+      width: "8rem",
+      readOnly: (_r, isNew) => !isNew,
+    },
+    { key: "labelEs", label: t("formatEs"), kind: "text" },
+    { key: "labelEn", label: t("formatEn"), kind: "text" },
+    { key: "sort", label: t("sort"), kind: "number", step: "1", width: "6rem" },
+    { key: "active", label: t("active"), kind: "checkbox", width: "6rem" },
+  ];
   const incotermFields: FieldDef<IncotermRow>[] = [
     { key: "code", label: t("incoterm"), kind: "text", readOnly: (_r, isNew) => !isNew },
   ];
@@ -142,6 +168,7 @@ export function SettingsSections({ data, canEdit }: { data: SettingsData; canEdi
               openingDate: r.openingDate,
               currentMonthOverride: r.currentMonthOverride,
               pipelineThreshold: r.pipelineThreshold,
+              quotaFeePerTonne: r.quotaFeePerTonne,
             })
           }
         />
@@ -196,6 +223,24 @@ export function SettingsSections({ data, canEdit }: { data: SettingsData; canEdi
           newRow={() => ({ id: "new", code: "" })}
           onSave={(r) => saveIncoterm({ code: r.code })}
           onDelete={(r) => deleteIncoterm(r.code)}
+        />
+      </Section>
+      <Section title={t("formats")} hint={t("formatsHint")}>
+        <EditableTable<FormatRow>
+          testId="settings-formats"
+          rows={data.formats}
+          fields={formatFields}
+          canEdit={canEdit}
+          newRow={() => ({
+            id: "new",
+            code: "",
+            labelEs: "",
+            labelEn: "",
+            active: true,
+            sort: (data.formats.at(-1)?.sort ?? 0) + 1,
+          })}
+          onSave={(r, isNew) => saveFormat(r, isNew)}
+          onDelete={(r) => deleteFormat(r.code)}
         />
       </Section>
     </div>

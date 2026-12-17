@@ -1,0 +1,56 @@
+import { z } from "zod";
+import { requireUser } from "@/lib/auth/dal";
+import { loadQuoteContext, loadQuotes } from "@/lib/data/quotes";
+import { pageTitle } from "@/lib/page-title";
+import { canEditQuotes } from "@/lib/permissions";
+import { QuoteCalculator } from "./quote-calculator";
+import type { QuotePayload } from "./schema";
+
+export const generateMetadata = () => pageTitle("nav.quotes");
+
+/** Calculator. `?from=<quote id>` opens a confirmed offer as a new draft (duplicate). */
+export default async function QuoteCalculatorPage({ searchParams }: PageProps<"/quotes">) {
+  const user = await requireUser();
+  const sp = await searchParams;
+  const from =
+    typeof sp.from === "string" && z.string().uuid().safeParse(sp.from).success ? sp.from : null;
+  const [ctx, source] = await Promise.all([
+    loadQuoteContext(),
+    from ? loadQuotes({ id: from }) : Promise.resolve([]),
+  ]);
+  const q = source[0];
+  const prefill: QuotePayload | null = q
+    ? {
+        header: {
+          companyId: q.companyId,
+          language: q.language,
+          incoterm: q.incoterm,
+          place: q.place,
+          expectedDate: q.expectedDate,
+          notes: q.notes,
+        },
+        lines: q.lines.map((l) => ({
+          product: l.product,
+          formatCode: l.formatCode,
+          qty: l.qty,
+          basePrice: l.basePrice,
+          passFee: l.passFee,
+          royalty: l.royalty,
+          containers: l.containers,
+          costPerContainer: l.costPerContainer,
+          cnPct: l.cnSplit,
+          aerosolPct: l.aerosolPct,
+          include: true,
+        })),
+      }
+    : null;
+  return (
+    <QuoteCalculator
+      // a new key resets the calculator when duplicating another offer
+      key={q?.id ?? "new"}
+      ctx={ctx}
+      canEdit={canEditQuotes(user.role)}
+      prefill={prefill}
+    />
+  );
+}

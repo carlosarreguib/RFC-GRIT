@@ -33,6 +33,7 @@ export async function saveSettings(input: unknown): Promise<ActionResult> {
       openingDate: iso,
       currentMonthOverride: iso.nullable(),
       pipelineThreshold: fraction.nullable(),
+      quotaFeePerTonne: z.number().finite().min(0).max(1000),
     }),
     async (d, supabase) =>
       (
@@ -42,6 +43,7 @@ export async function saveSettings(input: unknown): Promise<ActionResult> {
             opening_date: d.openingDate,
             current_month_override: d.currentMonthOverride,
             pipeline_threshold: d.pipelineThreshold,
+            quota_fee_eur_per_t: d.quotaFeePerTonne,
           })
           .eq("id", 1)
       ).error,
@@ -154,6 +156,41 @@ export async function deleteIncoterm(code: string): Promise<ActionResult> {
     code,
     z.string().min(1),
     async (c, supabase) => (await supabase.from("incoterms").delete().eq("code", c)).error,
+    "delete",
+  );
+}
+
+export async function saveFormat(input: unknown, isNew: boolean): Promise<ActionResult> {
+  return guarded(
+    input,
+    z.object({
+      code: z
+        .string()
+        .trim()
+        .min(1)
+        .max(20)
+        .transform((c) => c.toUpperCase()),
+      labelEs: z.string().trim().min(1).max(80),
+      labelEn: z.string().trim().min(1).max(80),
+      active: z.boolean(),
+      sort: z.number().int().min(0).max(1000),
+    }),
+    async (d, supabase) => {
+      const row = { label_es: d.labelEs, label_en: d.labelEn, active: d.active, sort: d.sort };
+      return (
+        isNew
+          ? await supabase.from("packaging_formats").insert({ code: d.code, ...row })
+          : await supabase.from("packaging_formats").update(row).eq("code", d.code)
+      ).error;
+    },
+  );
+}
+
+export async function deleteFormat(code: string): Promise<ActionResult> {
+  return guarded(
+    code,
+    z.string().min(1),
+    async (c, supabase) => (await supabase.from("packaging_formats").delete().eq("code", c)).error,
     "delete",
   );
 }

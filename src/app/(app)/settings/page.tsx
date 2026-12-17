@@ -11,13 +11,17 @@ export default async function SettingsPage() {
   const user = await requireUser();
   const t = await getTranslations();
   const supabase = await createClient();
-  const [settings, quotas, statuses, markets, reps, incoterms] = await Promise.all([
+  const [settings, quotas, statuses, markets, reps, incoterms, formats] = await Promise.all([
     supabase.from("settings").select("*").eq("id", 1).single(),
     supabase.from("quotas").select("year, quota_tco2eq").order("year"),
     supabase.from("statuses").select("name, basis, probability"),
     supabase.from("markets").select("name, channel").order("name"),
     supabase.from("reps").select("id, code, name, active").order("code"),
     supabase.from("incoterms").select("code").order("code"),
+    supabase
+      .from("packaging_formats")
+      .select("code, label_es, label_en, active, sort")
+      .order("sort"),
   ]);
   const order = [
     "Request",
@@ -34,6 +38,7 @@ export default async function SettingsPage() {
       openingDate: settings.data?.opening_date ?? null,
       currentMonthOverride: settings.data?.current_month_override ?? null,
       pipelineThreshold: settings.data?.pipeline_threshold ?? null,
+      quotaFeePerTonne: settings.data?.quota_fee_eur_per_t ?? 3,
     },
     quotas: (quotas.data ?? []).map((q) => ({
       id: String(q.year),
@@ -50,6 +55,14 @@ export default async function SettingsPage() {
     markets: (markets.data ?? []).map((m) => ({ id: m.name, ...m })),
     reps: reps.data ?? [],
     incoterms: (incoterms.data ?? []).map((i) => ({ id: i.code, code: i.code })),
+    formats: (formats.data ?? []).map((f) => ({
+      id: f.code,
+      code: f.code,
+      labelEs: f.label_es,
+      labelEn: f.label_en,
+      active: f.active,
+      sort: f.sort,
+    })),
   };
   return (
     <section className="flex flex-col gap-4">
