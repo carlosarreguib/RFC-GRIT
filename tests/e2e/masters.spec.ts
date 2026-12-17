@@ -86,14 +86,26 @@ test.describe("master data screens (real Supabase project; test data is removed 
       page.getByRole("alert").filter({ hasText: "Ya existe un registro con ese nombre" }),
     ).toBeVisible();
 
-    // a company with sales can't be deleted
-    await page.getByLabel("Buscar…").fill("Empresa A");
+    // a company with sales can't be deleted: the customer of any existing sale
+    const { data: someSale } = await admin()
+      .from("sales")
+      .select("customer_id")
+      .not("customer_id", "is", null)
+      .limit(1)
+      .single();
+    const { data: used } = await admin()
+      .from("companies")
+      .select("name")
+      .eq("id", someSale!.customer_id!)
+      .single();
+    const usedName = used!.name;
+    await page.getByLabel("Buscar…").fill(usedName);
     await page.getByRole("button", { name: "Borrar" }).first().click();
     await page.getByRole("dialog").getByRole("button", { name: "Borrar" }).click();
     await expect(
       page.getByRole("alert").filter({ hasText: "No se puede borrar: está en uso" }),
     ).toBeVisible();
-    expect((await admin().from("companies").select("id").eq("name", "Empresa A")).data).toHaveLength(
+    expect((await admin().from("companies").select("id").eq("name", usedName)).data).toHaveLength(
       1,
     );
 
@@ -104,7 +116,7 @@ test.describe("master data screens (real Supabase project; test data is removed 
     await expect(roTable).toBeVisible();
     await expect(ro.getByRole("button", { name: "Añadir" })).toHaveCount(0);
     // read-only users see plain text, not inputs
-    await expect(roTable.getByRole("cell", { name: "Empresa A", exact: true })).toBeVisible();
+    await expect(roTable.getByRole("cell", { name: usedName, exact: true })).toBeVisible();
     await expect(roTable.getByRole("textbox")).toHaveCount(0);
     await close();
     await closeMain();

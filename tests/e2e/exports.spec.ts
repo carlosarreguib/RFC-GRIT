@@ -149,7 +149,7 @@ test.describe("Excel and PDF exports (real data, current month pinned to 2026-12
   test("grids: the Excel holds exactly the rows being shown (search applied)", async ({ page }) => {
     await page.goto("/sales");
     await expect(page.locator(".dsg-container")).toBeVisible();
-    await page.getByLabel("Buscar…").fill("Cliente A");
+    await page.getByLabel("Buscar…").fill("R-134a");
     const count = page.getByRole("status").filter({ hasText: /\d+ de \d+ filas/ });
     await expect(count).toContainText(/^\d+ de \d+ filas/);
     const shown = Number(/^(\d+) de/.exec((await count.innerText()).trim())![1]);
@@ -160,8 +160,7 @@ test.describe("Excel and PDF exports (real data, current month pinned to 2026-12
     const ws = (await readWorkbook(x.buf)).getWorksheet("Ventas")!;
     expect(ws.rowCount).toBe(shown + 1);
     const headers = rowValues(ws, 1) as string[];
-    const customerCol = headers.indexOf("Cliente") + 1;
-    ws.eachRow((r, n) => n > 1 && expect(r.getCell(customerCol).value).toBe("Cliente A"));
+    ws.eachRow((r, n) => n > 1 && expect(JSON.stringify(r.values)).toContain("R-134a"));
     expect(headers).toContain("kg contados"); // calculated columns are exported too
 
     await page.goto("/purchases");

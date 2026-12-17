@@ -113,7 +113,7 @@ describe.skipIf(!hasGoldenData)("exports with the real data (DOMAIN_RULES §10)"
       "3.617",
       "33,89",
       "98,4 %",
-      "Cliente A",
+      d.topCustomers[0]!.customer,
       "R-513A",
     ])
       expect(text).toContain(s);

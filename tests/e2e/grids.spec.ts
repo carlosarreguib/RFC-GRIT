@@ -79,6 +79,12 @@ test.describe("Excel-like grids (real Supabase project; test data is removed aft
     await expect(page.locator(".dsg-container")).toBeVisible();
     await expect(page.getByRole("button", { name: "Añadir fila" })).toBeVisible();
 
+    const { data: buyer } = await admin()
+      .from("companies")
+      .select("name")
+      .in("role", ["Customer", "Both"])
+      .limit(1)
+      .single();
     // columns: type, rep, date, product, recl., qty, market, customer, price, incoterm, status, prob, 5×%EU, %aerosol, notes
     const common = {
       0: "Sale",
@@ -86,7 +92,7 @@ test.describe("Excel-like grids (real Supabase project; test data is removed aft
       3: "R-1234yf",
       4: "No",
       6: "ES/PT",
-      7: "Empresa A",
+      7: buyer!.name,
       9: "DAP",
       10: "Delivered",
     };
