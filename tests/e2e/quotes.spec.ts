@@ -128,11 +128,11 @@ test.describe("Quotation tool (real data)", () => {
     const line = page.getByTestId("quote-line-0");
     await line.getByTestId("quote-product").selectOption("R-410A");
     await line.getByTestId("quote-qty").fill("2080");
-    await line.getByTestId("quote-basePrice").fill("30");
+    const finalPrice = Math.round((30 + e.fee) * 100) / 100;
+    await line.getByTestId("quote-price").fill(n(finalPrice, 2));
 
     await expect(line.getByTestId("quote-costKg")).toHaveText(n(e.cost, 2));
     await expect(line.getByTestId("quote-feeKg")).toHaveText(n(e.fee, 2));
-    await expect(line.getByTestId("quote-priceKg")).toHaveText(n(30 + e.fee, 2));
     await expect(line.getByTestId("quote-tco2eq")).toHaveText(n(e.tco2, 1));
 
     const pdf = await download(page, () => page.getByTestId("quote-pdf").click());
@@ -144,7 +144,7 @@ test.describe("Quotation tool (real data)", () => {
       "EXW Avinyó",
       e.customer,
       "R-410A",
-      n(2080 * (30 + e.fee), 2),
+      n(2080 * finalPrice, 2),
     ])
       expect(text).toContain(s);
 
@@ -163,7 +163,7 @@ test.describe("Quotation tool (real data)", () => {
     const sale = q!.quote_lines[0]!.sales!;
     expect(sale.status).toBe("Quotation");
     expect(sale.qty).toBe(2080);
-    expect(sale.price).toBeCloseTo(30 + e.fee, 9);
+    expect(sale.price).toBeCloseTo(finalPrice, 9);
     expect(sale.notes).toBe(`Oferta ${number}`);
 
     await page.goto("/quotes/offers");

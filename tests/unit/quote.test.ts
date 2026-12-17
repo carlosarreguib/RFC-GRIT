@@ -34,8 +34,7 @@ const PARAMS = { feePerTonne: 3 };
 const line = (over: Partial<QuoteLineInput>): QuoteLineInput => ({
   product: "R-410A",
   qty: 1000,
-  basePrice: 30,
-  passFee: false,
+  price: 30,
   royalty: 0,
   containers: 0,
   costPerContainer: 0,
@@ -55,15 +54,9 @@ describe("quote line (§12)", () => {
     ]);
   });
 
-  it("R-134a with the fee passed on: price 28, profit 8 €/kg, revenue 56 000 €", () => {
+  it("R-134a: typed price 28 (fee included), profit 8 €/kg, revenue 56 000 €", () => {
     const costs = new Map(COSTS).set("R-134a", { costEu: 20, costCn: null, defaultCnPct: 0 });
-    const fee = (1430 * 3) / 1000;
-    const r = quoteLine(
-      line({ product: "R-134a", qty: 2000, basePrice: 28 - fee, passFee: true }),
-      PRODUCTS,
-      costs,
-      PARAMS,
-    );
+    const r = quoteLine(line({ product: "R-134a", qty: 2000, price: 28 }), PRODUCTS, costs, PARAMS);
     expect(r.priceKg).toBeCloseTo(28, 9);
     expect(r.profitKg).toBeCloseTo(8, 9);
     expect(r.profitPct).toBeCloseTo(8 / 28, 9);
@@ -86,9 +79,9 @@ describe("quote line (§12)", () => {
     expect(r.shipment).toBe(500);
   });
 
-  it("blends: share-weighted EU/CN cost, GWP of the CN part, CN profit at the base price", () => {
+  it("blends: share-weighted EU/CN cost, GWP of the CN part, CN profit without the fee", () => {
     const r = quoteLine(
-      line({ product: "R-407C", qty: 100, basePrice: 30, cnPct: { "R-410A": 0.1, "R-134a": 0.1 } }),
+      line({ product: "R-407C", qty: 100, price: 30, cnPct: { "R-410A": 0.1, "R-134a": 0.1 } }),
       PRODUCTS,
       COSTS,
       PARAMS,
@@ -97,7 +90,11 @@ describe("quote line (§12)", () => {
     expect(r.costKg).toBeCloseTo(expected, 9);
     expect(r.feeKg).toBeCloseTo((1773.85 * 3) / 1000, 9);
     expect(r.tco2eq).toBeCloseTo((100 * (1430 * 0.52 * 0.1 + 2088 * 0.46 * 0.1)) / 1000, 9);
-    expect(r.profitCn).toBeCloseTo(100 * (0.52 * 0.1 * (30 - 8) + 0.46 * 0.1 * (30 - 10)), 9);
+    const fee = (1773.85 * 3) / 1000;
+    expect(r.profitCn).toBeCloseTo(
+      100 * (0.52 * 0.1 * (30 - fee - 8) + 0.46 * 0.1 * (30 - fee - 10)),
+      9,
+    );
     expect(r.eurPerTco2eq).toBeCloseTo(r.profitCn! / r.tco2eq, 9);
   });
 
@@ -139,12 +136,7 @@ describe("quote line (§12)", () => {
   });
 
   it("% CN is clamped to 0–1; no price means no price, profit or CN profit", () => {
-    const r = quoteLine(
-      line({ cnPct: { "R-410A": 1.7 }, basePrice: null }),
-      PRODUCTS,
-      COSTS,
-      PARAMS,
-    );
+    const r = quoteLine(line({ cnPct: { "R-410A": 1.7 }, price: null }), PRODUCTS, COSTS, PARAMS);
     expect(r.components[0]!.cnPct).toBe(1);
     expect(r.priceKg).toBeNull();
     expect(r.profitKg).toBeNull();
@@ -174,7 +166,7 @@ describe("quote line (§12)", () => {
 describe("quote totals (§12)", () => {
   it("only included lines count, in every column", () => {
     const a = line({ qty: 2080 });
-    const b = line({ product: "R-448A", qty: 500, basePrice: 45 });
+    const b = line({ product: "R-448A", qty: 500, price: 45 });
     const c = line({ product: "R-134a", qty: 9999, include: false });
     const rows = [a, b, c].map((input) => ({
       input,

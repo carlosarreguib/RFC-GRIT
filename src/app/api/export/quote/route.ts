@@ -26,10 +26,9 @@ const json = (error: string, status: number) => NextResponse.json({ error }, { s
 
 async function offerData() {
   const supabase = await createClient();
-  const [r, formats, settings] = await Promise.all([
+  const [r, formats] = await Promise.all([
     getEngineResult(),
     supabase.from("packaging_formats").select("code, label_es, label_en"),
-    supabase.from("settings").select("quota_fee_eur_per_t").eq("id", 1).single(),
   ]);
   return {
     supabase,
@@ -39,7 +38,6 @@ async function offerData() {
       labelEs: f.label_es,
       labelEn: f.label_en,
     })),
-    feePerTonne: settings.data?.quota_fee_eur_per_t ?? 3,
   };
 }
 
@@ -66,7 +64,7 @@ export async function GET(request: NextRequest) {
   const format = request.nextUrl.searchParams.get("format") === "xlsx" ? "xlsx" : "pdf";
   const [q] = await loadQuotes({ id });
   if (!q) return json("not_found", 404);
-  const { supabase, products, formats, feePerTonne } = await offerData();
+  const { supabase, products, formats } = await offerData();
   const company = await supabase.from("companies").select("country").eq("id", q.companyId).single();
   const doc = buildOffer(
     {
@@ -82,8 +80,6 @@ export async function GET(request: NextRequest) {
     q.lines,
     products,
     formats,
-    feePerTonne,
-    q.lines.map((l) => l.feeKg),
   );
   return render(doc, format);
 }
@@ -100,7 +96,7 @@ export async function POST(request: NextRequest) {
   const { header, lines, format } = parsed.data;
   const included: OfferLineInput[] = lines.filter((l) => l.include);
   if (included.length === 0) return json("invalid", 400);
-  const { supabase, products, formats, feePerTonne } = await offerData();
+  const { supabase, products, formats } = await offerData();
   if (included.some((l) => !products.has(l.product))) return json("invalid", 400);
   const company = await supabase
     .from("companies")
@@ -122,7 +118,6 @@ export async function POST(request: NextRequest) {
     included,
     products,
     formats,
-    feePerTonne,
   );
   return render(doc, format);
 }

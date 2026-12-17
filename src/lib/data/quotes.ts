@@ -34,8 +34,7 @@ export interface SavedQuote {
     product: string;
     formatCode: string | null;
     qty: number;
-    basePrice: number;
-    passFee: boolean;
+    price: number;
     feeKg: number;
     royalty: number;
     containers: number;
@@ -129,7 +128,7 @@ export async function loadQuotes(opts: { id?: string; limit?: number } = {}): Pr
   let query = supabase
     .from("quotes")
     .select(
-      "id, number, company_id, language, incoterm, place, expected_date, notes, created_at, created_by, companies(name), quote_lines(position, format_code, qty, base_price, pass_fee, fee_kg, royalty, containers, cost_per_container, cn_split, aerosol_pct, sale_id, products(name), sales(status))",
+      "id, number, company_id, language, incoterm, place, expected_date, notes, created_at, created_by, companies(name), quote_lines(position, format_code, qty, base_price, fee_kg, royalty, containers, cost_per_container, cn_split, aerosol_pct, sale_id, products(name), sales(status))",
     )
     .order("created_at", { ascending: false });
   if (opts.id) query = query.eq("id", opts.id);
@@ -162,8 +161,7 @@ export async function loadQuotes(opts: { id?: string; limit?: number } = {}): Pr
         product: l.products?.name ?? "",
         formatCode: l.format_code,
         qty: l.qty,
-        basePrice: l.base_price,
-        passFee: l.pass_fee,
+        price: l.base_price,
         feeKg: l.fee_kg,
         royalty: l.royalty,
         containers: l.containers,

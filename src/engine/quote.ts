@@ -23,8 +23,8 @@ export interface QuoteParams {
 export interface QuoteLineInput {
   product: string;
   qty: number | null;
-  basePrice: number | null;
-  passFee: boolean;
+  /** price per kg the customer pays, EU quota fee included (null = not filled in yet) */
+  price: number | null;
   royalty: number;
   containers: number;
   costPerContainer: number;
@@ -136,10 +136,11 @@ export function quoteLine(
   };
   if (!p) return empty;
 
+  const feeKg = quotaFeeKg(p, params);
   const missingCost: string[] = [];
   let costKg: number | null = 0;
   let tco2PerKg = 0;
-  let profitCnPerKg: number | null = line.basePrice === null ? null : 0;
+  let profitCnPerKg: number | null = line.price === null ? null : 0;
   const components = quoteRecipe(p).map(({ component, share }): QuoteComponent => {
     const c = costs.get(component);
     const costEu = c?.costEu ?? null;
@@ -160,14 +161,13 @@ export function quoteLine(
 
     tco2PerKg += (gwp * share * cnPct) / 1000;
     if (profitCnPerKg !== null && cnPct > 0)
-      profitCnPerKg += share * cnPct * (n(line.basePrice) - n(costCn));
+      profitCnPerKg += share * cnPct * (n(line.price) - feeKg - n(costCn));
 
     return { component, share, gwp, costEu, costCn, canCn, cnPct, costKg: contribution };
   });
   if (missingCost.length > 0) costKg = null;
 
-  const feeKg = quotaFeeKg(p, params);
-  const priceKg = line.basePrice === null ? null : line.basePrice + (line.passFee ? feeKg : 0);
+  const priceKg = line.price;
   const shipment = n(line.containers) * n(line.costPerContainer);
   const shippingKg = qty > 0 ? shipment / qty : 0;
   const profitKg =

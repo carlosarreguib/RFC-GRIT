@@ -15,8 +15,8 @@ const FORMATS = [
   { code: "ISO", labelEs: "Cisterna", labelEn: "ISO tank" },
 ];
 const LINES = [
-  { product: "R-410A", formatCode: "ISO", qty: 2080, basePrice: 30, passFee: true },
-  { product: "R-290", formatCode: null, qty: 100, basePrice: 5, passFee: false },
+  { product: "R-410A", formatCode: "ISO", qty: 2080, price: 36.264 },
+  { product: "R-290", formatCode: null, qty: 100, price: 5 },
 ];
 const head = (language: "es" | "en") => ({
   number: null,
@@ -30,24 +30,17 @@ const head = (language: "es" | "en") => ({
 });
 
 describe("customer offer document (DOMAIN_RULES §12)", () => {
-  const es = buildOffer(head("es"), LINES, PRODUCTS, FORMATS, 3);
+  const es = buildOffer(head("es"), LINES, PRODUCTS, FORMATS);
 
-  it("prices: fee from the GWP only when it is passed on; totals over the lines", () => {
-    expect(es.lines[0]!.fee).toBeCloseTo(6.264, 9);
-    expect(es.lines[0]!.priceKg).toBeCloseTo(36.264, 9);
+  it("the typed price is the price (fee included); totals over the lines", () => {
+    expect(es.lines[0]!.price).toBeCloseTo(36.264, 9);
     expect(es.lines[0]!.format).toBe("Cisterna");
-    expect(es.lines[1]!.fee).toBe(0);
     expect(es.total).toBeCloseTo(2080 * 36.264 + 500, 6);
     expect(es.totalKg).toBe(2180);
   });
 
-  it("a confirmed offer keeps the fee stored with it", () => {
-    const doc = buildOffer({ ...head("en"), number: "Q-2027-0001" }, LINES, PRODUCTS, FORMATS, 5, [
-      6.26,
-      null,
-    ]);
-    expect(doc.lines[0]!.fee).toBe(6.26);
-    expect(doc.lines[0]!.format).toBe("ISO tank");
+  it("file name of a confirmed offer uses its number", () => {
+    const doc = buildOffer({ ...head("en"), number: "Q-2027-0001" }, LINES, PRODUCTS, FORMATS);
     expect(offerFileName(doc, "20261217-1000", "pdf")).toBe("Q-2027-0001-20261217-1000.pdf");
   });
 
@@ -58,14 +51,13 @@ describe("customer offer document (DOMAIN_RULES §12)", () => {
     const ws = wb.worksheets[0]!;
     const header = rowValues(ws, 1).join("|");
     expect(header).toContain("Precio EXW Avinyó (€/kg)");
-    expect(header).toContain("EXW Avinyó total (€/kg)");
     expect(header).not.toMatch(/coste|margen|beneficio/i);
-    expect(rowValues(ws, 2)[6]).toBeCloseTo(36.264, 9);
-    expect(rowValues(ws, 4)[7]).toBeCloseTo(es.total, 6);
+    expect(rowValues(ws, 2)[4]).toBeCloseTo(36.264, 9);
+    expect(rowValues(ws, 4)[5]).toBeCloseTo(es.total, 6);
   });
 
   it("PDF in English: DAP terms, trade name and the total", async () => {
-    const doc = buildOffer(head("en"), LINES, PRODUCTS, FORMATS, 3);
+    const doc = buildOffer(head("en"), LINES, PRODUCTS, FORMATS);
     const base = exportCtx("en");
     const text = (await pdfPages(await offerPdf(doc, offerCtx(doc, base, base.t)))).join("\n");
     for (const s of [
@@ -74,8 +66,8 @@ describe("customer offer document (DOMAIN_RULES §12)", () => {
       "DAP Milano",
       "ACME Ltd",
       "R-410A (Genetron AZ-20)",
-      "TOTAL Price",
-      "EU Quota Fee",
+      "Price DAP Milano",
+      "The price includes the EU Quota Fee",
       "1 March 2027",
     ])
       expect(text).toContain(s);

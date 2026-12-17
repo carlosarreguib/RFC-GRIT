@@ -296,28 +296,28 @@ Solo se guardan **entradas**: la tabla de costes (`quote_costs`), el factor de t
 ### 12.2 Coste, tasa y precio (por kg)
 - `coste_kg = Σ share × ((1 − %CN) × costeEU + %CN × costeCN)`. Si a un componente con share ≥ 0,05 le falta el coste del origen que usa, el coste de la línea es nulo («falta coste») y la oferta no se puede confirmar. Por debajo de 0,05 cuenta como 0.
 - `tasa_kg = GWP(producto) × quota_fee_eur_per_t / 1000` (3 €/t equivale al 0,003 del Excel).
-- `precio_kg = precio_base + (repercutir_tasa ? tasa_kg : 0)`.
+- `precio_kg` es el precio que teclea el usuario, **con la tasa ya incluida** (no se suma nada automáticamente). Se guarda en `quote_lines.base_price` y `pass_fee` queda siempre a verdadero.
 - `beneficio_kg = precio_kg − coste_kg − royalty − contenedores × coste_contenedor / kg`; `margen = beneficio_kg / precio_kg`.
 
 ### 12.3 Totales de la línea
 - ingreso = kg × precio_kg; coste = kg × (coste_kg + royalty); envío = contenedores × coste_contenedor; beneficio = kg × beneficio_kg.
 - `tCO2eq = kg × Σ GWP(componente) × share × %CN / 1000` (solo lo producido en China).
-- `beneficio_CN = Σ kg × share × %CN × (precio_base − costeCN(componente))` (precio sin tasa); `€/tCO2eq = beneficio_CN / tCO2eq` y «–» si tCO2eq = 0.
+- `beneficio_CN = Σ kg × share × %CN × (precio_kg − tasa_kg − costeCN(componente))` (precio sin tasa); `€/tCO2eq = beneficio_CN / tCO2eq` y «–» si tCO2eq = 0.
 
 ### 12.4 Totales de la oferta
-- Solo cuentan las líneas con «incluir» marcado y completas (producto, kg > 0 y precio base). Todas las columnas usan el mismo criterio.
+- Solo cuentan las líneas con «incluir» marcado y completas (producto, kg > 0 y precio). Todas las columnas usan el mismo criterio.
 - Margen total = Σ beneficio / Σ ingreso. Como referencia se muestra la cuota CN restante del año de la fecha prevista (§5.5) y lo que quedaría tras la oferta.
 
 ### 12.5 Confirmación → Ventas
 - Una venta por línea incluida: type Sale, status Quotation, fecha = fecha prevista, producto, kg, mercado del cliente (obligatorio), cliente, comercial = el del perfil del usuario que confirma, incoterm de la oferta, precio = `precio_kg`, `eu_pct_by_component` = 1 − %CN de cada componente con reparto EU/CN, `aerosol_pct` de la línea cuando la receta lleva ze (R7), notas «Oferta Q-AAAA-NNNN».
 - El servidor recalcula cada línea y valida la venta con las reglas de §8 antes de escribir. La numeración es correlativa por año de la fecha prevista.
-- La oferta al cliente muestra producto (y nombre comercial), formato, kg, precio base, tasa UE, precio total y su importe; nunca costes ni márgenes. Una oferta confirmada se regenera con la tasa guardada en sus líneas.
+- La oferta al cliente muestra producto (y nombre comercial), formato, kg, precio por kg (con la tasa UE incluida), importe y una nota sobre la tasa; nunca costes ni márgenes. Una oferta confirmada se regenera con los precios guardados en sus líneas.
 
 ### 12.6 Desviaciones respecto al Excel de cotización (incoherencias de su apartado 11, corregidas)
 1. Precios y costes tecleados a mano en la hoja STUDY (R-1234yf, R-134a, R-290) no existen: todo sale de la receta, la tabla de costes y la línea.
 2. Las referencias a filas o bloques equivocados (Z de R-1233zd y R-290, AA de R-134a, `% Comp.!AK22`) desaparecen: el cálculo es el mismo para todos los productos.
 3. El beneficio CN se calcula en todas las líneas con una única fórmula (precio base, sin tasa); en el Excel solo existía en 10 filas y con dos variantes.
 4. Los totales de tCO2eq y beneficio CN filtran por «incluir», igual que el resto.
-5. La tasa se aplica igual en ES y EN (precio total = base + tasa si se repercute); el factor es un parámetro.
+5. La tasa va incluida en el precio que se teclea, igual en ES y EN; el factor de la tasa es un parámetro.
 6. Sin tipo de cambio (todo en €) ni columna «Cont.»: el envío es contenedores × coste por contenedor.
 7. Las líneas manuales de las hojas Customer se sustituyen por líneas normales de la calculadora (cualquier producto, formato, kg y precio).

@@ -87,8 +87,8 @@ export async function confirmQuote(input: unknown): Promise<ConfirmQuoteResult> 
       product_id: productId.get(l.product),
       format_code: l.formatCode,
       qty: l.qty,
-      base_price: l.basePrice,
-      pass_fee: l.passFee,
+      base_price: l.price,
+      pass_fee: true, // the price typed already includes the EU quota fee
       fee_kg: res.feeKg,
       price: res.priceKg,
       cost_kg: res.costKg,

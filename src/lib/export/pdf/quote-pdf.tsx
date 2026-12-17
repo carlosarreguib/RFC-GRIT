@@ -10,7 +10,6 @@ export async function offerPdf(doc: OfferDoc, ctx: ExportCtx): Promise<Buffer> {
   const t = (k: string) => ctx.t(`quotes.doc.${k}`, { incoterm: inc });
   const { f } = ctx;
   const eur = (v: number) => `${f.n(v, 2)} €`;
-  const hasFee = doc.lines.some((l) => l.fee > 0);
   const meta: Array<[string, string]> = [
     [t("number"), doc.number ?? t("draft")],
     [t("date"), longDate(new Date(), doc.language)],
@@ -24,28 +23,20 @@ export async function offerPdf(doc: OfferDoc, ctx: ExportCtx): Promise<Buffer> {
     { header: t("product"), w: 4.5 },
     { header: t("format"), w: 2.5 },
     { header: t("qty"), w: 2, align: "right" as const },
-    ...(hasFee
-      ? [
-          { header: t("price"), w: 2, align: "right" as const },
-          { header: t("fee"), w: 2, align: "right" as const },
-        ]
-      : []),
-    { header: t("priceTotal"), w: 2, align: "right" as const },
+    { header: t("price"), w: 2, align: "right" as const },
     { header: t("amount"), w: 2.5, align: "right" as const },
   ];
   const rows: Array<Array<string | PdfCell>> = doc.lines.map((l) => [
     l.tradeName ? `${l.product} (${l.tradeName})` : l.product,
     l.format ?? "—",
     f.nMax(l.qty, 1),
-    ...(hasFee ? [f.n(l.basePrice, 2), f.n(l.fee, 2)] : []),
-    f.n(l.priceKg, 2),
+    f.n(l.price, 2),
     f.n(l.total, 2),
   ]);
   rows.push([
     { text: t("total"), bold: true },
     "",
     { text: f.nMax(doc.totalKg, 1), bold: true },
-    ...(hasFee ? ["", ""] : []),
     "",
     { text: eur(doc.total), bold: true },
   ]);
@@ -98,9 +89,7 @@ export async function offerPdf(doc: OfferDoc, ctx: ExportCtx): Promise<Buffer> {
 
         <PdfTable columns={columns} rows={rows} fontSize={8.5} rowHeight={16} />
         <Text style={{ fontSize: 7.5, color: PDF.muted, marginTop: 4 }}>{t("unitNote")}</Text>
-        {hasFee && (
-          <Text style={{ fontSize: 7.5, color: PDF.muted, marginTop: 2 }}>{t("feeNote")}</Text>
-        )}
+        <Text style={{ fontSize: 7.5, color: PDF.muted, marginTop: 2 }}>{t("feeNote")}</Text>
 
         {doc.notes && (
           <View style={{ marginTop: 14 }}>

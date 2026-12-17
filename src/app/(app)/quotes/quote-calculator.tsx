@@ -39,8 +39,7 @@ interface LineState {
   product: string;
   formatCode: string;
   qty: string;
-  basePrice: string;
-  passFee: boolean;
+  price: string;
   royalty: string;
   containers: string;
   costPerContainer: string;
@@ -78,8 +77,7 @@ function emptyLine(): LineState {
     product: "",
     formatCode: "",
     qty: "",
-    basePrice: "",
-    passFee: true,
+    price: "",
     royalty: "",
     containers: "",
     costPerContainer: "",
@@ -137,8 +135,7 @@ export function QuoteCalculator(props: {
           product: l.product,
           formatCode: l.formatCode ?? "",
           qty: formatNumberRaw(l.qty, locale),
-          basePrice: formatNumberRaw(l.basePrice, locale),
-          passFee: l.passFee,
+          price: formatNumberRaw(l.price, locale),
           royalty: l.royalty ? formatNumberRaw(l.royalty, locale) : "",
           containers: l.containers ? formatNumberRaw(l.containers, locale) : "",
           costPerContainer: l.costPerContainer ? formatNumberRaw(l.costPerContainer, locale) : "",
@@ -184,7 +181,7 @@ export function QuoteCalculator(props: {
           if (typeof v === "number" && v >= 0 && v <= 100) cnPct[c] = v / 100;
         }
         const qty = parseNumber(l.qty, locale);
-        const basePrice = parseNumber(l.basePrice, locale);
+        const price = parseNumber(l.price, locale);
         const extra = [l.royalty, l.containers, l.costPerContainer].map((x) =>
           parseNumber(x, locale),
         );
@@ -193,14 +190,13 @@ export function QuoteCalculator(props: {
           l.product !== "" &&
           typeof qty === "number" &&
           qty > 0 &&
-          typeof basePrice === "number" &&
-          basePrice >= 0 &&
+          typeof price === "number" &&
+          price >= 0 &&
           extra.every((x) => x === null || (typeof x === "number" && x >= 0));
         const input: QuoteLineInput = {
           product: l.product,
           qty: typeof qty === "number" ? qty : null,
-          basePrice: typeof basePrice === "number" ? basePrice : null,
-          passFee: l.passFee,
+          price: typeof price === "number" ? price : null,
           royalty: extra[0] ?? 0,
           containers: extra[1] ?? 0,
           costPerContainer: extra[2] ?? 0,
@@ -213,8 +209,7 @@ export function QuoteCalculator(props: {
               product: l.product,
               formatCode: l.formatCode || null,
               qty: input.qty!,
-              basePrice: input.basePrice!,
-              passFee: l.passFee,
+              price: input.price!,
               royalty: input.royalty,
               containers: input.containers,
               costPerContainer: input.costPerContainer,
@@ -463,14 +458,12 @@ export function QuoteCalculator(props: {
                   <th className="px-1 py-2">{t("lines.product")}</th>
                   <th className="px-1 py-2">{t("lines.format")}</th>
                   <th className="px-1 py-2 text-right">{t("lines.qty")}</th>
-                  <th className="px-1 py-2 text-right">{t("lines.basePrice")}</th>
-                  <th className="px-1 py-2">{t("lines.passFee")}</th>
+                  <th className="px-1 py-2 text-right">{t("lines.price")}</th>
                   <th className="px-1 py-2 text-right">{t("lines.royalty")}</th>
                   <th className="px-1 py-2 text-right">{t("lines.containers")}</th>
                   <th className="px-1 py-2 text-right">{t("lines.costPerContainer")}</th>
                   <th className="px-2 py-2 text-right">{t("lines.costKg")}</th>
                   <th className="px-2 py-2 text-right">{t("lines.feeKg")}</th>
-                  <th className="px-2 py-2 text-right">{t("lines.priceKg")}</th>
                   <th className="px-2 py-2 text-right">{t("lines.profitKg")}</th>
                   <th className="px-2 py-2 text-right">{t("lines.margin")}</th>
                   <th className="px-2 py-2 text-right">{t("lines.tco2eq")}</th>
@@ -552,7 +545,7 @@ export function QuoteCalculator(props: {
                         {(
                           [
                             ["qty", "w-24"],
-                            ["basePrice", "w-24"],
+                            ["price", "w-24"],
                           ] as const
                         ).map(([k, w]) => (
                           <td key={k} className="px-1 py-1">
@@ -567,16 +560,6 @@ export function QuoteCalculator(props: {
                             />
                           </td>
                         ))}
-                        <td className="px-1 py-1 text-center">
-                          <input
-                            type="checkbox"
-                            className="size-4 align-middle"
-                            data-testid="quote-passFee"
-                            aria-label={`${t("lines.passFee")} ${label}`}
-                            checked={l.passFee}
-                            onChange={(e) => update(l.key, { passFee: e.target.checked })}
-                          />
-                        </td>
                         {(["royalty", "containers", "costPerContainer"] as const).map((k) => (
                           <td key={k} className="px-1 py-1">
                             <Input
@@ -600,9 +583,6 @@ export function QuoteCalculator(props: {
                         </td>
                         <td className={calcCls} data-testid="quote-feeKg">
                           {fmt(l.product ? r.feeKg : null)}
-                        </td>
-                        <td className={calcCls} data-testid="quote-priceKg">
-                          {fmt(r.priceKg)}
                         </td>
                         <td
                           className={cn(calcCls, (r.profitKg ?? 0) < 0 && "text-destructive")}
