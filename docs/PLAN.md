@@ -12,20 +12,22 @@ Lee primero `CLAUDE.md` y `docs/DOMAIN_RULES.md`. Ejecuta las fases en orden. Al
 - Ya existen: repositorio en GitHub, proyecto en Vercel y proyecto en Supabase.
 
 ## Matriz de permisos (proponer como configuración en un único sitio)
-| Acción | admin | compras | comercial | consulta |
-|---|---|---|---|---|
-| Ver todo (datos, RFC, dashboard, informes, exportaciones) | ✓ | ✓ | ✓ | ✓ |
-| Compras type Purchase y Adjustment | ✓ | ✓ | – | – |
-| Compras type Opening | ✓ | – | – | – |
-| Ventas type Sale | ✓ | – | ✓ | – |
-| Ventas type Adjustment | ✓ | ✓ | – | – |
-| Empresas (clientes / proveedores) | ✓ | ✓ | ✓ | – |
-| Productos, recetas, listas, statuses, settings, cuotas | ✓ | – | – | – |
-| Usuarios y roles | ✓ | – | – | – |
-| Cierre de año | ✓ | – | – | – |
-| Cotizador: calcular, generar la oferta y confirmarla (crea ventas Quotation) | ✓ | – | ✓ | – |
-| Costes de cotización, tasa de cuota UE y formatos de envase | ✓ | – | – | – |
+| Acción | admin | compras | comercial | consulta | cotizador |
+|---|---|---|---|---|---|
+| Ver todo (datos, RFC, dashboard, informes, exportaciones) | ✓ | ✓ | ✓ | ✓ | – |
+| Compras type Purchase y Adjustment | ✓ | ✓ | – | – | – |
+| Compras type Opening | ✓ | – | – | – | – |
+| Ventas type Sale | ✓ | – | ✓ | – | – |
+| Ventas type Adjustment | ✓ | ✓ | – | – | – |
+| Empresas (clientes / proveedores) | ✓ | ✓ | ✓ | – | – |
+| Productos, recetas, listas, statuses, settings, cuotas | ✓ | – | – | – | – |
+| Usuarios y roles | ✓ | – | – | – | – |
+| Cierre de año | ✓ | – | – | – | – |
+| Cotizador: calcular, generar la oferta y confirmarla (crea ventas Quotation) | ✓ | – | ✓ | – | ✓ (solo lo del cliente; solo sus ofertas) |
+| Costes de cotización, tasa de cuota UE y formatos de envase | ✓ | – | – | – | – |
 
+
+Rol `cotizador` (2026-12-18): solo ve el Cotizador (calculadora y sus propias ofertas) y su cuenta (cambiar contraseña, idioma). No lee ninguna tabla directamente (RLS) ni recibe costes, márgenes, reparto CN ni cuota; el servidor lee por él con la clave privada y pasa solo lo que sale en la oferta. El resto de pantallas y exportaciones le devuelven al Cotizador.
 ---
 
 ## Fase 0 – Preparación (la hago yo, tú solo verificas)

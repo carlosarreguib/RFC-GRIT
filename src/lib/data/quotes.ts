@@ -1,7 +1,10 @@
 import "server-only";
 import { quotaTable, type EngineResult, type Product, type QuoteCost } from "@/engine";
 import { getEngineResult } from "@/lib/data/engine-cache";
-import { createClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Role } from "@/lib/permissions";
+import { dataClient } from "@/lib/supabase/data-client";
+import type { Database } from "@/types/database";
 
 /** Everything the quotation calculator needs (DOMAIN_RULES §12). Serializable: goes to the client. */
 export interface QuoteContext {
@@ -16,6 +19,8 @@ export interface QuoteContext {
   /** year → F-Gas quota left (tCO2eq) before this offer; null = no quota set */
   quotaRemaining: Record<number, number | null>;
   currentMonth: string;
+  /** quote-only role: no costs, margins, CN split or quota reach the browser */
+  limited: boolean;
 }
 
 export interface SavedQuote {
@@ -54,7 +59,7 @@ const fractionMap = (j: unknown): Record<string, number> => {
 };
 
 export async function loadQuoteCosts(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  supabase: SupabaseClient<Database>,
   productName: Map<string, string>,
 ): Promise<Record<string, QuoteCost>> {
   const { data, error } = await supabase
@@ -81,8 +86,9 @@ function quotaRemaining(r: EngineResult): Record<number, number | null> {
   return out;
 }
 
-export async function loadQuoteContext(): Promise<QuoteContext> {
-  const supabase = await createClient();
+export async function loadQuoteContext(role: Role): Promise<QuoteContext> {
+  const limited = role === "cotizador";
+  const supabase = await dataClient(role);
   const [r, products, companies, incoterms, formats, settings] = await Promise.all([
     getEngineResult(),
     supabase.from("products").select("id, name"),
@@ -101,9 +107,12 @@ export async function loadQuoteContext(): Promise<QuoteContext> {
   ]);
   const productName = new Map((products.data ?? []).map((p) => [p.id, p.name]));
   return {
-    products: [...r.input.products].sort((a, b) => a.name.localeCompare(b.name)),
+    products: [...r.input.products]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      // internal cost data never goes to the quote-only role
+      .map((p) => (limited ? { ...p, stdCost: null } : p)),
     productIds: Object.fromEntries((products.data ?? []).map((p) => [p.name, p.id])),
-    costs: await loadQuoteCosts(supabase, productName),
+    costs: limited ? {} : await loadQuoteCosts(supabase, productName),
     customers: (companies.data ?? []).map((c) => ({
       id: c.id,
       name: c.name,
@@ -117,20 +126,26 @@ export async function loadQuoteContext(): Promise<QuoteContext> {
       labelEn: f.label_en,
     })),
     feePerTonne: settings.data?.quota_fee_eur_per_t ?? 3,
-    quotaRemaining: quotaRemaining(r),
+    quotaRemaining: limited ? {} : quotaRemaining(r),
     currentMonth: r.currentMonth,
+    limited,
   };
 }
 
 /** Confirmed offers, newest first (with the current status of the sales they created). */
-export async function loadQuotes(opts: { id?: string; limit?: number } = {}): Promise<SavedQuote[]> {
-  const supabase = await createClient();
+export async function loadQuotes(
+  opts: { id?: string; limit?: number; viewer: { id: string; role: Role } },
+): Promise<SavedQuote[]> {
+  const limited = opts.viewer.role === "cotizador";
+  const supabase = await dataClient(opts.viewer.role);
   let query = supabase
     .from("quotes")
     .select(
       "id, number, company_id, language, incoterm, place, expected_date, notes, created_at, created_by, companies(name), quote_lines(position, format_code, qty, base_price, fee_kg, royalty, containers, cost_per_container, cn_split, aerosol_pct, sale_id, products(name), sales(status))",
     )
     .order("created_at", { ascending: false });
+  // the quote-only role sees only the offers they made
+  if (limited) query = query.eq("created_by", opts.viewer.id);
   if (opts.id) query = query.eq("id", opts.id);
   else query = query.limit(opts.limit ?? 200);
   const { data, error } = await query;
@@ -163,10 +178,10 @@ export async function loadQuotes(opts: { id?: string; limit?: number } = {}): Pr
         qty: l.qty,
         price: l.base_price,
         feeKg: l.fee_kg,
-        royalty: l.royalty,
-        containers: l.containers,
-        costPerContainer: l.cost_per_container,
-        cnSplit: fractionMap(l.cn_split),
+        royalty: limited ? 0 : l.royalty,
+        containers: limited ? 0 : l.containers,
+        costPerContainer: limited ? 0 : l.cost_per_container,
+        cnSplit: limited ? {} : fractionMap(l.cn_split),
         aerosolPct: l.aerosol_pct,
         saleId: l.sale_id,
         saleStatus: l.sales?.status ?? null,

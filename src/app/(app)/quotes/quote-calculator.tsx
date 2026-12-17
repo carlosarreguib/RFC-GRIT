@@ -100,6 +100,8 @@ export function QuoteCalculator(props: {
   prefill: QuotePayload | null;
 }) {
   const { ctx, canEdit, prefill } = props;
+  // quote-only role: customer-facing columns only (no costs, margins, CN split or quota)
+  const limited = ctx.limited;
   const t = useTranslations("quotes");
   const locale = useLocale() as GridLocale;
   const router = useRouter();
@@ -289,6 +291,8 @@ export function QuoteCalculator(props: {
 
   const errorText = (e: ConfirmQuoteError, product?: string) => {
     if (e === "invalid" && product) return t("errors.invalidProduct", { product });
+    if (e === "missingCost" && limited)
+      return t("errors.missingCostLimited", { product: product ?? "" });
     if (e === "missingCost" || e === "aerosol") return t(`errors.${e}`, { product: product ?? "" });
     return t(`errors.${e}`);
   };
@@ -448,7 +452,10 @@ export function QuoteCalculator(props: {
         <CardContent>
           <div className="overflow-x-auto">
             <table
-              className="w-full min-w-[1500px] border-collapse text-sm"
+              className={cn(
+                "w-full border-collapse text-sm",
+                limited ? "min-w-[760px]" : "min-w-[1500px]",
+              )}
               data-testid="quote-lines"
             >
               <thead>
@@ -459,15 +466,23 @@ export function QuoteCalculator(props: {
                   <th className="px-1 py-2">{t("lines.format")}</th>
                   <th className="px-1 py-2 text-right">{t("lines.qty")}</th>
                   <th className="px-1 py-2 text-right">{t("lines.price")}</th>
-                  <th className="px-1 py-2 text-right">{t("lines.royalty")}</th>
-                  <th className="px-1 py-2 text-right">{t("lines.containers")}</th>
-                  <th className="px-1 py-2 text-right">{t("lines.costPerContainer")}</th>
-                  <th className="px-2 py-2 text-right">{t("lines.costKg")}</th>
+                  {!limited && (
+                    <>
+                      <th className="px-1 py-2 text-right">{t("lines.royalty")}</th>
+                      <th className="px-1 py-2 text-right">{t("lines.containers")}</th>
+                      <th className="px-1 py-2 text-right">{t("lines.costPerContainer")}</th>
+                      <th className="px-2 py-2 text-right">{t("lines.costKg")}</th>
+                    </>
+                  )}
                   <th className="px-2 py-2 text-right">{t("lines.feeKg")}</th>
-                  <th className="px-2 py-2 text-right">{t("lines.profitKg")}</th>
-                  <th className="px-2 py-2 text-right">{t("lines.margin")}</th>
-                  <th className="px-2 py-2 text-right">{t("lines.tco2eq")}</th>
-                  <th className="px-2 py-2 text-right">{t("lines.eurPerT")}</th>
+                  {!limited && (
+                    <>
+                      <th className="px-2 py-2 text-right">{t("lines.profitKg")}</th>
+                      <th className="px-2 py-2 text-right">{t("lines.margin")}</th>
+                      <th className="px-2 py-2 text-right">{t("lines.tco2eq")}</th>
+                      <th className="px-2 py-2 text-right">{t("lines.eurPerT")}</th>
+                    </>
+                  )}
                   <th className="w-8 px-1 py-2" />
                 </tr>
               </thead>
@@ -496,7 +511,7 @@ export function QuoteCalculator(props: {
                             size="icon-sm"
                             aria-expanded={l.open}
                             aria-label={t("lines.showRecipe", { product: label })}
-                            disabled={!l.product}
+                            disabled={!l.product || (limited && !needsAerosol(l.product))}
                             onClick={() => update(l.key, { open: !l.open })}
                           >
                             {l.open ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
@@ -560,43 +575,53 @@ export function QuoteCalculator(props: {
                             />
                           </td>
                         ))}
-                        {(["royalty", "containers", "costPerContainer"] as const).map((k) => (
-                          <td key={k} className="px-1 py-1">
-                            <Input
-                              inputMode="decimal"
-                              aria-label={`${t(`lines.${k}`)} ${label}`}
-                              aria-invalid={bad(l[k]) || undefined}
-                              className={cn(inputCls, "w-24")}
-                              value={l[k]}
-                              onChange={(e) => update(l.key, { [k]: e.target.value })}
-                            />
+                        {(["royalty", "containers", "costPerContainer"] as const)
+                          .filter(() => !limited)
+                          .map((k) => (
+                            <td key={k} className="px-1 py-1">
+                              <Input
+                                inputMode="decimal"
+                                aria-label={`${t(`lines.${k}`)} ${label}`}
+                                aria-invalid={bad(l[k]) || undefined}
+                                className={cn(inputCls, "w-24")}
+                                value={l[k]}
+                                onChange={(e) => update(l.key, { [k]: e.target.value })}
+                              />
+                            </td>
+                          ))}
+                        {!limited && (
+                          <td className={calcCls} data-testid="quote-costKg">
+                            {r.missingCost.length > 0 ? (
+                              <span className="text-destructive font-medium">
+                                {t("lines.missingCost", { list: r.missingCost.join(", ") })}
+                              </span>
+                            ) : (
+                              fmt(l.product ? r.costKg : null)
+                            )}
                           </td>
-                        ))}
-                        <td className={calcCls} data-testid="quote-costKg">
-                          {r.missingCost.length > 0 ? (
-                            <span className="text-destructive font-medium">
-                              {t("lines.missingCost", { list: r.missingCost.join(", ") })}
-                            </span>
-                          ) : (
-                            fmt(l.product ? r.costKg : null)
-                          )}
-                        </td>
+                        )}
                         <td className={calcCls} data-testid="quote-feeKg">
                           {fmt(l.product ? r.feeKg : null)}
                         </td>
-                        <td
-                          className={cn(calcCls, (r.profitKg ?? 0) < 0 && "text-destructive")}
-                          data-testid="quote-profitKg"
-                        >
-                          {fmt(r.profitKg)}
-                        </td>
-                        <td className={cn(calcCls, (r.profitPct ?? 0) < 0 && "text-destructive")}>
-                          {pct(r.profitPct)}
-                        </td>
-                        <td className={calcCls} data-testid="quote-tco2eq">
-                          {fmt(l.product && input.qty ? r.tco2eq : null, 0)}
-                        </td>
-                        <td className={calcCls}>{fmt(r.eurPerTco2eq, 0)}</td>
+                        {!limited && (
+                          <>
+                            <td
+                              className={cn(calcCls, (r.profitKg ?? 0) < 0 && "text-destructive")}
+                              data-testid="quote-profitKg"
+                            >
+                              {fmt(r.profitKg)}
+                            </td>
+                            <td
+                              className={cn(calcCls, (r.profitPct ?? 0) < 0 && "text-destructive")}
+                            >
+                              {pct(r.profitPct)}
+                            </td>
+                            <td className={calcCls} data-testid="quote-tco2eq">
+                              {fmt(l.product && input.qty ? r.tco2eq : null, 0)}
+                            </td>
+                            <td className={calcCls}>{fmt(r.eurPerTco2eq, 0)}</td>
+                          </>
+                        )}
                         <td className="px-1 py-1">
                           <Button
                             variant="ghost"
@@ -624,6 +649,7 @@ export function QuoteCalculator(props: {
                               result={r}
                               line={l}
                               needsAerosol={needsAerosol(l.product)}
+                              limited={limited}
                               locale={locale}
                               onCn={(component, text) =>
                                 update(l.key, { cn: { ...l.cn, [component]: text } })
@@ -664,22 +690,26 @@ export function QuoteCalculator(props: {
                 ["profitCn", fmt(totals.profitCn, 0)],
                 ["eurPerT", fmt(totals.eurPerTco2eq, 0)],
               ] as const
-            ).map(([k, v]) => (
-              <div key={k}>
-                <dt className="text-muted-foreground text-xs">{t(`totals.${k}`)}</dt>
-                <dd className="font-medium tabular-nums" data-testid={`quote-total-${k}`}>
-                  {v}
+            )
+              .filter(([k]) => !limited || k === "lines" || k === "qty" || k === "revenue")
+              .map(([k, v]) => (
+                <div key={k}>
+                  <dt className="text-muted-foreground text-xs">{t(`totals.${k}`)}</dt>
+                  <dd className="font-medium tabular-nums" data-testid={`quote-total-${k}`}>
+                    {v}
+                  </dd>
+                </div>
+              ))}
+            {!limited && (
+              <div>
+                <dt className="text-muted-foreground text-xs">{t("totals.quota", { year })}</dt>
+                <dd className="font-medium tabular-nums">
+                  {quotaLeft === null || quotaLeft === undefined
+                    ? t("totals.noQuota")
+                    : fmt(quotaLeft, 0)}
                 </dd>
               </div>
-            ))}
-            <div>
-              <dt className="text-muted-foreground text-xs">{t("totals.quota", { year })}</dt>
-              <dd className="font-medium tabular-nums">
-                {quotaLeft === null || quotaLeft === undefined
-                  ? t("totals.noQuota")
-                  : fmt(quotaLeft, 0)}
-              </dd>
-            </div>
+            )}
             {typeof quotaLeft === "number" && (
               <div>
                 <dt className="text-muted-foreground text-xs">{t("totals.quotaAfter")}</dt>
@@ -787,6 +817,8 @@ function RecipePanel(props: {
   result: QuoteLineResult;
   line: LineState;
   needsAerosol: boolean;
+  /** quote-only role: only the aerosol grade, no recipe, costs or CN split */
+  limited: boolean;
   locale: GridLocale;
   onCn: (component: string, text: string) => void;
   onAerosol: (text: string) => void;
@@ -797,57 +829,59 @@ function RecipePanel(props: {
   const fmt = (v: number | null, d = 2) => (v === null ? "—" : formatNumber(v, locale, d));
   return (
     <div className="flex flex-wrap items-start gap-6">
-      <table className="text-sm" data-testid="quote-recipe">
-        <thead>
-          <tr className="text-muted-foreground text-left text-xs">
-            <th className="px-2 py-1">{t("component")}</th>
-            <th className="px-2 py-1 text-right">{t("share")}</th>
-            <th className="px-2 py-1 text-right">{t("gwp")}</th>
-            <th className="px-2 py-1 text-right">{t("costEu")}</th>
-            <th className="px-2 py-1 text-right">{t("costCn")}</th>
-            <th className="px-2 py-1 text-right">{t("cnPct")}</th>
-            <th className="px-2 py-1 text-right">{t("contribution")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {result.components.map((c) => (
-            <tr key={c.component}>
-              <td className="px-2 py-1 font-medium">{c.component}</td>
-              <td className="px-2 py-1 text-right tabular-nums">
-                {formatNumber(c.share * 100, locale, 1)} %
-              </td>
-              <td className="px-2 py-1 text-right tabular-nums">{fmt(c.gwp, 0)}</td>
-              <td className="px-2 py-1 text-right tabular-nums">{fmt(c.costEu, 2)}</td>
-              <td className="px-2 py-1 text-right tabular-nums">{fmt(c.costCn, 2)}</td>
-              <td className="px-2 py-1 text-right">
-                {c.canCn ? (
-                  <span className="inline-flex items-center gap-1">
-                    <Input
-                      inputMode="decimal"
-                      aria-label={`${t("cnPct")} ${c.component}`}
-                      data-testid={`quote-cn-${c.component}`}
-                      className="h-7 w-16 text-right tabular-nums"
-                      value={line.cn[c.component] ?? formatNumberRaw(c.cnPct * 100, locale)}
-                      onChange={(e) => props.onCn(c.component, e.target.value)}
-                    />
-                    <span aria-hidden>%</span>
-                  </span>
-                ) : (
-                  <span className="text-muted-foreground text-xs">{t("euOnly")}</span>
-                )}
-              </td>
-              <td
-                className={cn(
-                  "px-2 py-1 text-right tabular-nums",
-                  c.costKg === null && c.share >= 0.05 && "text-destructive",
-                )}
-              >
-                {fmt(c.costKg, 2)}
-              </td>
+      {!props.limited && (
+        <table className="text-sm" data-testid="quote-recipe">
+          <thead>
+            <tr className="text-muted-foreground text-left text-xs">
+              <th className="px-2 py-1">{t("component")}</th>
+              <th className="px-2 py-1 text-right">{t("share")}</th>
+              <th className="px-2 py-1 text-right">{t("gwp")}</th>
+              <th className="px-2 py-1 text-right">{t("costEu")}</th>
+              <th className="px-2 py-1 text-right">{t("costCn")}</th>
+              <th className="px-2 py-1 text-right">{t("cnPct")}</th>
+              <th className="px-2 py-1 text-right">{t("contribution")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {result.components.map((c) => (
+              <tr key={c.component}>
+                <td className="px-2 py-1 font-medium">{c.component}</td>
+                <td className="px-2 py-1 text-right tabular-nums">
+                  {formatNumber(c.share * 100, locale, 1)} %
+                </td>
+                <td className="px-2 py-1 text-right tabular-nums">{fmt(c.gwp, 0)}</td>
+                <td className="px-2 py-1 text-right tabular-nums">{fmt(c.costEu, 2)}</td>
+                <td className="px-2 py-1 text-right tabular-nums">{fmt(c.costCn, 2)}</td>
+                <td className="px-2 py-1 text-right">
+                  {c.canCn ? (
+                    <span className="inline-flex items-center gap-1">
+                      <Input
+                        inputMode="decimal"
+                        aria-label={`${t("cnPct")} ${c.component}`}
+                        data-testid={`quote-cn-${c.component}`}
+                        className="h-7 w-16 text-right tabular-nums"
+                        value={line.cn[c.component] ?? formatNumberRaw(c.cnPct * 100, locale)}
+                        onChange={(e) => props.onCn(c.component, e.target.value)}
+                      />
+                      <span aria-hidden>%</span>
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground text-xs">{t("euOnly")}</span>
+                  )}
+                </td>
+                <td
+                  className={cn(
+                    "px-2 py-1 text-right tabular-nums",
+                    c.costKg === null && c.share >= 0.05 && "text-destructive",
+                  )}
+                >
+                  {fmt(c.costKg, 2)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
       {props.needsAerosol && (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${id}-aerosol`}>{t("aerosol")}</Label>

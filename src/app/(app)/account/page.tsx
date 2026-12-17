@@ -9,7 +9,7 @@ import { requireUser } from "@/lib/auth/dal";
 export const generateMetadata = () => pageTitle("account.title");
 
 export default async function AccountPage({ searchParams }: PageProps<"/account">) {
-  const user = await requireUser();
+  const user = await requireUser({ allowQuoteOnly: true });
   const sp = await searchParams;
   const t = await getTranslations();
 

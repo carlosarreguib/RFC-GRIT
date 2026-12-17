@@ -10,13 +10,13 @@ export const generateMetadata = () => pageTitle("nav.quotes");
 
 /** Calculator. `?from=<quote id>` opens a confirmed offer as a new draft (duplicate). */
 export default async function QuoteCalculatorPage({ searchParams }: PageProps<"/quotes">) {
-  const user = await requireUser();
+  const user = await requireUser({ allowQuoteOnly: true });
   const sp = await searchParams;
   const from =
     typeof sp.from === "string" && z.string().uuid().safeParse(sp.from).success ? sp.from : null;
   const [ctx, source] = await Promise.all([
-    loadQuoteContext(),
-    from ? loadQuotes({ id: from }) : Promise.resolve([]),
+    loadQuoteContext(user.role),
+    from ? loadQuotes({ id: from, viewer: user }) : Promise.resolve([]),
   ]);
   const q = source[0];
   const prefill: QuotePayload | null = q

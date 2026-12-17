@@ -8,6 +8,7 @@ import { GritMark } from "@/components/brand/grit-logo";
 import { LanguageSwitcher } from "./language-switcher";
 import { Sidebar } from "./sidebar";
 import { StockAlertsBanner } from "./stock-alerts-banner";
+import { isQuoteOnly } from "@/lib/permissions";
 import { UserMenu, type ShellUser } from "./user-menu";
 
 export function AppShell({ children, user }: { children: React.ReactNode; user: ShellUser }) {
@@ -68,7 +69,7 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
               {open ? <X className="size-5" /> : <Menu className="size-5" />}
             </button>
             <Link
-              href="/dashboard"
+              href={isQuoteOnly(user.role) ? "/quotes" : "/dashboard"}
               className="focus-visible:ring-ring/50 flex items-center gap-2 rounded-md outline-none focus-visible:ring-2 md:hidden"
             >
               <GritMark className="size-7" />
@@ -82,7 +83,7 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
             </div>
           </header>
           <main id="main" tabIndex={-1} className="flex-1 p-4 outline-none sm:p-6">
-            <StockAlertsBanner />
+            {!isQuoteOnly(user.role) && <StockAlertsBanner />}
             {children}
           </main>
         </div>

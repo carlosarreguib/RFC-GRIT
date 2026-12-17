@@ -30,7 +30,7 @@ alter default privileges in schema public grant all on sequences to anon, authen
 alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
 `;
 
-export type Role = "admin" | "compras" | "comercial" | "consulta";
+export type Role = "admin" | "compras" | "comercial" | "consulta" | "cotizador";
 
 export interface Db {
   pg: PGlite;
@@ -76,6 +76,7 @@ export async function createDb(): Promise<Db> {
     compras: await mk("compras"),
     comercial: await mk("comercial"),
     consulta: await mk("consulta"),
+    cotizador: await mk("cotizador"),
     inactive: await mk("admin", false),
   };
 

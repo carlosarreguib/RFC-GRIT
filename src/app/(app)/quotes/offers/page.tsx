@@ -14,10 +14,10 @@ const linkCls =
   "border-input bg-background hover:bg-muted inline-flex h-7 items-center rounded-md border px-2 text-xs font-medium";
 
 export default async function QuoteOffersPage() {
-  const user = await requireUser();
+  const user = await requireUser({ allowQuoteOnly: true });
   const t = await getTranslations("quotes.offers");
   const locale = (await getLocale()) as GridLocale;
-  const quotes = await loadQuotes();
+  const quotes = await loadQuotes({ viewer: user });
   const n = (v: number, d?: number) => formatNumber(v, locale, d);
 
   return (

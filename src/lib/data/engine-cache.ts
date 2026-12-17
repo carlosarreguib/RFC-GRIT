@@ -6,6 +6,8 @@ import {
   todayInBusinessZone,
   type EngineResult,
 } from "@/engine";
+import { getCurrentUser } from "@/lib/auth/dal";
+import { dataClient } from "@/lib/supabase/data-client";
 import { createClient } from "@/lib/supabase/server";
 import { loadEngineInput } from "./load-engine-input";
 
@@ -17,7 +19,9 @@ import { loadEngineInput } from "./load-engine-input";
  */
 let memo: { key: string; result: Promise<EngineResult> } | null = null;
 
-async function compute(supabase: Awaited<ReturnType<typeof createClient>>): Promise<EngineResult> {
+async function compute(
+  supabase: Parameters<typeof loadEngineInput>[0],
+): Promise<EngineResult> {
   const input = await loadEngineInput(supabase);
   const currentMonth = resolveCurrentMonth(
     input.settings.currentMonthOverride ?? null,
@@ -33,7 +37,9 @@ async function compute(supabase: Awaited<ReturnType<typeof createClient>>): Prom
  * applied) it simply recomputes on every request.
  */
 export const getEngineResult = cache(async (): Promise<EngineResult> => {
-  const supabase = await createClient();
+  // the quote-only role reads no table: the server computes for them with the privileged client
+  const user = await getCurrentUser();
+  const supabase = user ? await dataClient(user.role) : await createClient();
   const { data: version, error } = await supabase.rpc("data_version");
   if (error || !version) return compute(supabase);
 

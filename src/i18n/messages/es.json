@@ -126,7 +126,8 @@
       "admin": "Administrador",
       "compras": "Compras",
       "comercial": "Comercial",
-      "consulta": "Consulta"
+      "consulta": "Consulta",
+      "cotizador": "Cotizador"
     },
     "errors": {
       "forbidden": "No tienes permiso para esta acción.",
@@ -730,7 +731,7 @@
       "offers": "Ofertas confirmadas",
       "costs": "Costes de cotización"
     },
-    "readOnly": "Solo admin y comercial pueden generar y confirmar ofertas.",
+    "readOnly": "Solo admin, comercial y cotizador pueden generar y confirmar ofertas.",
     "header": {
       "title": "Datos de la oferta",
       "customer": "Cliente",
@@ -820,6 +821,7 @@
       "noLines": "Marca al menos una línea completa para incluir.",
       "noMarket": "El cliente no tiene mercado asignado: asígnalo en Empresas.",
       "missingCost": "Falta el coste de algún componente de {product}: complétalo en Costes de cotización.",
+      "missingCostLimited": "No se puede cotizar {product} todavía: faltan datos internos. Avisa a un administrador.",
       "aerosol": "Indica el % de grado aerosol de {product} (en su receta).",
       "generic": "No se pudo confirmar la oferta. Inténtalo de nuevo."
     },

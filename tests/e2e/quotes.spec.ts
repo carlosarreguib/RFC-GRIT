@@ -12,6 +12,7 @@ const SECRET = process.env.SUPABASE_SECRET_KEY;
 const STATE = {
   comercial: "test-results/auth-quote-comercial.json",
   consulta: "test-results/auth-quote-consulta.json",
+  cotizador: "test-results/auth-quote-cotizador.json",
 };
 
 /** Phase 12 acceptance: calculator → draft offer → confirmed offer = Quotation sale. */
@@ -24,6 +25,7 @@ test.describe("Quotation tool (real data)", () => {
   const emails = {
     comercial: `e2e-quote-comercial-${stamp}@example.com`,
     consulta: `e2e-quote-consulta-${stamp}@example.com`,
+    cotizador: `e2e-quote-cotizador-${stamp}@example.com`,
   };
   const admin = () =>
     createClient<Database>(URL!, SECRET!, {
@@ -84,11 +86,12 @@ test.describe("Quotation tool (real data)", () => {
       if (error) throw error;
       await a
         .from("profiles")
-        .update({ role: role as "comercial" | "consulta" })
+        .update({ role: role as "comercial" | "consulta" | "cotizador" })
         .eq("id", data.user.id);
     }
     await saveSession(browser, emails.comercial, password, STATE.comercial);
     await saveSession(browser, emails.consulta, password, STATE.consulta);
+    await saveSession(browser, emails.cotizador, password, STATE.cotizador);
   });
 
   test.afterAll(async () => {
@@ -182,7 +185,7 @@ test.describe("Quotation tool (real data)", () => {
   test("consulta sees the calculator and costs read-only", async ({ browser }) => {
     const { page, close } = await pageFor(browser, STATE.consulta);
     await page.goto("/quotes");
-    await expect(page.getByText("Solo admin y comercial pueden generar")).toBeVisible();
+    await expect(page.getByText("Solo admin, comercial y cotizador pueden generar")).toBeVisible();
     await expect(page.getByTestId("quote-confirm")).toHaveCount(0);
     await expect(page.getByTestId("quote-pdf")).toHaveCount(0);
     await page.goto("/quotes/costs");
@@ -190,4 +193,61 @@ test.describe("Quotation tool (real data)", () => {
     await expect(page.getByRole("button", { name: /Copiar/ })).toHaveCount(0);
     await close();
   });
+
+  test("cotizador: only the quotation tool, nothing internal, can confirm and change the password", async ({
+    browser,
+  }) => {
+    test.skip(!expected, "R-410A has no EU and CN cost in quote_costs (run the local seed)");
+    const e = expected!;
+    const { page, close } = await pageFor(browser, STATE.cotizador);
+
+    // the other screens are not for this role: they send it back to the quotation tool
+    for (const path of ["/dashboard", "/rfc", "/sales", "/quotes/costs"]) {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/quotes$/);
+    }
+    const nav = page.getByRole("navigation", { name: "Refrigerants RFC" });
+    await expect(nav.getByRole("link")).toHaveCount(1);
+    await expect(nav.getByRole("link", { name: "Cotizador" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Costes" })).toHaveCount(0);
+
+    // no internal data goes to the browser or to the screen
+    for (const url of ["/api/export/dashboard?format=xlsx", "/api/alerts", "/api/grid/sales"])
+      expect((await page.request.get(url)).status()).toBe(403);
+    await page.getByTestId("quote-customer").selectOption({ label: e.option });
+    await page.getByLabel(/Notas para el cliente/).fill(tag);
+    const line = page.getByTestId("quote-line-0");
+    await line.getByTestId("quote-product").selectOption("R-410A");
+    await line.getByTestId("quote-qty").fill("1000");
+    await line.getByTestId("quote-price").fill("40");
+    await expect(line.getByTestId("quote-feeKg")).toHaveText(n(e.fee, 2));
+    for (const id of ["quote-costKg", "quote-profitKg", "quote-tco2eq"])
+      await expect(page.getByTestId(id)).toHaveCount(0);
+    for (const id of ["cost", "profit", "tco2eq", "profitCn", "eurPerT"])
+      await expect(page.getByTestId(`quote-total-${id}`)).toHaveCount(0);
+    await expect(page.getByTestId("quote-total-revenue")).toContainText(n(40000, 0));
+
+    await page.getByTestId("quote-confirm").click();
+    await page.getByRole("dialog").getByRole("button", { name: "Confirmar" }).click();
+    const done = page.getByTestId("quote-done");
+    await expect(done).toBeVisible({ timeout: 30_000 });
+    const number = /Q-\d{4}-\d{4}/.exec(await done.innerText())![0];
+
+    // their own offer is listed; the PDF downloads
+    await page.goto("/quotes/offers");
+    await expect(page.getByTestId(`offer-${number}`)).toBeVisible();
+    const res = await page.request.get(`/api/export/quote?id=${await offerId(number)}&format=pdf`);
+    expect(res.status()).toBe(200);
+
+    // account: change the password
+    await page.goto("/account");
+    await expect(page.getByText("Cotizador").first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: /contraseña/i }).first()).toBeVisible();
+    await close();
+  });
+
+  async function offerId(number: string) {
+    const { data } = await admin().from("quotes").select("id").eq("number", number).single();
+    return data!.id;
+  }
 });

@@ -4,23 +4,26 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { GritLogo } from "@/components/brand/grit-logo";
-import { canCloseYear, canManageUsers, type Role } from "@/lib/permissions";
+import { canCloseYear, canManageUsers, isQuoteOnly, type Role } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS, NAV_SECTIONS } from "./nav-items";
 
 export function Sidebar({ onNavigate, role }: { onNavigate?: () => void; role: Role }) {
   const t = useTranslations();
   const pathname = usePathname();
-  const items = NAV_ITEMS.filter(
-    (item) =>
-      (item.href !== "/users" || canManageUsers(role)) &&
-      (item.href !== "/year-close" || canCloseYear(role)),
+  const quoteOnly = isQuoteOnly(role);
+  const items = NAV_ITEMS.filter((item) =>
+    // the quote-only role gets the quotation tool and nothing else
+    quoteOnly
+      ? item.href === "/quotes"
+      : (item.href !== "/users" || canManageUsers(role)) &&
+        (item.href !== "/year-close" || canCloseYear(role)),
   );
 
   return (
     <div className="flex h-full flex-col gap-4 p-3">
       <Link
-        href="/dashboard"
+        href={quoteOnly ? "/quotes" : "/dashboard"}
         onClick={onNavigate}
         className="focus-visible:ring-ring/50 flex flex-col gap-2 rounded-md px-2 pt-2 pb-1 outline-none focus-visible:ring-2"
       >

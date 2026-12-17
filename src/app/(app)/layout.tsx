@@ -3,7 +3,7 @@ import { QueryProvider } from "@/components/query-provider";
 import { requireUser } from "@/lib/auth/dal";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireUser();
+  const user = await requireUser({ allowQuoteOnly: true });
   return (
     // the provider wraps the whole shell: the stock-alerts banner lives in it too
     <QueryProvider>

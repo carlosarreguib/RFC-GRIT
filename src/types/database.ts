@@ -776,6 +776,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_read_data: { Args: Record<PropertyKey, never>; Returns: boolean }
       close_year: {
         Args: { p_lines: Json; p_quota: number; p_snapshot: Json }
         Returns: string
@@ -802,7 +803,7 @@ export type Database = {
       purchase_type: "Purchase" | "Opening" | "Adjustment"
       sale_type: "Sale" | "Adjustment"
       status_basis: "Pipeline" | "Forecast" | "Confirmed" | "Lost"
-      user_role: "admin" | "compras" | "comercial" | "consulta"
+      user_role: "admin" | "compras" | "comercial" | "consulta" | "cotizador"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -937,7 +938,7 @@ export const Constants = {
       purchase_type: ["Purchase", "Opening", "Adjustment"],
       sale_type: ["Sale", "Adjustment"],
       status_basis: ["Pipeline", "Forecast", "Confirmed", "Lost"],
-      user_role: ["admin", "compras", "comercial", "consulta"],
+      user_role: ["admin", "compras", "comercial", "consulta", "cotizador"],
     },
   },
 } as const

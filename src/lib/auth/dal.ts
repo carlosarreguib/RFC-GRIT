@@ -45,9 +45,14 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   };
 });
 
-export async function requireUser(): Promise<CurrentUser> {
+/**
+ * Signed-in, active user. The quote-only role (`cotizador`) is sent to the quotation tool unless the
+ * page is one of theirs (`allowQuoteOnly`: the shell, the quotation tool and the account page).
+ */
+export async function requireUser(opts: { allowQuoteOnly?: boolean } = {}): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  if (user.role === "cotizador" && !opts.allowQuoteOnly) redirect("/quotes");
   return user;
 }
 

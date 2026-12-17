@@ -13,7 +13,8 @@ export async function saveSession(browser: Browser, email: string, password: str
   await page.getByLabel("Contraseña").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
   try {
-    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 45_000 });
+    // the quote-only role is sent on to the quotation tool
+    await expect(page).toHaveURL(/\/(dashboard|quotes)$/, { timeout: 45_000 });
   } catch (e) {
     // surface why the sign-in failed (wrong password, rate limit, …) instead of a bare URL mismatch
     const alerts = await page.getByRole("alert").allInnerTexts();

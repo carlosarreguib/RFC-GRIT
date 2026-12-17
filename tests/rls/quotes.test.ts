@@ -182,7 +182,7 @@ describe("confirm_quote", () => {
         db.asUser(u(r), (q) =>
           q("select public.confirm_quote($1::jsonb, $2::jsonb)", [header(), lines()]),
         ),
-      ).rejects.toThrow(/Only admin or comercial/);
+      ).rejects.toThrow(/Only admin, comercial or cotizador/);
   });
 
   it("refuses a customer without market and an empty offer", async () => {

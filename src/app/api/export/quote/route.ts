@@ -18,16 +18,16 @@ import {
   type OfferLineInput,
 } from "@/lib/export/quote-doc";
 import { XLSX_TYPE } from "@/lib/export/xlsx";
-import { canEditQuotes } from "@/lib/permissions";
-import { createClient } from "@/lib/supabase/server";
+import { canEditQuotes, type Role } from "@/lib/permissions";
+import { dataClient } from "@/lib/supabase/data-client";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const json = (error: string, status: number) => NextResponse.json({ error }, { status });
 
-async function offerData() {
-  const supabase = await createClient();
+async function offerData(role: Role) {
+  const supabase = await dataClient(role);
   const [r, formats] = await Promise.all([
     getEngineResult(),
     supabase.from("packaging_formats").select("code, label_es, label_en"),
@@ -66,9 +66,9 @@ export async function GET(request: NextRequest) {
   const id = request.nextUrl.searchParams.get("id") ?? "";
   if (!z.string().uuid().safeParse(id).success) return json("invalid", 400);
   const format = request.nextUrl.searchParams.get("format") === "xlsx" ? "xlsx" : "pdf";
-  const [q] = await loadQuotes({ id });
+  const [q] = await loadQuotes({ id, viewer: user });
   if (!q) return json("not_found", 404);
-  const { supabase, products, formats } = await offerData();
+  const { supabase, products, formats } = await offerData(user.role);
   const company = await supabase.from("companies").select("country").eq("id", q.companyId).single();
   const doc = buildOffer(
     {
@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
   const { header, lines, format } = parsed.data;
   const included: OfferLineInput[] = lines.filter((l) => l.include);
   if (included.length === 0) return json("invalid", 400);
-  const { supabase, products, formats } = await offerData();
+  const { supabase, products, formats } = await offerData(user.role);
   if (included.some((l) => !products.has(l.product))) return json("invalid", 400);
   const company = await supabase
     .from("companies")

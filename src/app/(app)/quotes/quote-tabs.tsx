@@ -11,13 +11,13 @@ const TABS = [
   { href: "/quotes/costs", key: "costs" },
 ] as const;
 
-export function QuoteTabs() {
+export function QuoteTabs({ showCosts }: { showCosts: boolean }) {
   const t = useTranslations("quotes.tabs");
   const path = usePathname();
   return (
     <nav aria-label={t("label")} className="border-b">
       <ul className="-mb-px flex gap-1">
-        {TABS.map((tab) => {
+        {TABS.filter((tab) => showCosts || tab.key !== "costs").map((tab) => {
           const active = path === tab.href;
           return (
             <li key={tab.href}>

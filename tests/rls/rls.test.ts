@@ -75,7 +75,7 @@ describe("read access", () => {
         products: (await q("select count(*)::int as n from products")).rows[0]!.n,
         profiles: (await q("select count(*)::int as n from profiles")).rows[0]!.n,
       }));
-      expect(n, role).toEqual({ purchases: 3, sales: 2, products: 2, profiles: 5 });
+      expect(n, role).toEqual({ purchases: 3, sales: 2, products: 2, profiles: 6 });
     }
   });
 

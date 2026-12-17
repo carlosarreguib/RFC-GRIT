@@ -10,8 +10,11 @@ import {
   PERMISSIONS,
   canCloseYear,
   canEditPurchaseType,
+  canEditQuoteCosts,
+  canEditQuotes,
   canEditSaleType,
   canManageUsers,
+  isQuoteOnly,
 } from "@/lib/permissions";
 
 describe("safeNextPath", () => {
@@ -82,5 +85,15 @@ describe("permission matrix", () => {
     }
     expect(canManageUsers("admin") && canCloseYear("admin")).toBe(true);
     expect(PERMISSIONS.companies.consulta).toBe(false);
+  });
+  it("cotizador: quotation tool only, nothing else", () => {
+    expect(canEditQuotes("cotizador")).toBe(true);
+    expect(isQuoteOnly("cotizador")).toBe(true);
+    expect(isQuoteOnly("comercial")).toBe(false);
+    expect(canEditQuoteCosts("cotizador")).toBe(false);
+    expect(canEditPurchaseType("cotizador", "Purchase")).toBe(false);
+    expect(canEditSaleType("cotizador", "Sale")).toBe(false);
+    expect(canManageUsers("cotizador") || canCloseYear("cotizador")).toBe(false);
+    expect(PERMISSIONS.companies.cotizador || PERMISSIONS.masterData.cotizador).toBe(false);
   });
 });

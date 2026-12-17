@@ -126,7 +126,8 @@
       "admin": "Administrator",
       "compras": "Purchasing",
       "comercial": "Sales",
-      "consulta": "Read-only"
+      "consulta": "Read-only",
+      "cotizador": "Quotations"
     },
     "errors": {
       "forbidden": "You are not allowed to do this.",
@@ -730,7 +731,7 @@
       "offers": "Confirmed offers",
       "costs": "Quotation costs"
     },
-    "readOnly": "Only admin and sales users can generate and confirm offers.",
+    "readOnly": "Only admin, sales and quotation users can generate and confirm offers.",
     "header": {
       "title": "Offer details",
       "customer": "Customer",
@@ -820,6 +821,7 @@
       "noLines": "Mark at least one complete line to include.",
       "noMarket": "The customer has no market: set it in Companies.",
       "missingCost": "A component of {product} has no cost: fill it in Quotation costs.",
+      "missingCostLimited": "{product} cannot be quoted yet: internal data is missing. Tell an administrator.",
       "aerosol": "Enter the aerosol-grade % of {product} (in its recipe).",
       "generic": "The offer could not be confirmed. Try again."
     },

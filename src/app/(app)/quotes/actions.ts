@@ -8,6 +8,7 @@ import { userWithRole } from "@/lib/auth/dal";
 import { mapDbError } from "@/lib/data/action-errors";
 import { getEngineResult } from "@/lib/data/engine-cache";
 import { loadQuoteCosts } from "@/lib/data/quotes";
+import { dataClient } from "@/lib/supabase/data-client";
 import { createClient } from "@/lib/supabase/server";
 import { quotePayloadSchema, type QuotePayload } from "./schema";
 
@@ -24,30 +25,29 @@ export type ConfirmQuoteResult =
  * transaction.
  */
 export async function confirmQuote(input: unknown): Promise<ConfirmQuoteResult> {
-  if (!(await userWithRole(["admin", "comercial"]))) return { ok: false, error: "forbidden" };
+  const user = await userWithRole(["admin", "comercial", "cotizador"]);
+  if (!user) return { ok: false, error: "forbidden" };
   const parsed = quotePayloadSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   const d: QuotePayload = parsed.data;
   const lines = d.lines.filter((l) => l.include);
   if (lines.length === 0) return { ok: false, error: "noLines" };
 
+  // reads: the quote-only role has no table access, the server reads for them (see dataClient)
+  const reader = await dataClient(user.role);
   const supabase = await createClient();
   const [r, productRows, company, settings] = await Promise.all([
     getEngineResult(),
-    supabase.from("products").select("id, name"),
-    supabase
-      .from("companies")
-      .select("id, name, market")
-      .eq("id", d.header.companyId)
-      .maybeSingle(),
-    supabase.from("settings").select("quota_fee_eur_per_t").eq("id", 1).single(),
+    reader.from("products").select("id, name"),
+    reader.from("companies").select("id, name, market").eq("id", d.header.companyId).maybeSingle(),
+    reader.from("settings").select("quota_fee_eur_per_t").eq("id", 1).single(),
   ]);
   if (!company.data) return { ok: false, error: "invalid" };
   if (!company.data.market) return { ok: false, error: "noMarket" };
   const productName = new Map((productRows.data ?? []).map((p) => [p.id, p.name]));
   const productId = new Map((productRows.data ?? []).map((p) => [p.name, p.id]));
   const costs = new Map<string, QuoteCost>(
-    Object.entries(await loadQuoteCosts(supabase, productName)),
+    Object.entries(await loadQuoteCosts(reader, productName)),
   );
   const params = { feePerTonne: settings.data?.quota_fee_eur_per_t ?? 3 };
   const env = validationEnv(r.input.products, r.input.statuses);
