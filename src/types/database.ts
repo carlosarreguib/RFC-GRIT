@@ -82,6 +82,31 @@ export type Database = {
         }
         Relationships: []
       }
+      packaging_formats: {
+        Row: {
+          active: boolean
+          code: string
+          label_en: string
+          label_es: string
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          code: string
+          label_en: string
+          label_es: string
+          sort?: number
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          label_en?: string
+          label_es?: string
+          sort?: number
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           aerosol_grade_product_id: string | null
@@ -306,6 +331,193 @@ export type Database = {
         }
         Relationships: []
       }
+      quote_costs: {
+        Row: {
+          cost_cn: number | null
+          cost_eu: number | null
+          default_cn_pct: number
+          product_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cost_cn?: number | null
+          cost_eu?: number | null
+          default_cn_pct?: number
+          product_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          cost_cn?: number | null
+          cost_eu?: number | null
+          default_cn_pct?: number
+          product_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_costs_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: true
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quote_lines: {
+        Row: {
+          aerosol_pct: number | null
+          base_price: number
+          cn_split: NonNullable<Json>
+          containers: number
+          cost_kg: number | null
+          cost_per_container: number
+          fee_kg: number
+          format_code: string | null
+          id: string
+          pass_fee: boolean
+          position: number
+          product_id: string
+          profit_cn: number | null
+          profit_kg: number | null
+          qty: number
+          quote_id: string
+          royalty: number
+          sale_id: string | null
+          tco2eq: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          aerosol_pct?: number | null
+          base_price: number
+          cn_split?: NonNullable<Json>
+          containers?: number
+          cost_kg?: number | null
+          cost_per_container?: number
+          fee_kg?: number
+          format_code?: string | null
+          id?: string
+          pass_fee?: boolean
+          position?: number
+          product_id: string
+          profit_cn?: number | null
+          profit_kg?: number | null
+          qty: number
+          quote_id: string
+          royalty?: number
+          sale_id?: string | null
+          tco2eq?: number | null
+        }
+        Update: {
+          aerosol_pct?: number | null
+          base_price?: number
+          cn_split?: NonNullable<Json>
+          containers?: number
+          cost_kg?: number | null
+          cost_per_container?: number
+          fee_kg?: number
+          format_code?: string | null
+          id?: string
+          pass_fee?: boolean
+          position?: number
+          product_id?: string
+          profit_cn?: number | null
+          profit_kg?: number | null
+          qty?: number
+          quote_id?: string
+          royalty?: number
+          sale_id?: string | null
+          tco2eq?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_lines_format_code_fkey"
+            columns: ["format_code"]
+            isOneToOne: false
+            referencedRelation: "packaging_formats"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "quote_lines_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_lines_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_lines_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotes: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string | null
+          expected_date: string
+          id: string
+          incoterm: string | null
+          language: string
+          notes: string | null
+          number: string
+          place: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          expected_date: string
+          id?: string
+          incoterm?: string | null
+          language?: string
+          notes?: string | null
+          number: string
+          place?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          expected_date?: string
+          id?: string
+          incoterm?: string | null
+          language?: string
+          notes?: string | null
+          number?: string
+          place?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotes_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_incoterm_fkey"
+            columns: ["incoterm"]
+            isOneToOne: false
+            referencedRelation: "incoterms"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
       recipe_components: {
         Row: {
           component_product_id: string
@@ -481,6 +693,7 @@ export type Database = {
           id: number
           opening_date: string
           pipeline_threshold: number | null
+          quota_fee_eur_per_t: number
           updated_at: string
         }
         ComputedFields: never
@@ -489,6 +702,7 @@ export type Database = {
           id?: number
           opening_date: string
           pipeline_threshold?: number | null
+          quota_fee_eur_per_t?: number
           updated_at?: string
         }
         Update: {
@@ -496,6 +710,7 @@ export type Database = {
           id?: number
           opening_date?: string
           pipeline_threshold?: number | null
+          quota_fee_eur_per_t?: number
           updated_at?: string
         }
         Relationships: []
@@ -562,6 +777,7 @@ export type Database = {
         Args: { p_lines: Json; p_quota: number; p_snapshot: Json }
         Returns: string
       }
+      confirm_quote: { Args: { p_header: Json; p_lines: Json }; Returns: Json }
       current_app_role: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["user_role"]

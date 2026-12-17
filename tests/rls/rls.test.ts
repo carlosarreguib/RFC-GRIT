@@ -50,7 +50,7 @@ describe("RLS is enabled on every table and anon has no access", () => {
     const { rows } = await db.pg.query<{ relname: string; relrowsecurity: boolean }>(
       "select c.relname, c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r'",
     );
-    expect(rows.length).toBe(13);
+    expect(rows.length).toBe(17); // + quote_costs, packaging_formats, quotes, quote_lines (phase 12)
     expect(rows.filter((r) => !r.relrowsecurity).map((r) => r.relname)).toEqual([]);
   });
 
