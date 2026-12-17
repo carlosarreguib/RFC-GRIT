@@ -2,11 +2,17 @@ import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import type { Database } from "../../src/types/database";
+import { ui } from "./expected";
 import { saveSession } from "./session";
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SECRET = process.env.SUPABASE_SECRET_KEY;
 const STATE = "test-results/auth-alerts-consulta.json";
+
+// positions with a forecast break in the real data (database snapshot): pending inventory vs real
+const pendingAlerts = ui.alerts.filter((a) => a.pendingInventory);
+const realAlerts = ui.alerts.filter((a) => !a.pendingInventory);
+const posicion = (count: number) => (count === 1 ? "posición" : "posiciones");
 
 /** Phase 9 acceptance: stock-break alerts are shown inside the app (no e-mail). */
 test.describe("in-app stock alerts (real data, current month pinned to 2026-12)", () => {
@@ -45,23 +51,24 @@ test.describe("in-app stock alerts (real data, current month pinned to 2026-12)"
     for (const u of data?.users ?? []) if (u.email === email) await a.auth.admin.deleteUser(u.id);
   });
 
-  test("with the real data the four breaks show up as pending inventory, in a softer notice", async ({
+  test("with the real data the breaks of positions without loaded stock show up as pending inventory, in a softer notice", async ({
     page,
   }) => {
     await page.goto("/purchases");
     const pending = page.getByTestId("stock-alerts-pending");
     await expect(pending).toBeVisible({ timeout: 60_000 });
     await expect(pending).toContainText(
-      "4 posiciones con rotura prevista están pendientes de inventario",
+      `${pendingAlerts.length} ${posicion(pendingAlerts.length)} con rotura prevista ${
+        pendingAlerts.length === 1 ? "está pendiente" : "están pendientes"
+      } de inventario`,
     );
-    for (const p of ["R-134a EU", "R-410A EU", "R-410A CN", "R-513A"])
-      await expect(pending).toContainText(p);
+    for (const a of pendingAlerts) await expect(pending).toContainText(a.position);
     await expect(pending.getByRole("link", { name: "Cargar inventario" })).toHaveAttribute(
       "href",
       "/purchases",
     );
-    // none of them is a "real" alert (their opening stock is not loaded)
-    await expect(page.getByTestId("stock-alerts-real")).toHaveCount(0);
+    // the pending ones are not "real" alerts (their opening stock is not loaded)
+    if (realAlerts.length === 0) await expect(page.getByTestId("stock-alerts-real")).toHaveCount(0);
   });
 
   test("the banner is on every screen of the app but not on the login page", async ({
@@ -101,12 +108,15 @@ test.describe("in-app stock alerts (real data, current month pinned to 2026-12)"
     await page.goto("/rfc");
     const real = page.getByTestId("stock-alerts-real");
     await expect(real).toBeVisible({ timeout: 60_000 });
-    await expect(real).toContainText("1 posición con rotura de stock prevista");
+    const realCount = realAlerts.length + 1;
+    await expect(real).toContainText(
+      `${realCount} ${posicion(realCount)} con rotura de stock prevista`,
+    );
     const item = page.getByTestId("alert-R-1234ze");
     await expect(item).toContainText("jun 27");
     await expect(item).toContainText("-4,000 t");
     await expect(real.getByRole("link", { name: "Ver el RFC" })).toHaveAttribute("href", "/rfc");
-    // the four pending ones are still reported, apart
+    // the pending ones are still reported, apart
     await expect(page.getByTestId("stock-alerts-pending")).toBeVisible();
 
     // collapse: the details hide, the choice survives a reload (stored in this browser only)
@@ -123,11 +133,14 @@ test.describe("in-app stock alerts (real data, current month pinned to 2026-12)"
     await real.getByRole("button", { name: "Mostrar detalle" }).click();
     await expect(page.getByTestId("alert-R-1234ze")).toBeVisible();
 
-    // the Dashboard KPI counts it too (5 positions with a break now)
+    // the Dashboard KPI counts it too (one more position with a break now)
     await page.goto("/dashboard");
-    await expect(page.getByTestId("kpi-breaks")).toContainText("5");
+    await expect(page.getByTestId("kpi-breaks")).toContainText(String(ui.alerts.length + 1));
     await expect(page.getByTestId("break-R-1234ze")).toBeVisible();
-    await expect(page.getByTestId("break-R-134a EU")).toContainText("pendiente de inventario");
+    for (const a of pendingAlerts)
+      await expect(page.getByTestId(`break-${a.position}`)).toContainText(
+        "pendiente de inventario",
+      );
     await expect(page.getByTestId("break-R-1234ze")).not.toContainText("pendiente de inventario");
   });
 
@@ -135,7 +148,8 @@ test.describe("in-app stock alerts (real data, current month pinned to 2026-12)"
     await admin().from("sales").delete().like("notes", `${tag}%`);
     await page.goto("/rfc");
     await expect(page.getByTestId("stock-alerts-pending")).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByTestId("stock-alerts-real")).toHaveCount(0);
+    if (realAlerts.length === 0) await expect(page.getByTestId("stock-alerts-real")).toHaveCount(0);
+    else await expect(page.getByTestId("alert-R-1234ze")).toHaveCount(0);
   });
 
   test("the alerts endpoint requires a session", async ({ browser }) => {

@@ -2,14 +2,15 @@ import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import type { Database } from "../../src/types/database";
+import { monthLabel, n, nMax, pct, ui } from "./expected";
 import { saveSession } from "./session";
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SECRET = process.env.SUPABASE_SECRET_KEY;
 
 /**
- * Phase 7 acceptance: with the migrated data and currentMonth = 2026-12-01 every reference figure of
- * DOMAIN_RULES §10 appears on screen. A read-only user is used on purpose: everybody sees everything.
+ * Phase 7 acceptance: with the real data and currentMonth = 2026-12-01 every reference figure of
+ * DOMAIN_RULES §10 (read from the database snapshot, see ./expected.ts) appears on screen. A read-only user is used on purpose: everybody sees everything.
  */
 const STATE = {
   consulta: "test-results/auth-view-consulta.json",
@@ -67,35 +68,37 @@ test.describe("RFC, Dashboard and calendars (real data, current month pinned to 
   }) => {
     await page.goto("/dashboard?year=2026");
     const kpi = (id: string) => page.getByTestId(id);
-    await expect(kpi("kpi-sales-t")).toContainText("607,9");
-    await expect(kpi("kpi-sales-keur")).toContainText("20.600,9");
-    await expect(kpi("kpi-purchases-t")).toContainText("728,2");
-    await expect(kpi("kpi-purchases-keur")).toContainText("15.696,6");
-    await expect(kpi("kpi-lines")).toContainText("3.617");
-    await expect(kpi("kpi-avg-sales")).toContainText("33,89");
-    await expect(kpi("kpi-avg-purchase")).toContainText("21,55");
-    await expect(kpi("kpi-gross")).toContainText("55.200,4");
-    await expect(kpi("kpi-pipeline")).toContainText("5.543,3");
-    await expect(kpi("kpi-conversion")).toContainText("98,4 %");
-    await expect(kpi("kpi-reclaimed")).toContainText("59,1");
-    await expect(kpi("kpi-breaks")).toContainText("4");
+    const k = ui.dashboard.kpis as Record<string, number>;
+    await expect(kpi("kpi-sales-t")).toContainText(n(k.countedSalesT));
+    await expect(kpi("kpi-sales-keur")).toContainText(n(k.countedSalesKEur));
+    await expect(kpi("kpi-purchases-t")).toContainText(n(k.countedPurchasesT));
+    await expect(kpi("kpi-purchases-keur")).toContainText(n(k.countedPurchasesKEur));
+    await expect(kpi("kpi-lines")).toContainText(n(k.lines, 0));
+    await expect(kpi("kpi-avg-sales")).toContainText(n(k.avgSalesPrice, 2));
+    await expect(kpi("kpi-avg-purchase")).toContainText(n(k.avgPurchasePrice, 2));
+    await expect(kpi("kpi-gross")).toContainText(n(k.grossOfferedKEur));
+    await expect(kpi("kpi-pipeline")).toContainText(n(k.weightedPipelineKEur));
+    await expect(kpi("kpi-conversion")).toContainText(pct(k.conversion));
+    await expect(kpi("kpi-reclaimed")).toContainText(n(k.reclaimedSalesT));
+    await expect(kpi("kpi-breaks")).toContainText(String(k.positionsWithBreak));
     await expect(kpi("kpi-sales-margin")).toContainText("0");
 
     for (const id of ["check-purchases", "check-sales", "check-total", "check-recipes"]) {
       await expect(page.getByTestId(id)).toContainText("0");
     }
 
-    // alarms: the four positions with a forecast break
+    // alarms: the positions with a forecast break
     const alarms = page.getByTestId("alarms");
-    for (const p of ["R-134a EU", "R-410A EU", "R-410A CN", "R-513A"])
-      await expect(alarms.getByTestId(`break-${p}`)).toBeVisible();
-    await expect(alarms.getByTestId("break-R-513A")).toContainText("-0,165");
+    for (const al of ui.alerts) {
+      await expect(alarms.getByTestId(`break-${al.position}`)).toBeVisible();
+      await expect(alarms.getByTestId(`break-${al.position}`)).toContainText(n(al.minStock, 3));
+    }
 
-    // F-Gas quota table: 173 719,5 confirmed, 214 505,5 forecast, December 40 786
+    // F-Gas quota table: confirmed, forecast (planned) and December
     const quota = page.getByTestId("quota-table");
-    await expect(quota).toContainText("173.719,5");
-    await expect(quota).toContainText("214.505,5");
-    await expect(quota).toContainText("40.786,0");
+    await expect(quota).toContainText(n(ui.dashboard.quotaActual));
+    await expect(quota).toContainText(n(ui.dashboard.quotaPlanned));
+    await expect(quota).toContainText(n(ui.dashboard.quotaDecember));
 
     // top customers (table view of the chart)
     await page
@@ -104,24 +107,25 @@ test.describe("RFC, Dashboard and calendars (real data, current month pinned to 
       .locator("..")
       .getByText("Ver como tabla")
       .click();
-    const top = page.locator("details", { hasText: "Cliente A" });
-    await expect(top).toContainText("Cliente A");
-    await expect(top).toContainText("5.672,1");
-    await expect(top).toContainText("Cliente B");
-    await expect(top).toContainText("3.162,0");
+    const [c1, c2] = ui.dashboard.topCustomers;
+    const top = page.locator("details", { hasText: c1!.customer });
+    await expect(top).toContainText(c1!.customer);
+    await expect(top).toContainText(n(c1!.kEur));
+    await expect(top).toContainText(c2!.customer);
+    await expect(top).toContainText(n(c2!.kEur));
 
-    // counted sales table: total 20 600,9 k€
-    await expect(page.getByTestId("sales-table")).toContainText("20.600,9");
+    // counted sales table: total k€
+    await expect(page.getByTestId("sales-table")).toContainText(n(ui.dashboard.salesTableKEur));
   });
 
   test("Dashboard filters live in the URL and are shareable", async ({ page }) => {
     await page.goto("/dashboard?year=2026");
     const lines = (await page.getByTestId("kpi-lines").innerText()).replace(/\D/g, "");
-    expect(lines).toBe("3617");
+    expect(lines).toBe(String(ui.dashboard.kpis.lines));
     await page.getByLabel("Tipo", { exact: true }).selectOption("Sale");
     await expect(page).toHaveURL(/type=Sale/);
     await expect(page.getByTestId("kpi-purchases-t")).toContainText("0,0"); // purchases filtered out
-    await expect(page.getByTestId("kpi-sales-t")).toContainText("607,9");
+    await expect(page.getByTestId("kpi-sales-t")).toContainText(n(ui.dashboard.kpis.countedSalesT));
     // opening the same URL (as another person would) gives the same view
     await page.goto(page.url());
     await expect(page.getByLabel("Tipo", { exact: true })).toHaveValue("Sale");
@@ -135,49 +139,49 @@ test.describe("RFC, Dashboard and calendars (real data, current month pinned to 
     const summary = page.getByTestId("rfc-stock-summary");
     const row = (name: string) =>
       summary.locator("tbody tr").filter({ has: page.getByRole("cell", { name, exact: true }) });
-    await expect(row("R-134a EU")).toContainText("-18,500");
-    await expect(row("R-134a EU")).toContainText("ene 27"); // first break month
-    await expect(row("R-410A EU")).toContainText("-10,800");
-    await expect(row("R-410A CN")).toContainText("-7,200");
-    await expect(row("R-513A")).toContainText("-0,165");
-    await expect(row("R-513A")).toContainText("ago 27");
-    await expect(row("R-1234ze")).toContainText("1,000");
-    await expect(row("R-1234ze (A)")).toContainText("0,010");
-    await expect(row("R-1234ze Total")).toContainText("1,010");
+    for (const al of ui.alerts) {
+      await expect(row(al.position)).toContainText(n(al.minStock, 3));
+      await expect(row(al.position)).toContainText(monthLabel(al.firstBreakMonth)); // first break month
+    }
+    await expect(row("R-1234ze")).toContainText(n(ui.rfc.ze.closing, 3));
+    await expect(row("R-1234ze (A)")).toContainText(n(ui.rfc.zeA.closing, 3));
+    await expect(row("R-1234ze Total")).toContainText(n(ui.rfc.zeTotalClosingJan, 3));
 
     const wac = page.getByTestId("rfc-wac-summary");
     const wacRow = (name: string) =>
       wac.locator("tbody tr").filter({ has: page.getByRole("cell", { name, exact: true }) });
-    await expect(wacRow("R-1234ze")).toContainText("4,15");
-    await expect(wacRow("R-1234ze (A)")).toContainText("2,00");
+    await expect(wacRow("R-1234ze")).toContainText(n(ui.rfc.ze.wac, 2));
+    await expect(wacRow("R-1234ze (A)")).toContainText(n(ui.rfc.zeA.wac, 2));
 
-    // detail block: stock value 4,15 k€ for R-1234ze, break status on R-513A
+    // detail block: stock value of R-1234ze, break status of the positions with a forecast break
     const ze = page.getByTestId("rfc-detail-R-1234ze");
     await ze.locator("summary").click();
-    await expect(ze.locator("tr").filter({ hasText: "Valor de stock" })).toContainText("4,15");
-    const r513 = page.getByTestId("rfc-detail-R-513A");
-    await expect(r513.locator("summary")).toContainText("Rotura ago 27");
+    await expect(ze.locator("tr").filter({ hasText: "Valor de stock" })).toContainText(
+      n(ui.rfc.ze.stockValue, 2),
+    );
+    for (const al of ui.alerts)
+      await expect(page.getByTestId(`rfc-detail-${al.position}`).locator("summary")).toContainText(
+        `Rotura ${monthLabel(al.firstBreakMonth)}`,
+      );
   });
 
   test("Purchase Forecast 2026 and the CN quota of 2023-2026", async ({ page }) => {
     await page.goto("/purchase-forecast?year=2026");
     const origin = page.getByTestId("pf-origin");
-    await expect(origin.locator("tr").filter({ hasText: /^EU/ })).toContainText("463.885");
-    await expect(origin.locator("tr").filter({ hasText: /^CN/ })).toContainText("233.900");
-    await expect(origin.locator("tr").filter({ hasText: /^Total/ })).toContainText("728.222");
-    await expect(page.getByTestId("pf-quota")).toContainText("214.505,5");
-    await expect(page.getByTestId("pf-quota")).toContainText("40.786,0"); // December
+    const pf = ui.purchaseForecast;
+    await expect(origin.locator("tr").filter({ hasText: /^EU/ })).toContainText(nMax(pf.EU));
+    await expect(origin.locator("tr").filter({ hasText: /^CN/ })).toContainText(nMax(pf.CN));
+    await expect(origin.locator("tr").filter({ hasText: /^Total/ })).toContainText(nMax(pf.total));
+    await expect(page.getByTestId("pf-quota")).toContainText(n(pf.quotaByYear["2026"]));
+    await expect(page.getByTestId("pf-quota")).toContainText(n(pf.quotaDecember2026)); // December
 
     // current month: red border + aria-current on the header
     await expect(page.getByTestId("pf-origin").locator('th[aria-current="date"]')).toContainText(
       "dic",
     );
 
-    for (const [year, total] of [
-      ["2023", "349.117,4"],
-      ["2024", "221.520,0"],
-      ["2025", "177.760,0"],
-    ] as const) {
+    for (const year of ["2023", "2024", "2025"] as const) {
+      const total = n(pf.quotaByYear[year]);
       await page.goto(`/purchase-forecast?year=${year}`);
       await expect(
         page.getByTestId("pf-quota").locator("tr").filter({ hasText: "Acumulado" }),
@@ -191,7 +195,7 @@ test.describe("RFC, Dashboard and calendars (real data, current month pinned to 
         .getByTestId("pf-origin")
         .locator("tr")
         .filter({ hasText: /^Total/ }),
-    ).not.toContainText("728.222");
+    ).not.toContainText(nMax(pf.total));
   });
 
   test("Sales Forecast 2026 shows the corrected Integration figures (deviation 9.1)", async ({
@@ -199,12 +203,21 @@ test.describe("RFC, Dashboard and calendars (real data, current month pinned to 
   }) => {
     await page.goto("/sales-forecast?year=2026");
     const ch = page.getByTestId("sf-channel");
-    await expect(ch.locator("tr").filter({ hasText: /^Distribution/ })).toContainText("237.155");
-    await expect(ch.locator("tr").filter({ hasText: /^Integration/ })).toContainText("370.714,7");
-    await expect(ch.locator("tr").filter({ hasText: /^Total/ })).toContainText("607.869,7");
-    await expect(ch.locator("tr").filter({ hasText: "recicladas" })).toContainText("59.141,6");
-    // January Integration is 31 244 (the Excel showed 29 460 by mistake)
-    await expect(ch.locator("tr").filter({ hasText: /^Integration/ })).toContainText("31.244");
+    const sf = ui.salesForecast;
+    await expect(ch.locator("tr").filter({ hasText: /^Distribution/ })).toContainText(
+      nMax(sf.Distribution!),
+    );
+    await expect(ch.locator("tr").filter({ hasText: /^Integration/ })).toContainText(
+      nMax(sf.Integration!),
+    );
+    await expect(ch.locator("tr").filter({ hasText: /^Total/ })).toContainText(nMax(sf.Total!));
+    await expect(ch.locator("tr").filter({ hasText: "recicladas" })).toContainText(
+      nMax(sf.Reclaimed!),
+    );
+    // January Integration (the Excel showed a wrong figure here, deviation 9.1)
+    await expect(ch.locator("tr").filter({ hasText: /^Integration/ })).toContainText(
+      nMax(sf.IntegrationJan!),
+    );
   });
 
   test("a line with mandatory fields empty is counted on the Dashboard and linked to the grid", async ({

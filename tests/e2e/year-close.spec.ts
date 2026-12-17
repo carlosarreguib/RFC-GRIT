@@ -97,13 +97,22 @@ test.describe.serial("guided year close (real data; restored afterwards)", () =>
     await expect(page.getByTestId("row-R-134a EU")).toBeVisible();
     await expect(page.getByTestId("row-R-1234ze")).toContainText("1.000,0");
     await page.getByTestId("next").click();
-    // 3 · real inventory: R-134a EU has 12.345 kg at 6,5 €/kg; stock without cost is refused
+    // 3 · real inventory: R-134a EU has 12.345 kg at 6,5 €/kg (the rest keeps the proposal); stock without cost is refused
     await expect(page.getByTestId("step-3")).toBeVisible();
+    const num = (t: string) => Number(t.replace(/[^\d,-]/g, "").replace(",", ".")); // "13.355,0" -> 13355
+    const totalBefore = num(await page.getByTestId("total-kg").innerText());
+    const kgBefore = Number(
+      (await page.getByTestId("kg-R-134a EU").inputValue()).replace(/\./g, "").replace(",", "."),
+    );
     await page.getByTestId("kg-R-134a EU").fill("12345");
+    await page.getByTestId("cost-R-134a EU").fill(""); // the proposal may carry a WAC: clear it
     await expect(page.getByTestId("next")).toBeDisabled();
     await page.getByTestId("cost-R-134a EU").fill("6,5");
     await expect(page.getByTestId("next")).toBeEnabled();
-    await expect(page.getByTestId("total-kg")).toContainText("13.355,0");
+    // only R-134a EU changed: the total moves by the difference with the proposed stock
+    await expect
+      .poll(async () => num(await page.getByTestId("total-kg").innerText()))
+      .toBeCloseTo(totalBefore - kgBefore + 12345, 0);
     await page.getByTestId("next").click();
     // 4 · confirmation
     await expect(page.getByTestId("step-confirm")).toBeVisible();

@@ -250,7 +250,9 @@ Rangos: qty > 0; price ≥ 0; probabilidades y porcentajes entre 0 y 1; fechas e
 
 ---
 
-## 10. Valores de referencia para tests (calculados por el Excel)
+## 10. Valores de referencia para tests
+
+### 10a. Calculados por el Excel original (`npm test`, tests dorados contra `data/RFC_Refrigerants.xlsx`)
 Condiciones: currentMonth = 2026-12-01, opening_date = 2027-01-01, pipeline_threshold = 0.60, datos tal como están en el Excel.
 
 **Ventas 2026** (type Sale, year 2026): counted_kg = 607 869.7; counted_amount = 20 600 850.17; Distribution = 237 155.0 kg; Integration = 370 714.7 kg (el Excel muestra 368 930.7 por el error de la sección 9.1; el valor correcto es 370 714.7); amount bruto = 55 200 364.41; pipeline ponderado = 5 543 343.707; conversión = 0.984447900466563; recicladas = 59 141.6 kg.
@@ -259,6 +261,15 @@ Condiciones: currentMonth = 2026-12-01, opening_date = 2027-01-01, pipeline_thre
 **Dashboard con Year = 2026 y resto All**: nº líneas = 3 617; precio medio venta = 33.8902402439207; precio medio compra = 21.5546954088176; posiciones con rotura = 4; top 1 cliente Cliente A = 5 672.099 k€; top 2 Cliente B = 3 162.0295 k€.
 **RFC 2027 (closing, t)**: R-134a EU = −18.5 los 12 meses; R-410A EU = 0, 0, −10.8 (desde marzo); R-410A CN = 0, 0, −7.2 (desde marzo); R-513A = 0 hasta julio y −0.165 desde agosto; R-1234ze = 1.0; R-1234ze (A) = 0.01; resto = 0. WAC: R-1234ze = 4.15; R-1234ze (A) = 2.00; resto null. Valor stock R-1234ze = 4.15 k€.
 **Por línea**: además, el script de fixtures extrae del Excel los valores calculados de cada línea (basis, eff_prob, amount, counted_kg, counted_amount, kg por posición, sales origin, tco2eq, quota) y los tests deben coincidir con tolerancia 1e-6.
+
+### 10b. Sobre los datos reales de Supabase (recarga histórica de compras del 2026-12-17)
+Las compras se sustituyeron por `data/Compras.xlsx` (819 Purchase, todas Delivered; las devoluciones se netearon contra su compra original por proveedor + artículo + lote + precio y las 6 sin original se cargaron como Adjustment negativo; 21 Opening conservadas). Estos valores **no los calcula el Excel**: salen de la propia base de datos y se regeneran con `npm run fixtures:extract:db` (`tests/fixtures-db/snapshot.json`, gitignored) tras cualquier recarga o cambio de datos. Los tests dorados (`npm run test:golden:db`) y los e2e (`tests/e2e/expected.ts`) los leen de ahí, así que **no hay que copiar cifras a mano**. Condiciones: currentMonth = 2026-12-01, opening_date = 2027-01-01, pipeline_threshold = 0.60. Cifras a 2026-12-17 (orientativas; la base de datos es la fuente):
+
+- **Valores independientes del motor** (suma directa de las filas, Purchase Delivered): 2023 = 225 líneas, 1 690 070.1 kg, 13 980 379.59 €; 2024 = 145, 1 110 714 kg, 16 283 577.79 €; 2025 = 253, 972 251.225 kg, 15 851 206.92 €; 2026 = 196, 1 100 623.419 kg, 18 013 368.79 €. Cuota CN (counted, tCO2eq) 2023 = 1 087 170.2; 2024 = 285 567.9; 2025 = 198 953.0; 2026 = 175 322.3 (diciembre 2026 = 15 730). El motor debe coincidir con estas sumas.
+- **Dashboard Year = 2026**: ventas contadas 608.27 t (20 611.05 k€), compras 1 100.62 t (18 013.37 k€), 3 719 líneas, precio medio venta 33.8847, precio medio compra 16.3665, bruto ofertado 55 210.56 k€, pipeline ponderado 5 543.34 k€, conversión 98.4 %, recicladas 59.14 t; top 1 Cliente A 5 672.099 k€, top 2 Cliente B 3 162.03 k€.
+- **Purchase / Sales Forecast 2026**: compras EU sin ze 714 943.4 kg, CN sin ze 355 243 kg, total 1 100 623.4 kg; ventas Distribution 237 155 kg, Integration 371 114.7 kg, total 608 269.7 kg; enero Integration 31 244 kg.
+- **RFC 2027**: roturas previstas en R-513A (primera en feb-27, mínimo −20.165 t) y R-410A CN (mar-27, −7.2 t), ambas pendientes de inventario (Opening con 0 kg); R-134a EU abre con 21 t a 20.3 €/kg; R-410A EU abre con 15 t a 18 €/kg; R-1234ze = 1.0 t (WAC 4.15), R-1234ze (A) = 0.01 t (WAC 2.00).
+- Las ventas (7 095 líneas) no se tocaron en la recarga; la diferencia con las 7 091 de la migración inicial son altas manuales posteriores.
 
 ---
 

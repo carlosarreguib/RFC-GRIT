@@ -24,6 +24,12 @@ import type { Database } from "../src/types/database";
 export const CURRENT_MONTH = "2026-12-01";
 const YEARS = [2023, 2024, 2025, 2026];
 
+const pick = (m: { closing: number | null; wac: number | null; stockValue: number | null }) => ({
+  closing: m.closing,
+  wac: m.wac,
+  stockValue: m.stockValue,
+});
+
 async function main() {
   process.loadEnvFile(".env.local");
   const sb = createClient<Database>(
@@ -110,13 +116,64 @@ async function main() {
     ),
   };
 
+  // ---- figures the e2e specs expect on screen (tests/e2e/expected.ts formats them)
+  const row = (key: string) => r.rfc.rows.find((x) => x.def.key === key)!;
+  const sf = salesForecast(r.movements, { year: 2026 }).byChannel;
+  const qs = Object.fromEntries(
+    YEARS.map((y) => [y, quotaTable(r.movements, y, r.input.settings)]),
+  );
+  const ui = {
+    dashboard: {
+      kpis: d.kpis,
+      topCustomers: d.topCustomers.slice(0, 2),
+      quotaActual: qs[2026]!.months.reduce((a, m) => a + m.actual, 0),
+      quotaPlanned: qs[2026]!.totalPlanned,
+      quotaDecember: qs[2026]!.months[11]!.planned,
+      salesTableKEur: d.salesTable.reduce((a, m) => a + m.countedKEur, 0),
+    },
+    alerts: stockAlerts(r.rfc),
+    rfc: {
+      r134aEuClosingJan: row("R-134a EU").months[0]!.closing,
+      ze: { ...pick(row("R-1234ze").months[0]!) },
+      zeA: { ...pick(row("R-1234ze (A)").months[0]!) },
+      zeTotalClosingJan: row("R-1234ze Total").months[0]!.closing,
+    },
+    purchaseForecast: {
+      EU: f.byOrigin.EU.total,
+      CN: f.byOrigin.CN.total,
+      total: r.movements
+        .filter((m) => m.type === "Purchase" && m.year === 2026)
+        .reduce((a, m) => a + m.countedKg, 0),
+      quotaByYear: Object.fromEntries(YEARS.map((y) => [y, qs[y]!.totalPlanned])),
+      quotaDecember2026: qs[2026]!.months[11]!.planned,
+    },
+    salesForecast: {
+      Distribution: sf.Distribution.total,
+      Integration: sf.Integration.total,
+      Total: sf.Total.total,
+      Reclaimed: sf.Reclaimed.total,
+      IntegrationJan: sf.Integration.months[0],
+    },
+    rows: {
+      purchases: input.purchases.length,
+      sales: input.sales.length,
+      companies: (await sb.from("companies").select("id", { count: "exact", head: true })).count,
+    },
+  };
+
   mkdirSync("tests/fixtures-db", { recursive: true });
   writeFileSync(
     "tests/fixtures-db/snapshot.json",
-    JSON.stringify({ generatedFor: CURRENT_MONTH, raw, engine }),
+    JSON.stringify({ generatedFor: CURRENT_MONTH, raw, engine, ui }),
   );
   console.log("wrote tests/fixtures-db/snapshot.json");
-  console.log(JSON.stringify({ raw, quota: engine.quota, kpis: d.kpis }, null, 1));
+  console.log(
+    JSON.stringify(
+      { alerts: ui.alerts, rows: ui.rows, sf: ui.salesForecast, pf: ui.purchaseForecast },
+      null,
+      1,
+    ),
+  );
 }
 
 main();

@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Download, type Page } from "@playwright/test";
 import { pdfPages, readWorkbook, rowValues } from "../unit/export-helpers";
 import type { Database } from "../../src/types/database";
+import { n, nMax, ui } from "./expected";
 import { pageFor, saveSession } from "./session";
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -69,7 +70,7 @@ test.describe("Excel and PDF exports (real data, current month pinned to 2026-12
   test("Dashboard: Excel and PDF carry the filtered figures of the screen", async ({ page }) => {
     await page.goto("/dashboard?year=2026");
     const lines = Number((await page.getByTestId("kpi-lines").innerText()).replace(/\D/g, ""));
-    expect(lines).toBe(3617);
+    expect(lines).toBe(ui.dashboard.kpis.lines);
 
     const x = await download(page, () => page.getByTestId("export-xlsx").click());
     expect(x.file.suggestedFilename()).toMatch(/^rfc-dashboard-\d{8}-\d{4}\.xlsx$/);
@@ -79,7 +80,7 @@ test.describe("Excel and PDF exports (real data, current month pinned to 2026-12
       .getWorksheet("Resumen")!
       .getRows(1, 40)!
       .find((r) => r.getCell(1).value === "Ventas contadas (t)")!;
-    expect(kpi.getCell(2).value).toBeCloseTo(607.8697, 6);
+    expect(kpi.getCell(2).value).toBeCloseTo(ui.dashboard.kpis.countedSalesT!, 6);
 
     const p = await download(page, () => page.getByTestId("export-pdf").click());
     expect(p.file.suggestedFilename()).toMatch(/^rfc-dashboard-\d{8}-\d{4}\.pdf$/);
@@ -89,10 +90,10 @@ test.describe("Excel and PDF exports (real data, current month pinned to 2026-12
       "Refrigerants RFC",
       "Usuario:",
       "Año = 2026",
-      "607,9",
-      "20.600,9",
-      "3.617",
-      "Cliente A",
+      n(ui.dashboard.kpis.countedSalesT),
+      n(ui.dashboard.kpis.countedSalesKEur),
+      n(ui.dashboard.kpis.lines, 0),
+      ui.dashboard.topCustomers[0]!.customer,
     ])
       expect(text).toContain(s);
   });
@@ -112,11 +113,17 @@ test.describe("Excel and PDF exports (real data, current month pinned to 2026-12
     const wb = await readWorkbook(x.buf);
     const stock = wb.getWorksheet("Stock (t)")!;
     const row = stock.getRows(2, 40)!.find((r) => r.getCell(1).value === "R-134a EU")!;
-    expect(row.getCell(2).value).toBeCloseTo(-18.5, 9);
+    expect(row.getCell(2).value).toBeCloseTo(ui.rfc.r134aEuClosingJan!, 9);
 
     const p = await download(page, () => page.getByTestId("export-pdf").click());
     const text = (await pdfPages(p.buf)).join("\n");
-    for (const s of ["Resumen de stock", "R-513A", "-18,500", "-0,165", "Resumen de WAC", "4,15"])
+    for (const s of [
+      "Resumen de stock",
+      ui.alerts[0]!.position,
+      n(ui.alerts[0]!.minStock, 3),
+      "Resumen de WAC",
+      n(ui.rfc.ze.wac, 2),
+    ])
       expect(text).toContain(s);
   });
 
@@ -124,16 +131,19 @@ test.describe("Excel and PDF exports (real data, current month pinned to 2026-12
     await page.goto("/purchase-forecast?year=2026");
     const x = await download(page, () => page.getByTestId("export-xlsx").click());
     const wb = await readWorkbook(x.buf);
-    expect(rowValues(wb.getWorksheet("Por origen")!, 4)[13]).toBe(728222);
+    expect(rowValues(wb.getWorksheet("Por origen")!, 4)[13]).toBeCloseTo(
+      ui.purchaseForecast.total,
+      6,
+    );
     const p = await download(page, () => page.getByTestId("export-pdf").click());
-    expect((await pdfPages(p.buf)).join("\n")).toContain("728.222");
+    expect((await pdfPages(p.buf)).join("\n")).toContain(nMax(ui.purchaseForecast.total));
 
     await page.goto("/sales-forecast?year=2026");
     const x2 = await download(page, () => page.getByTestId("export-xlsx").click());
     const ch = (await readWorkbook(x2.buf)).getWorksheet("Por canal")!;
-    expect(rowValues(ch, 3)[13]).toBeCloseTo(370714.7, 6);
+    expect(rowValues(ch, 3)[13]).toBeCloseTo(ui.salesForecast.Integration!, 6);
     const p2 = await download(page, () => page.getByTestId("export-pdf").click());
-    expect((await pdfPages(p2.buf)).join("\n")).toContain("370.714,7");
+    expect((await pdfPages(p2.buf)).join("\n")).toContain(nMax(ui.salesForecast.Integration!));
   });
 
   test("grids: the Excel holds exactly the rows being shown (search applied)", async ({ page }) => {
@@ -181,9 +191,12 @@ test.describe("Excel and PDF exports (real data, current month pinned to 2026-12
       "Purchases",
       "Sales",
     ]);
-    expect(wb.getWorksheet("Purchases")!.rowCount).toBe(241);
-    expect(wb.getWorksheet("Sales")!.rowCount).toBe(7092);
-    expect(wb.getWorksheet("Companies")!.rowCount).toBe(353);
+    // row counts follow the live tables (other people may be entering data while the suite runs)
+    const count = async (t: "purchases" | "sales" | "companies") =>
+      (await admin().from(t).select("id", { count: "exact", head: true })).count!;
+    expect(wb.getWorksheet("Purchases")!.rowCount).toBe((await count("purchases")) + 1);
+    expect(wb.getWorksheet("Sales")!.rowCount).toBe((await count("sales")) + 1);
+    expect(wb.getWorksheet("Companies")!.rowCount).toBe((await count("companies")) + 1);
     await close();
 
     // a read-only user neither sees the link nor can call the endpoint
