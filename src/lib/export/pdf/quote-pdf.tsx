@@ -8,6 +8,8 @@ import { PDF_LOGO, PDF_LOGO_SRC } from "./logo";
 export async function offerPdf(doc: OfferDoc, ctx: ExportCtx): Promise<Buffer> {
   const inc = incotermText(doc);
   const t = (k: string) => ctx.t(`quotes.doc.${k}`, { incoterm: inc });
+  // the price column names only the term (DAP), the place stays in the header
+  const priceHeader = ctx.t("quotes.doc.price", { incoterm: doc.incoterm ?? "" });
   const { f } = ctx;
   const eur = (v: number) => `${f.n(v, 2)} €`;
   const meta: Array<[string, string]> = [
@@ -23,7 +25,7 @@ export async function offerPdf(doc: OfferDoc, ctx: ExportCtx): Promise<Buffer> {
     { header: t("product"), w: 4.5 },
     { header: t("format"), w: 2.5 },
     { header: t("qty"), w: 2, align: "right" as const },
-    { header: t("price"), w: 2, align: "right" as const },
+    { header: priceHeader, w: 2, align: "right" as const },
     { header: t("amount"), w: 2.5, align: "right" as const },
   ];
   const rows: Array<Array<string | PdfCell>> = doc.lines.map((l) => [
@@ -81,7 +83,7 @@ export async function offerPdf(doc: OfferDoc, ctx: ExportCtx): Promise<Buffer> {
         <View style={{ marginBottom: 16 }}>
           {meta.map(([k, v]) => (
             <View key={k} style={{ flexDirection: "row", marginBottom: 2 }}>
-              <Text style={{ width: 110, fontFamily: "Helvetica-Bold" }}>{k}</Text>
+              <Text style={{ width: 150, fontFamily: "Helvetica-Bold" }}>{k}</Text>
               <Text style={{ flex: 1 }}>{v}</Text>
             </View>
           ))}

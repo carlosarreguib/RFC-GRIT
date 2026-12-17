@@ -148,6 +148,15 @@ test.describe("Quotation tool (real data)", () => {
     ])
       expect(text).toContain(s);
 
+    // the same draft in English: every label of the document follows the offer's language
+    await page.getByLabel("Idioma de la oferta").selectOption("en");
+    const pdfEn = await download(page, () => page.getByTestId("quote-pdf").click());
+    const textEn = (await pdfPages(pdfEn.buf)).join("\n");
+    for (const s of ["Quotation", "Draft", "Price DAP", "The price includes the EU Quota Fee"])
+      expect(textEn).toContain(s);
+    expect(textEn).not.toContain("Oferta");
+    await page.getByLabel("Idioma de la oferta").selectOption("es");
+
     await page.getByTestId("quote-confirm").click();
     await page.getByRole("dialog").getByRole("button", { name: "Confirmar" }).click();
     const done = page.getByTestId("quote-done");

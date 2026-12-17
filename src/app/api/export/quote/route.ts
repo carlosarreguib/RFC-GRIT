@@ -1,6 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { createTranslator } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
+import en from "@/i18n/messages/en.json";
+import es from "@/i18n/messages/es.json";
 import { quotePayloadSchema } from "@/app/(app)/quotes/schema";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { getEngineResult } from "@/lib/data/engine-cache";
@@ -43,7 +46,9 @@ async function offerData() {
 
 async function render(doc: OfferDoc, format: "pdf" | "xlsx") {
   const user = await getCurrentUser();
-  const tr = await getTranslations({ locale: doc.language });
+  // the offer's own language, not the interface language of the user who exports it
+  const messages = doc.language === "en" ? en : es;
+  const tr = createTranslator({ locale: doc.language, messages: messages as typeof es });
   const ctx = offerCtx(doc, await exportContext(user!), (key, values) =>
     tr(key as never, values as never),
   );

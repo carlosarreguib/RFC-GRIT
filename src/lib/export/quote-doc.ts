@@ -107,7 +107,12 @@ export async function offerWorkbook(doc: OfferDoc, ctx: ExportCtx): Promise<Buff
       { header: t("tradeName"), width: 18, value: (l: OfferLine) => l.tradeName },
       { header: t("format"), width: 24, value: (l: OfferLine) => l.format },
       { header: t("qty"), width: 14, kind: "num1", value: (l: OfferLine) => l.qty },
-      { header: t("price"), width: 14, kind: "num2", value: (l: OfferLine) => l.price },
+      {
+        header: ctx.t("quotes.doc.price", { incoterm: doc.incoterm ?? "" }),
+        width: 14,
+        kind: "num2",
+        value: (l: OfferLine) => l.price,
+      },
       { header: t("amount"), width: 16, kind: "num2", value: (l: OfferLine) => l.total },
     ],
     doc.lines,

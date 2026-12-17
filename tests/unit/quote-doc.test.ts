@@ -50,7 +50,8 @@ describe("customer offer document (DOMAIN_RULES §12)", () => {
     const wb = await readWorkbook(await offerWorkbook(es, ctx));
     const ws = wb.worksheets[0]!;
     const header = rowValues(ws, 1).join("|");
-    expect(header).toContain("Precio EXW Avinyó (€/kg)");
+    expect(header).toContain("Precio EXW (€/kg)");
+    expect(header).not.toContain("Avinyó (€/kg)");
     expect(header).not.toMatch(/coste|margen|beneficio/i);
     expect(rowValues(ws, 2)[4]).toBeCloseTo(36.264, 9);
     expect(rowValues(ws, 4)[5]).toBeCloseTo(es.total, 6);
@@ -66,7 +67,8 @@ describe("customer offer document (DOMAIN_RULES §12)", () => {
       "DAP Milano",
       "ACME Ltd",
       "R-410A (Genetron AZ-20)",
-      "Price DAP Milano",
+      "Price DAP",
+      "DAP Milano",
       "The price includes the EU Quota Fee",
       "1 March 2027",
     ])
