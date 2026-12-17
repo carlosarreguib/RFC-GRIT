@@ -20,6 +20,9 @@ const SCREENS = [
   "/settings",
   "/users",
   "/year-close",
+  "/quotes",
+  "/quotes/offers",
+  "/quotes/costs",
   "/account",
 ];
 

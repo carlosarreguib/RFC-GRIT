@@ -246,6 +246,7 @@ Rangos: qty > 0; price ≥ 0; probabilidades y porcentajes entre 0 y 1; fechas e
 6. **Purchase Forecast**: la fila Total usa los mismos criterios que EU/CN (en el Excel una compra sin proveedor o categoría podía contar en EU/CN y no en Total).
 7. **Consumo de previsiones por ajustes** (decisión del negocio, 2026-12-11): las líneas type Adjustment consumen previsión (ver R5). Si el Excel no lo hace, puede haber diferencias en counted_kg de previsiones; los tests dorados deben documentarlas.
 9. **Ajustes de compra con kg negativos o cero** (decisión del negocio, 2026-12-16): una compra type Adjustment admite qty negativa (baja el stock) o 0 (solo corrige el WAC mediante su precio). Un ajuste negativo no consume previsión. Purchase y Opening siguen exigiendo qty ≥ 0 (> 0 en Purchase). Así un único registro en Compras corrige stock y WAC del mes.
+10. **Cotizador**: las incoherencias del Excel de cotización no se replican; ver §12.6.
 8. **Opening con qty = 0** (decisión del negocio, 2026-12-11): una línea Opening con qty = 0 cuenta como *pendiente de inventario* ("Pending opening stock"), no como stock 0 confirmado. Los valores 0 de la sección 10 para esas posiciones se mostrarán como pendientes; se revisará en la Fase 2.
 
 ---
@@ -281,3 +282,42 @@ Las compras se sustituyeron por `data/Compras.xlsx` (819 Purchase, todas Deliver
 - **Sales** (`tblSales`, cabecera fila 3, 7 091 filas): entrada A–S (Type, Rep., Date, Product, Rec., Qty (kg), Market, Customer, Price (€/kg), Incoterm, Status, Probability, M–Q = % EU de R-134a, R-410A, R-125, R-32, R-227ea, R = % aerosol del ze, Notes). Las notas a veces son números: guárdalas como texto. Resto calculado.
 - Recuentos esperados tras importar: 66 productos, 352 empresas, 240 compras (221 Purchase + 19 Opening), 7 091 ventas.
 - Las 17 líneas Opening de 2027 con qty = 0 se importan tal cual y se listan en el informe de migración como "pendientes de inventario".
+
+---
+
+## 12. Cotizador (sustituye a «Quotation Tool – Refrigerants.xlsx»; decisiones del 2026-12-17)
+
+Solo se guardan **entradas**: la tabla de costes (`quote_costs`), el factor de tasa (`settings.quota_fee_eur_per_t`), los formatos de envase y, al confirmar, la oferta con sus líneas. Los resultados guardados en `quote_lines` (coste, beneficio, tCO2eq, beneficio CN) son una foto de la oferta y el motor no los usa.
+
+### 12.1 Receta y origen
+- La receta de una línea es la del producto: sus componentes más `self_pct` (el propio producto), como en R11.
+- Cada componente tiene coste EU y coste CN (€/kg) en `quote_costs`. Un componente **sin coste CN** no puede venir de China: su % CN es 0. Uno con **solo coste CN** viene siempre de China (100 %). En el resto, el % CN propuesto es `default_cn_pct` y se puede cambiar en cada línea (0–100 %).
+
+### 12.2 Coste, tasa y precio (por kg)
+- `coste_kg = Σ share × ((1 − %CN) × costeEU + %CN × costeCN)`. Si a un componente con share ≥ 0,05 le falta el coste del origen que usa, el coste de la línea es nulo («falta coste») y la oferta no se puede confirmar. Por debajo de 0,05 cuenta como 0.
+- `tasa_kg = GWP(producto) × quota_fee_eur_per_t / 1000` (3 €/t equivale al 0,003 del Excel).
+- `precio_kg = precio_base + (repercutir_tasa ? tasa_kg : 0)`.
+- `beneficio_kg = precio_kg − coste_kg − royalty − contenedores × coste_contenedor / kg`; `margen = beneficio_kg / precio_kg`.
+
+### 12.3 Totales de la línea
+- ingreso = kg × precio_kg; coste = kg × (coste_kg + royalty); envío = contenedores × coste_contenedor; beneficio = kg × beneficio_kg.
+- `tCO2eq = kg × Σ GWP(componente) × share × %CN / 1000` (solo lo producido en China).
+- `beneficio_CN = Σ kg × share × %CN × (precio_base − costeCN(componente))` (precio sin tasa); `€/tCO2eq = beneficio_CN / tCO2eq` y «–» si tCO2eq = 0.
+
+### 12.4 Totales de la oferta
+- Solo cuentan las líneas con «incluir» marcado y completas (producto, kg > 0 y precio base). Todas las columnas usan el mismo criterio.
+- Margen total = Σ beneficio / Σ ingreso. Como referencia se muestra la cuota CN restante del año de la fecha prevista (§5.5) y lo que quedaría tras la oferta.
+
+### 12.5 Confirmación → Ventas
+- Una venta por línea incluida: type Sale, status Quotation, fecha = fecha prevista, producto, kg, mercado del cliente (obligatorio), cliente, comercial = el del perfil del usuario que confirma, incoterm de la oferta, precio = `precio_kg`, `eu_pct_by_component` = 1 − %CN de cada componente con reparto EU/CN, `aerosol_pct` de la línea cuando la receta lleva ze (R7), notas «Oferta Q-AAAA-NNNN».
+- El servidor recalcula cada línea y valida la venta con las reglas de §8 antes de escribir. La numeración es correlativa por año de la fecha prevista.
+- La oferta al cliente muestra producto (y nombre comercial), formato, kg, precio base, tasa UE, precio total y su importe; nunca costes ni márgenes. Una oferta confirmada se regenera con la tasa guardada en sus líneas.
+
+### 12.6 Desviaciones respecto al Excel de cotización (incoherencias de su apartado 11, corregidas)
+1. Precios y costes tecleados a mano en la hoja STUDY (R-1234yf, R-134a, R-290) no existen: todo sale de la receta, la tabla de costes y la línea.
+2. Las referencias a filas o bloques equivocados (Z de R-1233zd y R-290, AA de R-134a, `% Comp.!AK22`) desaparecen: el cálculo es el mismo para todos los productos.
+3. El beneficio CN se calcula en todas las líneas con una única fórmula (precio base, sin tasa); en el Excel solo existía en 10 filas y con dos variantes.
+4. Los totales de tCO2eq y beneficio CN filtran por «incluir», igual que el resto.
+5. La tasa se aplica igual en ES y EN (precio total = base + tasa si se repercute); el factor es un parámetro.
+6. Sin tipo de cambio (todo en €) ni columna «Cont.»: el envío es contenedores × coste por contenedor.
+7. Las líneas manuales de las hojas Customer se sustituyen por líneas normales de la calculadora (cualquier producto, formato, kg y precio).

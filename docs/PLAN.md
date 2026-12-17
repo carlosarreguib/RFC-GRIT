@@ -23,6 +23,8 @@ Lee primero `CLAUDE.md` y `docs/DOMAIN_RULES.md`. Ejecuta las fases en orden. Al
 | Productos, recetas, listas, statuses, settings, cuotas | ✓ | – | – | – |
 | Usuarios y roles | ✓ | – | – | – |
 | Cierre de año | ✓ | – | – | – |
+| Cotizador: calcular, generar la oferta y confirmarla (crea ventas Quotation) | ✓ | – | ✓ | – |
+| Costes de cotización, tasa de cuota UE y formatos de envase | ✓ | – | – | – |
 
 ---
 
@@ -135,3 +137,13 @@ Asistente en pasos:
 - README con instalación, variables, migración, roles y operación (cierre de año, avisos).
 - Despliegue a producción en Vercel, aplicar migraciones al proyecto Supabase de producción y ejecutar la migración de datos.
 **Aceptación**: checklist de producción completa y prueba de humo en la URL de producción.
+
+## Fase 12 – Cotizador (sustituye a «Quotation Tool – Refrigerants.xlsx»)
+Decisiones del 2026-12-17. Reglas de cálculo en `docs/DOMAIN_RULES.md` §12.
+- **Calculadora** (`/quotes`): cabecera (cliente, idioma, incoterm y lugar, fecha prevista, notas) y líneas (incluir, producto, formato, kg, precio base, repercutir tasa, royalty, contenedores y €/contenedor). Calcula en el navegador, con el motor, coste/kg, tasa, precio, beneficio, margen, tCO2eq CN y €/tCO2eq. Cada línea despliega su receta con el % CN editable por componente y el % de grado aerosol cuando la receta lleva ze. Totales de las líneas incluidas y cuota CN restante del año. **No se guarda nada** hasta confirmar.
+- **Oferta para el cliente**: PDF y Excel en el idioma de la oferta (ES = EXW Avinyó, EN = DAP por defecto; incoterm elegible), sin costes ni márgenes. Se puede generar como borrador sin confirmar.
+- **Confirmar**: la función SQL `confirm_quote` crea, en una transacción, la oferta numerada `Q-AAAA-NNNN` (año de la fecha prevista), sus líneas y una venta por línea: type Sale, status Quotation, fecha = fecha prevista, mercado del cliente, comercial del usuario, precio = total con tasa si se repercute y notas «Oferta Q-…». El servidor recalcula todo y valida cada venta antes de escribir.
+- **Ofertas confirmadas** (`/quotes/offers`): lista con importe, autor y estado actual de sus ventas; regenerar PDF/Excel y duplicar como borrador nuevo.
+- **Costes de cotización** (`/quotes/costs`, solo admin): coste EU/CN por producto y % CN por defecto, con sugerencias (última compra por origen y WAC del mes actual) y botón «copiar». Precarga local con `node data/scripts/seed-quote-costs.mjs --apply` (fuera del repositorio).
+- **Configuración**: `quota_fee_eur_per_t` (por defecto 3 €/tCO2eq) y formatos de envase.
+**Aceptación**: tests del motor con las fórmulas de §12 sobre costes y precios de ejemplo (los reales no se versionan), tests RLS de las tablas nuevas y de `confirm_quote`, tests del documento de oferta en ES y EN y e2e: un comercial calcula R-410A, descarga el PDF borrador, confirma y la venta Quotation aparece con precio = base + tasa; un usuario consulta no puede confirmar ni editar costes.
