@@ -494,6 +494,7 @@ export type Database = {
           notes: string | null
           number: string
           place: string | null
+          terms: string | null
         }
         ComputedFields: never
         Insert: {
@@ -508,6 +509,7 @@ export type Database = {
           notes?: string | null
           number: string
           place?: string | null
+          terms?: string | null
         }
         Update: {
           company_id?: string
@@ -521,6 +523,7 @@ export type Database = {
           notes?: string | null
           number?: string
           place?: string | null
+          terms?: string | null
         }
         Relationships: [
           {
@@ -718,6 +721,8 @@ export type Database = {
           opening_date: string
           pipeline_threshold: number | null
           quota_fee_eur_per_t: number
+          sale_terms_en: string
+          sale_terms_es: string
           updated_at: string
         }
         ComputedFields: never
@@ -730,6 +735,8 @@ export type Database = {
           opening_date: string
           pipeline_threshold?: number | null
           quota_fee_eur_per_t?: number
+          sale_terms_en?: string
+          sale_terms_es?: string
           updated_at?: string
         }
         Update: {
@@ -741,6 +748,8 @@ export type Database = {
           opening_date?: string
           pipeline_threshold?: number | null
           quota_fee_eur_per_t?: number
+          sale_terms_en?: string
+          sale_terms_es?: string
           updated_at?: string
         }
         Relationships: []

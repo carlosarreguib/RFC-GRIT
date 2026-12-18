@@ -61,6 +61,7 @@ const head = (language: "es" | "en", freightEur = 0) => ({
   notes: "Entrega parcial",
   freightEur,
   igfPerTonne: 15,
+  terms: "1. Payment 60 days.\n2. Prices valid 15 days.",
 });
 
 describe("customer offer document (DOMAIN_RULES §12)", () => {
@@ -123,6 +124,10 @@ describe("customer offer document (DOMAIN_RULES §12)", () => {
     expect(all).toContain("61L: 2 × 130 € = 260 €");
     expect(all).toContain("Portes|Incluidos");
     expect(all).toContain("IGF: Impuesto sobre los Gases Fluorados");
+    // general terms last, one row per line of the text
+    expect(all).toContain(
+      "Condiciones generales de venta|1. Payment 60 days.|2. Prices valid 15 days.",
+    );
   });
 
   it("PDF in English: DAP terms, packages, charged items, deposit and freight; no total", async () => {
@@ -147,8 +152,17 @@ describe("customer offer document (DOMAIN_RULES §12)", () => {
       "1 March 2027",
       "ISO 817 / ASHRAE 34",
       "Safety",
+      "General terms and conditions of sale",
+      "1. Payment 60 days.",
+      "2. Prices valid 15 days.",
     ])
       expect(text).toContain(s);
     expect(text).not.toMatch(/Total|Amount/);
+    // no terms: no heading either
+    const bare = buildOffer({ ...head("en"), terms: "  " }, LINES, PRODUCTS, FORMATS);
+    const bareText = (await pdfPages(await offerPdf(bare, offerCtx(bare, base, base.t)))).join(
+      "\n",
+    );
+    expect(bareText).not.toContain("General terms");
   });
 });

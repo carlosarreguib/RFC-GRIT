@@ -123,6 +123,16 @@ export async function offerPdf(doc: OfferDoc, ctx: ExportCtx): Promise<Buffer> {
           </View>
         )}
 
+        {doc.terms?.trim() && (
+          // general terms of sale: last, smaller and lighter than the notes
+          <View style={{ marginTop: 16, color: PDF.faint }}>
+            <Text style={{ fontSize: 7.5, fontFamily: "Helvetica-Bold", marginBottom: 3 }}>
+              {t("terms")}
+            </Text>
+            <Text style={{ fontSize: 7, lineHeight: 1.35 }}>{doc.terms.trim()}</Text>
+          </View>
+        )}
+
         <View
           fixed
           style={{

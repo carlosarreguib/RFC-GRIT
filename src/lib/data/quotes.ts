@@ -19,6 +19,8 @@ export interface QuoteContext {
   igfPerTonne: number;
   freightEur: number;
   freightFreeFromKg: number;
+  /** company's general terms of sale per offer language */
+  terms: { es: string; en: string };
   /** year → F-Gas quota left (tCO2eq) before this offer; null = no quota set */
   quotaRemaining: Record<number, number | null>;
   currentMonth: string;
@@ -39,6 +41,7 @@ export interface SavedQuote {
   createdAt: string;
   createdBy: string | null;
   freightEur: number;
+  terms: string | null;
   lines: Array<{
     product: string;
     formatCode: string | null;
@@ -117,7 +120,9 @@ export async function loadQuoteContext(role: Role): Promise<QuoteContext> {
       .order("sort"),
     supabase
       .from("settings")
-      .select("quota_fee_eur_per_t, igf_eur_per_t, freight_eur, freight_free_from_kg")
+      .select(
+        "quota_fee_eur_per_t, igf_eur_per_t, freight_eur, freight_free_from_kg, sale_terms_es, sale_terms_en",
+      )
       .eq("id", 1)
       .single(),
   ]);
@@ -146,6 +151,7 @@ export async function loadQuoteContext(role: Role): Promise<QuoteContext> {
     igfPerTonne: settings.data?.igf_eur_per_t ?? 15,
     freightEur: settings.data?.freight_eur ?? 30,
     freightFreeFromKg: settings.data?.freight_free_from_kg ?? 100,
+    terms: { es: settings.data?.sale_terms_es ?? "", en: settings.data?.sale_terms_en ?? "" },
     quotaRemaining: limited ? {} : quotaRemaining(r),
     currentMonth: r.currentMonth,
     limited,
@@ -161,7 +167,7 @@ export async function loadQuotes(
   let query = supabase
     .from("quotes")
     .select(
-      "id, number, company_id, language, incoterm, place, expected_date, notes, created_at, created_by, freight_eur, companies(name), quote_lines(position, format_code, qty, packages, kg_per_package, base_price, pass_fee, fee_kg, charge_igf, igf_kg, royalty, containers, cost_per_container, cn_split, aerosol_pct, sale_id, products(name), sales(status))",
+      "id, number, company_id, language, incoterm, place, expected_date, notes, created_at, created_by, freight_eur, terms, companies(name), quote_lines(position, format_code, qty, packages, kg_per_package, base_price, pass_fee, fee_kg, charge_igf, igf_kg, royalty, containers, cost_per_container, cn_split, aerosol_pct, sale_id, products(name), sales(status))",
     )
     .order("created_at", { ascending: false });
   // the quote-only role sees only the offers they made
@@ -191,6 +197,7 @@ export async function loadQuotes(
     createdAt: q.created_at,
     createdBy: q.created_by ? (names.get(q.created_by) ?? null) : null,
     freightEur: q.freight_eur,
+    terms: q.terms,
     lines: [...(q.quote_lines ?? [])]
       .sort((a, b) => a.position - b.position)
       .map((l) => ({

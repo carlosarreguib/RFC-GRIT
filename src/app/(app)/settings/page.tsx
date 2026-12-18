@@ -46,6 +46,7 @@ export default async function SettingsPage() {
       freightEur: settings.data?.freight_eur ?? 30,
       freightFreeFromKg: settings.data?.freight_free_from_kg ?? 100,
     },
+    terms: { es: settings.data?.sale_terms_es ?? "", en: settings.data?.sale_terms_en ?? "" },
     quotas: (quotas.data ?? []).map((q) => ({
       id: String(q.year),
       year: q.year,

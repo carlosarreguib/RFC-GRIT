@@ -328,6 +328,12 @@
     "freight": "Freight (€)",
     "freightFreeFrom": "Freight included from (kg)",
     "deposit": "Deposit (€/package)",
+    "terms": "General terms and conditions of sale",
+    "termsHint": "Printed at the end of every offer (PDF and Excel), in the offer language. In a given offer the user can change them for that offer only; confirmed offers keep the text they were sent with.",
+    "termsEs": "Spanish",
+    "termsEn": "English",
+    "termsSave": "Save terms",
+    "termsSaved": "Terms saved.",
     "formats": "Packaging formats",
     "formatsHint": "Formats that can be chosen in offers (Spanish and English text).",
     "formatEs": "ES text",
@@ -791,6 +797,13 @@
       "freightDefault": "Default value",
       "freightHint": "By default, {amount} € when the offer adds up to less than {kg} kg; otherwise included."
     },
+    "terms": {
+      "title": "General terms and conditions of sale",
+      "hint": "The company's text in the offer language. Only if an operation needs it, change it here: the change applies to this offer only.",
+      "none": "No general terms are set for this language: an administrator can add them in Settings → Offers.",
+      "reset": "Restore the company's text",
+      "edited": "Changed for this offer."
+    },
     "recipe": {
       "component": "Component",
       "share": "Share",
@@ -906,7 +919,8 @@
       "igfNote": "IGF: Spanish tax on fluorinated greenhouse gases, {rate} € per tCO2eq for gases with a GWP of 150 or more (at most 100 €/kg).",
       "depositNote": "Deposit: amount per returnable package, refunded when the empty package is returned.",
       "safetyNote": "Safety: refrigerant classification per ISO 817 / ASHRAE 34 (A1 non-flammable; A2L lower flammability; A2 flammable; A3 higher flammability).",
-      "notes": "Remarks"
+      "notes": "Remarks",
+      "terms": "General terms and conditions of sale"
     }
   }
 }

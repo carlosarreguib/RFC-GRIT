@@ -83,3 +83,8 @@ Lecciones: `DataSheetGrid` (por defecto) es la variante **estática** y congela 
 - IGF: 15 €/tCO2eq × GWP para GWP ≥ 150, con tope de 100 €/kg; el tipo es editable en Configuración → Ofertas. Productos muestra la columna IGF calculada (no se guarda).
 - La oferta (PDF y Excel, igual para todos los roles) no lleva importes ni totales: solo las líneas y debajo el depósito por tipo de envase y una línea de portes. Admin y comercial siguen viendo en la calculadora sus columnas internas.
 - Depósito por envase en Configuración → Formatos (12L 50 €, 27L 90 €, 61L 130 €). Portes por defecto en Configuración → Ofertas (30 € por debajo de 100 kg; incluidos desde 100 kg), editables en cada oferta.
+
+## Condiciones generales de venta en la oferta (2026-12-18)
+- Un único texto de la empresa, igual para todos los clientes, en español y en inglés: lo guarda un admin en Configuración → Ofertas (migración `20261218000006`).
+- En la calculadora sale al final, ya relleno con el texto del idioma de la oferta. Solo para una operación puntual, el usuario lo cambia en esa oferta (no cambia el de la empresa) y puede restablecerlo. Al cambiar el idioma, si no se ha tocado, pasa al del otro idioma.
+- PDF y Excel: al final, título y texto en gris claro, respetando los saltos de línea. La oferta confirmada guarda su texto (`quotes.terms`) y se regenera con él.

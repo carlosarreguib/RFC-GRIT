@@ -73,6 +73,21 @@ export async function saveOfferSettings(input: unknown): Promise<ActionResult> {
   );
 }
 
+/** Company's general terms and conditions of sale, per offer language (DOMAIN_RULES §12). */
+export async function saveSaleTerms(input: unknown): Promise<ActionResult> {
+  return guarded(
+    input,
+    z.object({ es: z.string().max(8000), en: z.string().max(8000) }),
+    async (d, supabase) =>
+      (
+        await supabase
+          .from("settings")
+          .update({ sale_terms_es: d.es.trim(), sale_terms_en: d.en.trim() })
+          .eq("id", 1)
+      ).error,
+  );
+}
+
 export async function saveQuota(input: unknown): Promise<ActionResult> {
   return guarded(
     input,

@@ -328,6 +328,12 @@
     "freight": "Portes (€)",
     "freightFreeFrom": "Portes incluidos desde (kg)",
     "deposit": "Depósito (€/envase)",
+    "terms": "Condiciones generales de venta",
+    "termsHint": "Salen al final de cada oferta (PDF y Excel), en el idioma de la oferta. En una oferta concreta el usuario puede cambiarlas solo para esa oferta; las ofertas confirmadas conservan el texto con el que se enviaron.",
+    "termsEs": "Español",
+    "termsEn": "Inglés",
+    "termsSave": "Guardar condiciones",
+    "termsSaved": "Condiciones guardadas.",
     "formats": "Formatos de envase",
     "formatsHint": "Formatos que se pueden elegir en las ofertas (texto en español e inglés).",
     "formatEs": "Texto ES",
@@ -791,6 +797,13 @@
       "freightDefault": "Valor por defecto",
       "freightHint": "Por defecto, {amount} € si la oferta suma menos de {kg} kg; si no, incluidos."
     },
+    "terms": {
+      "title": "Condiciones generales de venta",
+      "hint": "Texto de la empresa en el idioma de la oferta. Solo si una operación lo necesita, cámbialo aquí: el cambio vale únicamente para esta oferta.",
+      "none": "No hay condiciones generales definidas para este idioma: un administrador puede añadirlas en Configuración → Ofertas.",
+      "reset": "Restablecer el texto de la empresa",
+      "edited": "Modificadas para esta oferta."
+    },
     "recipe": {
       "component": "Componente",
       "share": "Proporción",
@@ -906,7 +919,8 @@
       "igfNote": "IGF: Impuesto sobre los Gases Fluorados de Efecto Invernadero, {rate} € por tCO2eq para los gases con PCA igual o superior a 150 (máximo 100 €/kg).",
       "depositNote": "Depósito: importe por envase retornable, que se devuelve al recibir el envase vacío.",
       "safetyNote": "Seguridad: clasificación del refrigerante según ISO 817 / ASHRAE 34 (A1 no inflamable; A2L ligeramente inflamable; A2 inflamable; A3 muy inflamable).",
-      "notes": "Observaciones"
+      "notes": "Observaciones",
+      "terms": "Condiciones generales de venta"
     }
   }
 }

@@ -1,6 +1,11 @@
 "use client";
 
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { FormMessage } from "@/components/auth/form-error";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { EditableTable, type FieldDef } from "@/components/editable-table";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -14,6 +19,7 @@ import {
   saveQuota,
   saveRep,
   saveOfferSettings,
+  saveSaleTerms,
   saveSettings,
   saveStatus,
 } from "./actions";
@@ -70,6 +76,8 @@ interface FormatRow {
 export interface SettingsData {
   settings: SettingsRow;
   offerSettings: OfferSettingsRow;
+  /** company's general terms of sale per offer language */
+  terms: { es: string; en: string };
   quotas: QuotaRow[];
   statuses: StatusRow[];
   markets: MarketRow[];
@@ -203,6 +211,9 @@ export function SettingsSections({ data, canEdit }: { data: SettingsData; canEdi
           }
         />
       </Section>
+      <Section title={t("terms")} hint={t("termsHint")} wide>
+        <TermsForm terms={data.terms} canEdit={canEdit} />
+      </Section>
       <Section title={t("quotas")} hint={t("quotasHint")}>
         <EditableTable<QuotaRow>
           testId="settings-quotas"
@@ -274,6 +285,62 @@ export function SettingsSections({ data, canEdit }: { data: SettingsData; canEdi
           onDelete={(r) => deleteFormat(r.code)}
         />
       </Section>
+    </div>
+  );
+}
+
+/** Company's general terms of sale (admin): one text per offer language. */
+function TermsForm({ terms, canEdit }: { terms: { es: string; en: string }; canEdit: boolean }) {
+  const t = useTranslations("settings");
+  const te = useTranslations("editable");
+  const router = useRouter();
+  const [value, setValue] = useState(terms);
+  const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+  const [pending, startTransition] = useTransition();
+  const changed = value.es !== terms.es || value.en !== terms.en;
+  const save = () =>
+    startTransition(async () => {
+      const res = await saveSaleTerms(value);
+      if (res.ok) {
+        setMsg({ kind: "success", text: t("termsSaved") });
+        router.refresh();
+      } else setMsg({ kind: "error", text: te(`errors.${res.error}`) });
+    });
+  return (
+    <div className="flex flex-col gap-3" data-testid="settings-terms">
+      <div className="grid gap-4 lg:grid-cols-2">
+        {(["es", "en"] as const).map((lang) => (
+          <div key={lang} className="flex flex-col gap-1.5">
+            <Label htmlFor={`terms-${lang}`}>{t(lang === "es" ? "termsEs" : "termsEn")}</Label>
+            <textarea
+              id={`terms-${lang}`}
+              data-testid={`settings-terms-${lang}`}
+              rows={10}
+              maxLength={8000}
+              readOnly={!canEdit}
+              className="border-input focus-visible:border-ring focus-visible:ring-ring/50 w-full rounded-lg border bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:ring-3"
+              value={value[lang]}
+              onChange={(e) => {
+                setMsg(null);
+                setValue((v) => ({ ...v, [lang]: e.target.value }));
+              }}
+            />
+          </div>
+        ))}
+      </div>
+      {canEdit && (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            size="sm"
+            data-testid="settings-terms-save"
+            disabled={!changed || pending}
+            onClick={save}
+          >
+            {t("termsSave")}
+          </Button>
+          {msg && <FormMessage kind={msg.kind}>{msg.text}</FormMessage>}
+        </div>
+      )}
     </div>
   );
 }

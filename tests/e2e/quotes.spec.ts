@@ -40,6 +40,7 @@ test.describe("Quotation tool (real data)", () => {
     tco2: number;
     customer: string;
     option: string;
+    terms: string;
   } | null = null;
 
   test.use({ storageState: STATE.comercial });
@@ -48,7 +49,11 @@ test.describe("Quotation tool (real data)", () => {
     const a = admin();
     const [product, settings, customer] = await Promise.all([
       a.from("products").select("id, gwp_ar4").eq("name", "R-410A").single(),
-      a.from("settings").select("quota_fee_eur_per_t, igf_eur_per_t").eq("id", 1).single(),
+      a
+        .from("settings")
+        .select("quota_fee_eur_per_t, igf_eur_per_t, sale_terms_es")
+        .eq("id", 1)
+        .single(),
       a
         .from("companies")
         .select("name, market")
@@ -77,6 +82,7 @@ test.describe("Quotation tool (real data)", () => {
         tco2: (2080 * gwp * p) / 1000,
         customer: customer.data.name,
         option: `${customer.data.name} · ${customer.data.market}`,
+        terms: settings.data?.sale_terms_es ?? "",
       };
     }
 
@@ -157,6 +163,16 @@ test.describe("Quotation tool (real data)", () => {
     await expect(page.getByTestId("quote-freight")).toHaveValue("0");
     await expect(page.getByTestId("quote-freight-hint")).toHaveText("Incluidos");
 
+    // general terms: the company's text, changed for this offer only, and restorable
+    const terms = page.getByTestId("quote-terms");
+    await expect(terms).toHaveValue(e.terms);
+    await terms.fill("temporal");
+    await expect(page.getByTestId("quote-terms-edited")).toBeVisible();
+    await page.getByTestId("quote-terms-reset").click();
+    await expect(terms).toHaveValue(e.terms);
+    const ownTerms = `Condiciones e2e ${tag}\nPago a 30 días.`;
+    await terms.fill(ownTerms);
+
     const pdf = await download(page, () => page.getByTestId("quote-pdf").click());
     expect(pdf.buf.subarray(0, 5).toString()).toBe("%PDF-");
     const text = (await pdfPages(pdf.buf)).join("\n");
@@ -174,6 +190,9 @@ test.describe("Quotation tool (real data)", () => {
       `12L: 208 × 50 € = ${n(10400, 0)} €`,
       "Portes",
       "Incluidos",
+      "Condiciones generales de venta",
+      `Condiciones e2e ${tag}`,
+      "Pago a 30 días.",
     ])
       expect(text).toContain(s);
     // no amounts or totals in the offer: only the breakdown
@@ -197,7 +216,7 @@ test.describe("Quotation tool (real data)", () => {
     const { data: q } = await admin()
       .from("quotes")
       .select(
-        "number, freight_eur, quote_lines(sale_id, packages, kg_per_package, pass_fee, charge_igf, sales(status, price, qty, notes))",
+        "number, freight_eur, terms, quote_lines(sale_id, packages, kg_per_package, pass_fee, charge_igf, sales(status, price, qty, notes))",
       )
       .eq("notes", tag)
       .single();
@@ -214,6 +233,7 @@ test.describe("Quotation tool (real data)", () => {
       charge_igf: true,
     });
     expect(q!.freight_eur).toBe(0);
+    expect(q!.terms).toBe(ownTerms);
     expect(sale.notes).toBe(`Oferta ${number}`);
 
     await page.goto("/quotes/offers");

@@ -92,6 +92,7 @@ export async function GET(request: NextRequest) {
       notes: q.notes,
       freightEur: q.freightEur,
       igfPerTonne: params.igfPerTonne,
+      terms: q.terms,
     },
     // as confirmed: the fee and IGF stored with each line
     q.lines.map((l): OfferLineInput => ({
@@ -141,6 +142,7 @@ export async function POST(request: NextRequest) {
       notes: header.notes,
       freightEur: header.freightEur,
       igfPerTonne: params.igfPerTonne,
+      terms: header.terms,
     },
     included.map((l): OfferLineInput => {
       const p = products.get(l.product)!;

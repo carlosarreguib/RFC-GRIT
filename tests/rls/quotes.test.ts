@@ -40,6 +40,7 @@ const header = (company = customer) =>
     expected_date: "2027-03-15",
     notes: "test",
     freight_eur: 30,
+    terms: "  Pago a 60 días.\nPortes según oferta.  ",
   });
 const lines = () =>
   JSON.stringify([
@@ -148,7 +149,7 @@ describe("confirm_quote", () => {
         await q(
           `select l.position, l.format_code, l.base_price::float b, l.pass_fee, l.cn_split, l.qty::float qty,
                   l.packages::float packages, l.kg_per_package::float kgpp, l.charge_igf, l.igf_kg::float igf,
-                  q.freight_eur::float freight
+                  q.freight_eur::float freight, q.terms
            from quote_lines l join quotes q on q.id = l.quote_id where l.quote_id = $1`,
           [res.id],
         )
@@ -185,6 +186,7 @@ describe("confirm_quote", () => {
         charge_igf: true,
         igf: 31.32,
         freight: 30,
+        terms: "Pago a 60 días.\nPortes según oferta.",
       },
     ]);
   });

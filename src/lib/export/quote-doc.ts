@@ -46,6 +46,8 @@ export interface OfferDoc {
   freightEur: number;
   /** IGF rate (€/tCO2eq), for the note */
   igfPerTonne: number;
+  /** general terms and conditions of sale, printed last in light grey; null/empty = none */
+  terms: string | null;
   lines: OfferLine[];
   /** the EU fee / IGF columns appear only when some line charges them */
   showFee: boolean;
@@ -196,6 +198,13 @@ export async function offerWorkbook(doc: OfferDoc, ctx: ExportCtx): Promise<Buff
     if (v instanceof Date) row.getCell(2).numFmt = "dd/mm/yyyy";
   }
   for (const note of offerNotes(doc, ctx)) ws.addRow([note]);
+  const terms = doc.terms?.trim();
+  if (terms) {
+    ws.addRow([]);
+    ws.addRow([t("terms")]).getCell(1).font = { bold: true, color: { argb: "FF9CA3AF" } };
+    for (const line of terms.split(/\r?\n/))
+      ws.addRow([line]).getCell(1).font = { color: { argb: "FF9CA3AF" } };
+  }
   return toBuffer(wb);
 }
 

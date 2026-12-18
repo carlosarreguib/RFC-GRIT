@@ -168,6 +168,12 @@ export function QuoteCalculator(props: {
   const [freightText, setFreightText] = useState<string | null>(() =>
     prefill ? formatNumberRaw(prefill.header.freightEur, locale) : null,
   );
+  /** general terms as edited for this offer; null = the company's text in the offer language */
+  const [termsText, setTermsText] = useState<string | null>(() =>
+    prefill && prefill.header.terms !== ctx.terms[prefill.header.language]
+      ? prefill.header.terms
+      : null,
+  );
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ id: string; number: string; count: number } | null>(null);
@@ -293,6 +299,7 @@ export function QuoteCalculator(props: {
   );
   const freightParsed = freightText === null ? autoFreight : num(freightText);
   const freight = typeof freightParsed === "number" ? freightParsed : null;
+  const terms = termsText ?? ctx.terms[header.language];
   const formatLabel = (code: string) => {
     const f = ctx.formats.find((x) => x.code === code);
     return f ? (locale === "en" ? f.labelEn : f.labelEs) : code;
@@ -336,6 +343,7 @@ export function QuoteCalculator(props: {
         expectedDate: header.expectedDate,
         notes: header.notes.trim() || null,
         freightEur: freight ?? 0,
+        terms: terms.trim(),
       },
       lines: ls,
     };
@@ -407,6 +415,7 @@ export function QuoteCalculator(props: {
     setError(null);
     setLines([emptyLine()]);
     setFreightText(null);
+    setTermsText(null);
     setHeader((h) => ({ ...h, companyId: "", notes: "" }));
     router.replace("/quotes");
   };
@@ -927,6 +936,52 @@ export function QuoteCalculator(props: {
               </div>
             )}
           </dl>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex flex-row items-start justify-between gap-2">
+          <div className="flex flex-col gap-1">
+            <CardTitle>
+              <label htmlFor={fieldId("terms")}>{t("terms.title")}</label>
+            </CardTitle>
+            <p className="text-muted-foreground text-sm">
+              {ctx.terms[header.language].trim() ? t("terms.hint") : t("terms.none")}
+            </p>
+          </div>
+          {termsText !== null && canEdit && (
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="quote-terms-reset"
+              onClick={() => {
+                setDone(null);
+                setTermsText(null);
+              }}
+            >
+              {t("terms.reset")}
+            </Button>
+          )}
+        </CardHeader>
+        <CardContent>
+          <textarea
+            id={fieldId("terms")}
+            data-testid="quote-terms"
+            rows={8}
+            maxLength={8000}
+            readOnly={!canEdit}
+            className="border-input focus-visible:border-ring focus-visible:ring-ring/50 w-full rounded-lg border bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:ring-3"
+            value={terms}
+            onChange={(e) => {
+              setDone(null);
+              setTermsText(e.target.value);
+            }}
+          />
+          {termsText !== null && (
+            <p className="text-muted-foreground mt-1 text-xs" data-testid="quote-terms-edited">
+              {t("terms.edited")}
+            </p>
+          )}
         </CardContent>
       </Card>
 

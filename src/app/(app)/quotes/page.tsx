@@ -29,6 +29,7 @@ export default async function QuoteCalculatorPage({ searchParams }: PageProps<"/
           expectedDate: q.expectedDate,
           notes: q.notes,
           freightEur: q.freightEur,
+          terms: q.terms ?? "",
         },
         lines: q.lines.map((l) => ({
           product: l.product,

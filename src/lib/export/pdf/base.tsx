@@ -7,6 +7,8 @@ import { PDF_LOGO, PDF_LOGO_SRC } from "./logo";
 export const PDF = {
   text: "#111827",
   muted: "#6b7280",
+  /** lighter than muted: general terms of sale of the offers */
+  faint: "#9ca3af",
   line: "#d1d5db",
   head: "#e5f0d6",
   accent: "#94c257",

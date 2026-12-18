@@ -16,6 +16,8 @@ export const quoteHeaderSchema = z.object({
   notes: z.string().trim().max(500).nullable(),
   /** freight of the whole offer, € (0 = included) */
   freightEur: money,
+  /** general terms and conditions of sale of this offer (the company's text unless changed) */
+  terms: z.string().max(8000),
 });
 
 export const quoteLineSchema = z.object({

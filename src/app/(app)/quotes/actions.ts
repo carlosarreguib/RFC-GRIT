@@ -125,6 +125,7 @@ export async function confirmQuote(input: unknown): Promise<ConfirmQuoteResult> 
       expected_date: d.header.expectedDate,
       notes: d.header.notes,
       freight_eur: d.header.freightEur,
+      terms: d.header.terms,
     },
     p_lines: out,
   });
