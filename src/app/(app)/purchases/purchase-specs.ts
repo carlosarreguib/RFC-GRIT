@@ -17,7 +17,7 @@ export function purchaseSpecs(role: Role): ColSpec<PurchaseRow>[] {
     {
       id: "type",
       label: "type",
-      width: 90,
+      width: 88,
       kind: "combo",
       get: (r) => r.type,
       set: set("type"),
@@ -26,7 +26,7 @@ export function purchaseSpecs(role: Role): ColSpec<PurchaseRow>[] {
     {
       id: "rep",
       label: "rep",
-      width: 55,
+      width: 68,
       kind: "combo",
       get: (r) => r.rep,
       set: set("rep"),
@@ -51,7 +51,7 @@ export function purchaseSpecs(role: Role): ColSpec<PurchaseRow>[] {
     {
       id: "product",
       label: "product",
-      width: 130,
+      width: 118,
       kind: "combo",
       get: (r) => r.product,
       set: set("product"),
@@ -60,16 +60,16 @@ export function purchaseSpecs(role: Role): ColSpec<PurchaseRow>[] {
     {
       id: "reclaimed",
       label: "reclaimed",
-      width: 70,
+      width: 84,
       kind: "bool",
       get: (r) => r.reclaimed,
       set: set("reclaimed"),
     },
-    { id: "qty", label: "qty", width: 100, kind: "number", get: (r) => r.qty, set: set("qty") },
+    { id: "qty", label: "qty", width: 118, kind: "number", get: (r) => r.qty, set: set("qty") },
     {
       id: "origin",
       label: "origin",
-      width: 70,
+      width: 72,
       kind: "combo",
       get: (r) => r.origin,
       set: set("origin"),
@@ -78,7 +78,7 @@ export function purchaseSpecs(role: Role): ColSpec<PurchaseRow>[] {
     {
       id: "supplier",
       label: "supplier",
-      width: 170,
+      width: 290,
       kind: "combo",
       get: (r) => r.supplier,
       set: set("supplier"),
@@ -87,7 +87,7 @@ export function purchaseSpecs(role: Role): ColSpec<PurchaseRow>[] {
     {
       id: "price",
       label: "price",
-      width: 90,
+      width: 118,
       kind: "number",
       get: (r) => r.price,
       decimals: 2,
@@ -96,7 +96,7 @@ export function purchaseSpecs(role: Role): ColSpec<PurchaseRow>[] {
     {
       id: "incoterm",
       label: "incoterm",
-      width: 80,
+      width: 86,
       kind: "combo",
       get: (r) => r.incoterm,
       set: set("incoterm"),
@@ -105,7 +105,7 @@ export function purchaseSpecs(role: Role): ColSpec<PurchaseRow>[] {
     {
       id: "status",
       label: "status",
-      width: 120,
+      width: 110,
       kind: "combo",
       get: (r) => r.status,
       set: set("status"),
@@ -121,13 +121,13 @@ export function purchaseSpecs(role: Role): ColSpec<PurchaseRow>[] {
       set: set("notes"),
     },
     // ---- calculated by the engine
-    calcText("category", "category", 80, (r) => r.category),
+    calcText("category", "category", 92, (r) => r.category),
     calcText("basis", "basis", 90, (r) => r.basis),
-    calcPercent("effProb", "effProb", 80, (r) => r.effProb),
+    calcPercent("effProb", "effProb", 124, (r) => r.effProb),
     calcNumber("amount", "amount", 110, (r) => r.amount, 0),
-    calcNumber("countedKg", "countedKg", 100, (r) => r.countedKg, 0),
-    calcNumber("countedAmount", "countedAmount", 120, (r) => r.countedAmount, 0),
+    calcNumber("countedKg", "countedKg", 106, (r) => r.countedKg, 0),
+    calcNumber("countedAmount", "countedAmount", 144, (r) => r.countedAmount, 0),
     calcNumber("tco2eq", "tco2eq", 90, (r) => r.tco2eq, 0),
-    calcNumber("quotaTco2eq", "quotaTco2eq", 100, (r) => r.quotaTco2eq, 0),
+    calcNumber("quotaTco2eq", "quotaTco2eq", 112, (r) => r.quotaTco2eq, 0),
   ];
 }

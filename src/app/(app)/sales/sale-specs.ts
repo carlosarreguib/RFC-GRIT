@@ -27,7 +27,7 @@ export function saleSpecs(role: Role): ColSpec<SaleRow>[] {
     id,
     label: id,
     issueField: "euPct",
-    width: 80,
+    width: 110,
     kind: "percent" as const,
     get: (r: SaleRow) => r.euPct[product] ?? null,
     set: (r: SaleRow, v: unknown) => ({
@@ -43,7 +43,7 @@ export function saleSpecs(role: Role): ColSpec<SaleRow>[] {
     {
       id: "type",
       label: "type",
-      width: 90,
+      width: 88,
       kind: "combo",
       get: (r) => r.type,
       set: set("type"),
@@ -52,7 +52,7 @@ export function saleSpecs(role: Role): ColSpec<SaleRow>[] {
     {
       id: "rep",
       label: "rep",
-      width: 55,
+      width: 68,
       kind: "combo",
       get: (r) => r.rep,
       set: set("rep"),
@@ -69,7 +69,7 @@ export function saleSpecs(role: Role): ColSpec<SaleRow>[] {
     {
       id: "product",
       label: "product",
-      width: 130,
+      width: 118,
       kind: "combo",
       get: (r) => r.product,
       set: set("product"),
@@ -78,12 +78,12 @@ export function saleSpecs(role: Role): ColSpec<SaleRow>[] {
     {
       id: "reclaimed",
       label: "reclaimed",
-      width: 70,
+      width: 84,
       kind: "bool",
       get: (r) => r.reclaimed,
       set: set("reclaimed"),
     },
-    { id: "qty", label: "qty", width: 100, kind: "number", get: (r) => r.qty, set: set("qty") },
+    { id: "qty", label: "qty", width: 118, kind: "number", get: (r) => r.qty, set: set("qty") },
     {
       id: "market",
       label: "market",
@@ -105,7 +105,7 @@ export function saleSpecs(role: Role): ColSpec<SaleRow>[] {
     {
       id: "price",
       label: "price",
-      width: 90,
+      width: 118,
       kind: "number",
       get: (r) => r.price,
       decimals: 2,
@@ -114,7 +114,7 @@ export function saleSpecs(role: Role): ColSpec<SaleRow>[] {
     {
       id: "incoterm",
       label: "incoterm",
-      width: 80,
+      width: 86,
       kind: "combo",
       get: (r) => r.incoterm,
       set: set("incoterm"),
@@ -123,7 +123,7 @@ export function saleSpecs(role: Role): ColSpec<SaleRow>[] {
     {
       id: "status",
       label: "status",
-      width: 120,
+      width: 110,
       kind: "combo",
       get: (r) => r.status,
       set: set("status"),
@@ -134,7 +134,7 @@ export function saleSpecs(role: Role): ColSpec<SaleRow>[] {
     {
       id: "aerosolPct",
       label: "aerosolPct",
-      width: 90,
+      width: 110,
       kind: "percent",
       get: (r) => r.aerosolPct,
       set: set("aerosolPct"),
@@ -151,17 +151,17 @@ export function saleSpecs(role: Role): ColSpec<SaleRow>[] {
     },
     // ---- calculated by the engine
     calcText("channel", "channel", 90, (r) => r.channel),
-    calcText("category", "category", 80, (r) => r.category),
+    calcText("category", "category", 92, (r) => r.category),
     calcText("productKey", "productKey", 130, (r) => r.productKey),
     calcText("basis", "basis", 90, (r) => r.basis),
-    calcPercent("effProb", "effProb", 80, (r) => r.effProb),
+    calcPercent("effProb", "effProb", 124, (r) => r.effProb),
     calcNumber("amount", "amount", 110, (r) => r.amount, 0),
-    calcNumber("weightedAmount", "weightedAmount", 120, (r) => r.weightedAmount, 0),
-    calcNumber("countedKg", "countedKg", 100, (r) => r.countedKg, 0),
-    calcNumber("countedAmount", "countedAmount", 120, (r) => r.countedAmount, 0),
-    calcText("salesOrigin", "salesOrigin", 90, (r) => r.salesOrigin),
+    calcNumber("weightedAmount", "weightedAmount", 132, (r) => r.weightedAmount, 0),
+    calcNumber("countedKg", "countedKg", 106, (r) => r.countedKg, 0),
+    calcNumber("countedAmount", "countedAmount", 144, (r) => r.countedAmount, 0),
+    calcText("salesOrigin", "salesOrigin", 112, (r) => r.salesOrigin),
     calcNumber("cost", "cost", 100, (r) => r.cost, 0),
     calcNumber("margin", "margin", 100, (r) => r.margin, 0),
-    calcPercent("marginPct", "marginPct", 80, (r) => r.marginPct),
+    calcPercent("marginPct", "marginPct", 86, (r) => r.marginPct),
   ];
 }
