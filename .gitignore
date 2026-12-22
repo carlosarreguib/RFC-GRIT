@@ -58,3 +58,6 @@ next-env.d.ts
 /.agents/
 /.claude/
 /skills-lock.json
+
+# private prompt to rebuild the platform (not part of the repo)
+/docs/PROMPT plataforma comercial GRIT.md
