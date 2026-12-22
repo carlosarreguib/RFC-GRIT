@@ -19,6 +19,7 @@ export type Database = {
           country: string | null
           created_at: string
           id: string
+          default_channel: Database["public"]["Enums"]["channel_kind"] | null
           market: string | null
           name: string
           role: Database["public"]["Enums"]["company_role"] | null
@@ -29,6 +30,7 @@ export type Database = {
           country?: string | null
           created_at?: string
           id?: string
+          default_channel?: Database["public"]["Enums"]["channel_kind"] | null
           market?: string | null
           name: string
           role?: Database["public"]["Enums"]["company_role"] | null
@@ -38,6 +40,7 @@ export type Database = {
           country?: string | null
           created_at?: string
           id?: string
+          default_channel?: Database["public"]["Enums"]["channel_kind"] | null
           market?: string | null
           name?: string
           role?: Database["public"]["Enums"]["company_role"] | null
@@ -608,6 +611,7 @@ export type Database = {
           eu_pct_by_component: NonNullable<Json>
           id: string
           incoterm: string | null
+          channel: Database["public"]["Enums"]["channel_kind"] | null
           market: string | null
           notes: string | null
           price: number | null
@@ -631,6 +635,7 @@ export type Database = {
           eu_pct_by_component?: NonNullable<Json>
           id?: string
           incoterm?: string | null
+          channel?: Database["public"]["Enums"]["channel_kind"] | null
           market?: string | null
           notes?: string | null
           price?: number | null
@@ -653,6 +658,7 @@ export type Database = {
           eu_pct_by_component?: NonNullable<Json>
           id?: string
           incoterm?: string | null
+          channel?: Database["public"]["Enums"]["channel_kind"] | null
           market?: string | null
           notes?: string | null
           price?: number | null

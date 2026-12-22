@@ -42,6 +42,7 @@ export async function saveSale(
     reclaimed: w.reclaimed,
     qty: w.qty,
     market: w.market,
+    channel: w.channel || null,
     customer_id: w.customer ? (lookups.companyId.get(w.customer) ?? null) : null,
     price: w.price,
     incoterm: w.incoterm,

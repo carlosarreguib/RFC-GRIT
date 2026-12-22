@@ -46,7 +46,7 @@ export function validatePurchaseRow(
 }
 
 export function validateSaleRow(row: SaleRow, data: ValidationData, refs: RefSets): FieldIssue[] {
-  const out = validateSale(row, envFromData(data));
+  const out = validateSale({ ...row, channel: row.channel || null }, envFromData(data));
   unknown(out, "product", row.product, refs.products);
   unknown(out, "customer", row.customer, refs.companies);
   unknown(out, "rep", row.rep, refs.reps);

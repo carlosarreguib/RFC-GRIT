@@ -88,3 +88,8 @@ Lecciones: `DataSheetGrid` (por defecto) es la variante **estática** y congela 
 - Un único texto de la empresa, igual para todos los clientes, en español y en inglés: lo guarda un admin en Configuración → Ofertas (migración `20261218000006`).
 - En la calculadora sale al final, ya relleno con el texto del idioma de la oferta. Solo para una operación puntual, el usuario lo cambia en esa oferta (no cambia el de la empresa) y puede restablecerlo. Al cambiar el idioma, si no se ha tocado, pasa al del otro idioma.
 - PDF y Excel: al final, título y texto en gris claro, respetando los saltos de línea. La oferta confirmada guarda su texto (`quotes.terms`) y se regenera con él.
+
+## Canal por línea de venta (2026-12-22)
+- Un cliente de ES/PT puede comprar como Distribution o como Integration, así que el canal deja de depender solo del mercado. Migración `20261222000001`.
+- `sales.channel` (editable en la rejilla de Ventas, junto a Mercado) y `companies.default_channel` (Empresas, columna Canal): al elegir el cliente en una línea se propone su canal; se puede cambiar.
+- Si una línea no tiene canal (pegada desde Excel, creada por una oferta confirmada), el motor usa el canal del mercado. La migración rellenó todas las ventas y empresas existentes con el canal de su mercado, así que las cifras no cambian.

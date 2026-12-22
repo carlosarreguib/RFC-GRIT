@@ -81,7 +81,7 @@ export function inRange(year: number | null, range: GridRange, currentMonth: str
 
 export function buildMasters(
   r: EngineResult,
-  companies: Array<{ name: string; role: string | null }>,
+  companies: GridMasters["companies"],
   reps: string[],
   incoterms: string[],
 ): GridMasters {

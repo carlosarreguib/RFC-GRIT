@@ -25,8 +25,8 @@ export interface ProductMaster {
 
 export interface GridMasters {
   products: ProductMaster[];
-  /** every company with its role */
-  companies: Array<{ name: string; role: string | null }>;
+  /** every company with its role and the channel proposed on its sale lines */
+  companies: Array<{ name: string; role: string | null; defaultChannel?: Channel | null }>;
   reps: string[];
   statuses: StatusDef[];
   markets: MarketDef[];
@@ -87,8 +87,9 @@ export interface SaleRow {
   euPct: Record<string, number | null>;
   aerosolPct: number | null;
   notes: string | null;
-  // calculated by the engine (read-only)
+  /** editable; "" = the market's channel (the engine returns the effective one) */
   channel: Channel | "";
+  // calculated by the engine (read-only)
   category: Category | "";
   productKey: string;
   basis: Basis | "";

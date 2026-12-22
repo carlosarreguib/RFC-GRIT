@@ -101,6 +101,19 @@ describe("R5 – counted kg and forecast consumption", () => {
     expect(r.sales[0]!.countedKg).toBe(1000);
   });
 
+  it("the line's own channel overrides the market's", () => {
+    const r = run({
+      sales: [
+        fc(1000),
+        sale({ qty: 400, channel: "Distribution" }), // ES/PT market sold as Distribution
+        sale({ qty: 300, market: "EU", channel: "Integration" }),
+      ],
+    });
+    expect(r.sales.map((l) => l.channel)).toEqual(["Integration", "Distribution", "Integration"]);
+    // only the EU line sold as Integration consumes the Integration forecast
+    expect(r.sales[0]!.countedKg).toBe(700);
+  });
+
   it("expired forecasts (month before currentMonth) count 0", () => {
     const r = run(
       { sales: [fc(1000, { date: "2027-02-10" }), fc(1000, { date: "2027-03-10" })] },

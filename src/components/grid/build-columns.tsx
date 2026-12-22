@@ -119,7 +119,9 @@ export function buildColumns<R extends BaseRow>(
     const label = labelOf(spec);
     const identity = {
       get: spec.get as (r: R) => unknown,
-      set: (spec.set ?? ((r: R) => r)) as Accessor<R>["set"],
+      set: (spec.set
+        ? (r: R, v: unknown) => spec.set!(r, v, ctx)
+        : (r: R) => r) as Accessor<R>["set"],
     };
     const base: Partial<Column<R, unknown, string>> = {
       id: spec.id,

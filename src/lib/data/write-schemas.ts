@@ -36,6 +36,8 @@ export const saleWriteSchema = z.object({
   reclaimed: z.boolean(),
   qty: money.nullable(),
   market: text.nullable(),
+  // "" = not set (the market's channel applies)
+  channel: z.enum(["Integration", "Distribution", ""]).nullable(),
   customer: text.nullable(),
   price: money.nullable(),
   incoterm: text.nullable(),

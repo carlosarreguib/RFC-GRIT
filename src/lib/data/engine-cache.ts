@@ -58,12 +58,16 @@ export const getEngineResult = cache(async (): Promise<EngineResult> => {
 export async function loadGridLists() {
   const supabase = await createClient();
   const [companies, reps, incoterms] = await Promise.all([
-    supabase.from("companies").select("name, role").order("name"),
+    supabase.from("companies").select("name, role, default_channel").order("name"),
     supabase.from("reps").select("code").eq("active", true).order("code"),
     supabase.from("incoterms").select("code").order("code"),
   ]);
   return {
-    companies: (companies.data ?? []).map((c) => ({ name: c.name, role: c.role })),
+    companies: (companies.data ?? []).map((c) => ({
+      name: c.name,
+      role: c.role,
+      defaultChannel: c.default_channel,
+    })),
     reps: (reps.data ?? []).map((r) => r.code),
     incoterms: (incoterms.data ?? []).map((i) => i.code),
   };

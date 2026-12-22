@@ -158,6 +158,7 @@ export async function loadEngineInput(supabase: Client): Promise<EngineInput> {
     reclaimed: l.reclaimed,
     qty: l.qty,
     market: l.market,
+    channel: l.channel,
     customer: l.customer_id ? (companyName.get(l.customer_id) ?? null) : null,
     price: l.price,
     incoterm: l.incoterm,

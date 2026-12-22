@@ -14,7 +14,7 @@ Unidades: kg en las líneas; **t (mT) = kg / 1000** en el RFC; precios y WAC en 
 - **Posición de stock**: unidad de inventario. Producto de stock + origen (solo para HFC con split EU/CN) o grado (refrigerante / aerosol en R-1234ze).
 - **WAC**: coste medio ponderado móvil por posición y mes.
 - **Reclaimed (Rec.)**: producto reciclado. En ventas, la *product key* añade " (Rec.)".
-- **Canal**: derivado del mercado (ES/PT → Integration; EU y Non-EU → Distribution).
+- **Canal**: propio de cada línea de venta (`sales.channel`, Integration o Distribution). Al elegir el cliente se propone su canal predeterminado (`companies.default_channel`), editable. Si la línea no tiene canal, se usa el del mercado (ES/PT → Integration; EU y Non-EU → Distribution). Cambio de 2026-12-22.
 
 ---
 
@@ -33,7 +33,7 @@ Unidades: kg en las líneas; **t (mT) = kg / 1000** en el RFC; precios y WAC en 
 
 ### 1.2 Otras listas
 - Tipos de compra: `Purchase`, `Opening`, `Adjustment`. Tipos de venta: `Sale`, `Adjustment`.
-- Mercados → canal: `ES/PT` → `Integration`; `EU` → `Distribution`; `Non-EU` → `Distribution`.
+- Mercados → canal por defecto (solo si la línea no tiene canal propio): `ES/PT` → `Integration`; `EU` → `Distribution`; `Non-EU` → `Distribution`.
 - Orígenes: `EU`, `CN`.
 - Comerciales (reps): `FM`, `JT`, `MM`, `CA` (editable).
 - Incoterms: `DAP`, `DDP`, `FCA`, `CPT`, `CIF`, `EXW`, `FOB`.

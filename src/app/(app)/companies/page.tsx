@@ -12,7 +12,10 @@ export default async function CompaniesPage() {
   const t = await getTranslations();
   const supabase = await createClient();
   const [companies, markets] = await Promise.all([
-    supabase.from("companies").select("id, name, role, market, country").order("name"),
+    supabase
+      .from("companies")
+      .select("id, name, role, market, default_channel, country")
+      .order("name"),
     supabase.from("markets").select("name, channel").order("name"),
   ]);
   return (

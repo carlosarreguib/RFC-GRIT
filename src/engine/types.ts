@@ -69,6 +69,8 @@ export interface SaleInput {
   reclaimed: boolean;
   qty: number | null;
   market: string | null;
+  /** the line's channel; null/absent = the market's channel */
+  channel?: Channel | null;
   customer: string | null;
   price: number | null;
   incoterm: string | null;
@@ -135,7 +137,8 @@ export interface PurchaseLine extends PurchaseInput {
 
 export type SalesOrigin = "EU" | "CN" | "Mixed" | "n/a";
 
-export interface SaleLine extends SaleInput {
+export interface SaleLine extends Omit<SaleInput, "channel"> {
+  /** effective channel: the line's own, else the market's */
   channel: Channel | "";
   category: Category | "";
   productKey: string;

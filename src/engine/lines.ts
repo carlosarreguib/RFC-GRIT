@@ -205,7 +205,9 @@ function euShare(line: SaleInput, component: string, comp: Product): number {
 export function computeSaleLines(inputs: SaleInput[], ctx: Ctx): SaleLine[] {
   const pre = inputs.map((l) => {
     const monthKey = l.date ? monthKeyOf(l.date) : null;
-    const channel: Channel | "" = (l.market ? ctx.markets.get(l.market)?.channel : undefined) ?? "";
+    // the line's own channel wins; otherwise the market's (DOMAIN_RULES §1)
+    const channel: Channel | "" =
+      l.channel ?? (l.market ? ctx.markets.get(l.market)?.channel : undefined) ?? "";
     const effProb = effectiveProbability(l.prob, l.status, ctx);
     const basis = basisOf(l.type, l.status, effProb, ctx);
     return { l, monthKey, channel, effProb, basis };

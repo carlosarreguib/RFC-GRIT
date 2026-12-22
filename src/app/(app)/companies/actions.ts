@@ -11,6 +11,7 @@ const schema = z.object({
   name: z.string().trim().min(1).max(200),
   role: z.enum(["Customer", "Supplier", "Both"]).nullable(),
   market: z.string().min(1).max(50).nullable(),
+  default_channel: z.enum(["Integration", "Distribution"]).nullable(),
   country: z.string().trim().min(1).max(100).nullable(),
 });
 
@@ -21,12 +22,15 @@ export async function saveCompany(input: unknown, isNew: boolean): Promise<Actio
   if (!(await userWithRole(WRITERS))) return { ok: false, error: "forbidden" };
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
-  const { id, name, role, market, country } = parsed.data;
+  const { id, name, role, market, default_channel, country } = parsed.data;
 
   const supabase = await createClient();
   const { error } = isNew
-    ? await supabase.from("companies").insert({ name, role, market, country })
-    : await supabase.from("companies").update({ name, role, market, country }).eq("id", id);
+    ? await supabase.from("companies").insert({ name, role, market, default_channel, country })
+    : await supabase
+        .from("companies")
+        .update({ name, role, market, default_channel, country })
+        .eq("id", id);
   return error ? { ok: false, error: mapDbError(error) } : { ok: true };
 }
 

@@ -94,12 +94,29 @@ export function saleSpecs(role: Role): ColSpec<SaleRow>[] {
       options: (c) => c.masters.markets.map((m) => m.name),
     },
     {
+      id: "channel",
+      label: "channel",
+      width: 110,
+      kind: "combo",
+      // not in the Excel's column order: pasting leaves it empty and the market's channel applies
+      paste: false,
+      get: (r) => r.channel || null,
+      set: (r, v) => ({ ...r, channel: (v as SaleRow["channel"] | null) ?? "" }),
+      options: () => ["Integration", "Distribution"],
+    },
+    {
       id: "customer",
       label: "customer",
       width: 190,
       kind: "combo",
       get: (r) => r.customer,
-      set: set("customer"),
+      // a new customer proposes its default channel (still editable)
+      set: (r, v, ctx) => {
+        const customer = (v as string | null) ?? null;
+        if (customer === r.customer) return r;
+        const def = ctx?.masters.companies.find((x) => x.name === customer)?.defaultChannel;
+        return { ...r, customer, channel: def ?? r.channel };
+      },
       options: (c) => c.masters.companies.filter((x) => x.role !== "Supplier").map((x) => x.name),
     },
     {
@@ -150,7 +167,6 @@ export function saleSpecs(role: Role): ColSpec<SaleRow>[] {
       set: set("notes"),
     },
     // ---- calculated by the engine
-    calcText("channel", "channel", 90, (r) => r.channel),
     calcText("category", "category", 92, (r) => r.category),
     calcText("productKey", "productKey", 130, (r) => r.productKey),
     calcText("basis", "basis", 90, (r) => r.basis),

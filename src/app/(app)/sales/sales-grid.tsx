@@ -57,7 +57,10 @@ export function SalesGrid({
   onlyInvalid?: boolean;
 }) {
   const specs = useMemo(() => saleSpecs(role), [role]);
-  const pasteColumns = useMemo(() => specs.filter((s) => s.kind !== "calc"), [specs]);
+  const pasteColumns = useMemo(
+    () => specs.filter((s) => s.kind !== "calc" && s.paste !== false),
+    [specs],
+  );
   const allowed = PERMISSIONS.saleTypes[role];
   const validate = (row: SaleRow, ctx: GridCtx) =>
     validateSaleRow(row, ctx.masters.validation, refsOf(ctx.masters));

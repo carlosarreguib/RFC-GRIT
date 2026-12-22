@@ -29,8 +29,8 @@ export interface ColSpec<R extends BaseRow> {
   kind: ColKind;
   /** value shown / edited */
   get: (r: R) => unknown;
-  /** returns the row with the value replaced (editable columns) */
-  set?: (r: R, v: unknown) => R;
+  /** returns the row with the value replaced (editable columns); may fill dependent fields */
+  set?: (r: R, v: unknown, ctx?: GridCtx) => R;
   /** combos: allowed values */
   options?: (ctx: GridCtx, r?: R) => readonly string[];
   /** decimals when displaying numbers */
