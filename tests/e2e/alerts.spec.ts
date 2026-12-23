@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import type { Database } from "../../src/types/database";
 import { ui } from "./expected";
 import { saveSession } from "./session";
@@ -13,6 +13,12 @@ const STATE = "test-results/auth-alerts-consulta.json";
 const pendingAlerts = ui.alerts.filter((a) => a.pendingInventory);
 const realAlerts = ui.alerts.filter((a) => !a.pendingInventory);
 const posicion = (count: number) => (count === 1 ? "posición" : "posiciones");
+// the banner fetches /api/alerts after the page loads: wait for it before checking what it shows
+const gotoAndWaitAlerts = async (page: Page, path: string) => {
+  const res = page.waitForResponse((r) => r.url().endsWith("/api/alerts"), { timeout: 60_000 });
+  await page.goto(path);
+  await res;
+};
 
 /** Phase 9 acceptance: stock-break alerts are shown inside the app (no e-mail). */
 test.describe("in-app stock alerts (real data, current month pinned to 2026-12)", () => {
@@ -54,8 +60,13 @@ test.describe("in-app stock alerts (real data, current month pinned to 2026-12)"
   test("with the real data the breaks of positions without loaded stock show up as pending inventory, in a softer notice", async ({
     page,
   }) => {
-    await page.goto("/purchases");
+    await gotoAndWaitAlerts(page, "/purchases");
     const pending = page.getByTestId("stock-alerts-pending");
+    if (pendingAlerts.length === 0) {
+      await expect(pending).toHaveCount(0);
+      if (realAlerts.length === 0) await expect(page.getByTestId("stock-alerts")).toHaveCount(0);
+      return;
+    }
     await expect(pending).toBeVisible({ timeout: 60_000 });
     await expect(pending).toContainText(
       `${pendingAlerts.length} ${posicion(pendingAlerts.length)} con rotura prevista ${
@@ -75,9 +86,30 @@ test.describe("in-app stock alerts (real data, current month pinned to 2026-12)"
     page,
     browser,
   }) => {
-    for (const path of ["/dashboard", "/rfc", "/sales", "/companies"]) {
-      await page.goto(path);
-      await expect(page.getByTestId("stock-alerts-pending")).toBeVisible({ timeout: 60_000 });
+    // with no break in the real data, make one (removed again at the end of this test)
+    const temp = ui.alerts.length === 0 ? `${tag}-banner` : null;
+    if (temp) {
+      const a = admin();
+      const ze = (await a.from("products").select("id").eq("name", "R-1234ze").single()).data!.id;
+      const { error } = await a.from("sales").insert({
+        type: "Sale",
+        product_id: ze,
+        qty: 5000,
+        date: "2027-06-15",
+        status: "Delivered",
+        market: "ES/PT",
+        price: 10,
+        notes: temp,
+      });
+      expect(error).toBeNull();
+    }
+    try {
+      for (const path of ["/dashboard", "/rfc", "/sales", "/companies"]) {
+        await page.goto(path);
+        await expect(page.getByTestId("stock-alerts")).toBeVisible({ timeout: 60_000 });
+      }
+    } finally {
+      if (temp) await admin().from("sales").delete().eq("notes", temp);
     }
     const anon = await browser.newContext({ storageState: undefined });
     const login = await anon.newPage();
@@ -117,7 +149,9 @@ test.describe("in-app stock alerts (real data, current month pinned to 2026-12)"
     await expect(item).toContainText("-4,000 t");
     await expect(real.getByRole("link", { name: "Ver el RFC" })).toHaveAttribute("href", "/rfc");
     // the pending ones are still reported, apart
-    await expect(page.getByTestId("stock-alerts-pending")).toBeVisible();
+    await expect(page.getByTestId("stock-alerts-pending")).toHaveCount(
+      pendingAlerts.length ? 1 : 0,
+    );
 
     // collapse: the details hide, the choice survives a reload (stored in this browser only)
     const toggle = real.getByRole("button", { name: "Ocultar detalle" });
@@ -146,8 +180,10 @@ test.describe("in-app stock alerts (real data, current month pinned to 2026-12)"
 
   test("once the break disappears the red alert goes away", async ({ page }) => {
     await admin().from("sales").delete().like("notes", `${tag}%`);
-    await page.goto("/rfc");
-    await expect(page.getByTestId("stock-alerts-pending")).toBeVisible({ timeout: 60_000 });
+    await gotoAndWaitAlerts(page, "/rfc");
+    await expect(page.getByTestId("stock-alerts-pending")).toHaveCount(
+      pendingAlerts.length ? 1 : 0,
+    );
     if (realAlerts.length === 0) await expect(page.getByTestId("stock-alerts-real")).toHaveCount(0);
     else await expect(page.getByTestId("alert-R-1234ze")).toHaveCount(0);
   });
