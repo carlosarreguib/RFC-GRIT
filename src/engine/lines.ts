@@ -1,5 +1,6 @@
 import type { Ctx } from "./context";
 import { monthKeyOf, monthOf, yearOf } from "./dates";
+import { productKey } from "./product-key";
 import type {
   Basis,
   Channel,
@@ -273,7 +274,7 @@ export function computeSaleLines(inputs: SaleInput[], ctx: Ctx): SaleLine[] {
       ...l,
       channel,
       category: product?.category ?? "",
-      productKey: l.product + (l.reclaimed ? " (Rec.)" : ""),
+      productKey: productKey(l.product, l.reclaimed),
       monthKey,
       year: l.date ? yearOf(l.date) : null,
       month: l.date ? monthOf(l.date) : null,

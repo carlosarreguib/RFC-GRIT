@@ -1,9 +1,10 @@
+import { isRegenerated } from "@/engine";
+
 /**
  * Regenerated products are their own products named "<virgin> Reg" (e.g. "R-404A Reg"), with
  * their own stock and cost (decision 2026-12-23). Choosing one in a grid ticks "reclaimed".
  */
-export const isRegenerated = (product: string | null | undefined): boolean =>
-  !!product && / Reg$/.test(product);
+export { isRegenerated };
 
 /**
  * The row after its product changes: a regenerated product ticks "reclaimed"; going from a

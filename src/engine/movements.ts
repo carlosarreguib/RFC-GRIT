@@ -1,3 +1,4 @@
+import { productKey } from "./product-key";
 import type { Movement, PurchaseLine, SaleLine } from "./types";
 
 /** DOMAIN_RULES §5.1 – one row per purchase/sale line, sorted by date (stable). */
@@ -15,7 +16,7 @@ export function buildMovements(purchases: PurchaseLine[], sales: SaleLine[]): Mo
       year: l.year!,
       month: l.month!,
       product: l.product,
-      productKey: l.product + (l.reclaimed ? " (Rec.)" : ""),
+      productKey: productKey(l.product, l.reclaimed),
       category: l.category,
       reclaimed: l.reclaimed,
       company: l.supplier,

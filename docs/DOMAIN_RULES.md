@@ -13,7 +13,7 @@ Unidades: kg en las líneas; **t (mT) = kg / 1000** en el RFC; precios y WAC en 
 - **Counted kg**: kg que realmente cuentan para stock, importes contados y cuota.
 - **Posición de stock**: unidad de inventario. Producto de stock + origen (solo para HFC con split EU/CN) o grado (refrigerante / aerosol en R-1234ze).
 - **WAC**: coste medio ponderado móvil por posición y mes.
-- **Reclaimed (Rec.)**: producto reciclado. En ventas, la *product key* añade " (Rec.)".
+- **Reclaimed (Rec.)**: producto reciclado. En ventas, la *product key* añade " (Rec.)", salvo en los productos regenerados "R-xxx Reg", cuyo nombre ya lo indica (2026-12-23).
 - **Canal**: propio de cada línea de venta (`sales.channel`, Integration o Distribution). Al elegir el cliente se propone su canal predeterminado (`companies.default_channel`), editable. Si la línea no tiene canal, se usa el del mercado (ES/PT → Integration; EU y Non-EU → Distribution). Cambio de 2026-12-22.
 
 ---
@@ -225,7 +225,7 @@ Filtros: Year (sin All), Origin (All/EU/CN), Category, Product, Supplier, View (
 ## 7. Sales Forecast (calendario de ventas)
 Filtros: Year, Channel, Market, Category, Product, Customer, Sales rep, Reclaimed, View. Solo type Sale; valores = counted_kg.
 - Tabla por canal (Distribution, Integration, Total, "de las cuales recicladas") × 12 meses + total.
-- Calendario por product key (los reciclados como "R-xxx (Rec.)"), ordenado por categoría y nombre, 12 meses + total.
+- Calendario por product key (los reciclados como "R-xxx (Rec.)"; los regenerados como "R-xxx Reg", sin "(Rec.)"), ordenado por categoría y nombre, 12 meses + total.
 - Mismo formato de mes actual / futuro.
 
 ---

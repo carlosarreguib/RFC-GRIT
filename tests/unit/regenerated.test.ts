@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { productKey } from "@/engine";
 import { isRegenerated, withProduct } from "@/lib/data/regenerated";
 
 describe("regenerated products (R-xxx Reg)", () => {
@@ -21,5 +22,12 @@ describe("regenerated products (R-xxx Reg)", () => {
     expect(withProduct(rec, "R-407C").reclaimed).toBe(true);
     const unticked = { product: "R-404A Reg", reclaimed: false };
     expect(withProduct(unticked, "R-404A Reg")).toBe(unticked);
+  });
+
+  it('the product key does not add "(Rec.)" to a regenerated product (its name already says it)', () => {
+    expect(productKey("R-404A", true)).toBe("R-404A (Rec.)");
+    expect(productKey("R-404A", false)).toBe("R-404A");
+    expect(productKey("R-404A Reg", true)).toBe("R-404A Reg");
+    expect(productKey("R-404A Reg", false)).toBe("R-404A Reg");
   });
 });

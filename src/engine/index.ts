@@ -64,6 +64,7 @@ export function runEngine(input: EngineInput, options: EngineOptions): EngineRes
 
 export * from "./types";
 export * from "./dates";
+export { isRegenerated, productKey } from "./product-key";
 export { stockAlerts } from "./alerts";
 export { closeProposal, closeReview } from "./yearclose";
 export type { CloseProposal, CloseProposalItem, ReviewIssues } from "./yearclose";
