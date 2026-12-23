@@ -101,7 +101,7 @@ export async function offerPdf(doc: OfferDoc, ctx: ExportCtx): Promise<Buffer> {
           ))}
         </View>
 
-        <PdfTable columns={columns} rows={rows} fontSize={8.5} rowHeight={16} />
+        <PdfTable columns={columns} rows={rows} fontSize={8.5} rowHeight={16} sizing="flex" />
         <View style={{ marginTop: 10, marginBottom: 8 }}>
           {extras.map(([k, v], i) => (
             <View key={i} style={{ flexDirection: "row", marginBottom: 2 }}>

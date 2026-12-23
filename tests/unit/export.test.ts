@@ -1,3 +1,4 @@
+import { getDocumentProxy } from "unpdf";
 import { describe, expect, it } from "vitest";
 import { dashboard, purchaseForecast, salesForecast } from "@/engine";
 import { purchaseSpecs } from "@/app/(app)/purchases/purchase-specs";
@@ -7,6 +8,7 @@ import { dashboardFilterList } from "@/lib/export/filters-text";
 import { gridWorkbook } from "@/lib/export/grid-xlsx";
 import { dashboardPdf } from "@/lib/export/pdf/dashboard-pdf";
 import { purchaseForecastPdf, salesForecastPdf } from "@/lib/export/pdf/forecast-pdf";
+import { CONTENT_W, fitTable, textWidth, type PdfColumn } from "@/lib/export/pdf/base";
 import { rfcPdf } from "@/lib/export/pdf/rfc-pdf";
 import {
   dashboardWorkbook,
@@ -190,7 +192,7 @@ describe("Excel exports", () => {
   });
 });
 
-describe("PDF exports (A4 landscape, header with app, user and time)", () => {
+describe("PDF exports (A4 portrait, header with app, user and time)", () => {
   const ctx = exportCtx("es");
 
   it("RFC report", async () => {
@@ -228,13 +230,58 @@ describe("PDF exports (A4 landscape, header with app, user and time)", () => {
       await pdfPages(await purchaseForecastPdf(pf, 2027, r.currentMonth, [["Año", "2027"]], ctx))
     ).join("\n");
     expect(all).toContain("Purchase Forecast 2027");
-    expect(all).toContain(ctx.f.nMax(pf.byOrigin.Total.total, 1));
+    expect(all).toContain(ctx.f.n(pf.byOrigin.Total.total, 0));
     const sf = salesForecast(r.movements, { year: 2027 });
     const all2 = (await pdfPages(await salesForecastPdf(sf, 2027, r.currentMonth, [], ctx))).join(
       "\n",
     );
     expect(all2).toContain("Sales Forecast 2027");
     expect(all2).toContain("de las cuales recicladas");
+  });
+
+  it("every report is A4 portrait", async () => {
+    const pf = purchaseForecast(r.movements, r.ctx.products, r.zeProducts, r.input.settings, {
+      year: 2027,
+    });
+    const sf = salesForecast(r.movements, { year: 2027 });
+    for (const buf of [
+      await rfcPdf(r, ctx),
+      await dashboardPdf(r, d, dashboardFilterList({ year: 2027 }, ctx.t), ctx),
+      await purchaseForecastPdf(pf, 2027, r.currentMonth, [], ctx),
+      await salesForecastPdf(sf, 2027, r.currentMonth, [], ctx),
+    ]) {
+      const doc = await getDocumentProxy(new Uint8Array(buf));
+      for (let i = 1; i <= doc.numPages; i++) {
+        const [, , w, h] = (await doc.getPage(i)).view;
+        expect([Math.round(w!), Math.round(h!)]).toEqual([595, 842]);
+      }
+    }
+  });
+
+  it("a 12-month table fits the portrait content width without wrapping its figures", () => {
+    const cols: PdfColumn[] = [
+      { header: "Posición" },
+      ...Array.from({ length: 12 }, (_, i) => ({
+        header: ctx.f.monthShort(2027, i + 1),
+        align: "right" as const,
+      })),
+      { header: "Primera rotura", align: "right" },
+      { header: "Stock mínimo", align: "right" },
+      { header: "Mes del mínimo", align: "right" },
+    ];
+    const row = [
+      "R-1234ze (aerosol) CN",
+      ...Array(12).fill("-1.234,5"),
+      "ene 27",
+      "-1.234,5",
+      "dic 27",
+    ];
+    const fit = fitTable(cols, [row, row], CONTENT_W, 7, true);
+    expect(fit.widths.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(CONTENT_W + 0.01);
+    expect(fit.fontSize).toBeGreaterThanOrEqual(5.5);
+    // every figure fits its column (2 pt of padding on each side)
+    for (let i = 1; i < row.length; i++)
+      expect(textWidth(row[i]!, fit.fontSize) + 4).toBeLessThanOrEqual(fit.widths[i]!);
   });
 
   it("works in English", async () => {

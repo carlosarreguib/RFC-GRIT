@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Download, type Page } from "@playwright/test";
 import { pdfPages, readWorkbook, rowValues } from "../unit/export-helpers";
 import type { Database } from "../../src/types/database";
-import { n, nMax, ui } from "./expected";
+import { n, ui } from "./expected";
 import { pageFor, saveSession } from "./session";
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -117,10 +117,12 @@ test.describe("Excel and PDF exports (real data, current month pinned to 2026-12
 
     const p = await download(page, () => page.getByTestId("export-pdf").click());
     const text = (await pdfPages(p.buf)).join("\n");
+    // the first position with a forecast break, if the real data has one
+    const alert = ui.alerts[0];
     for (const s of [
       "Resumen de stock",
-      ui.alerts[0]!.position,
-      n(ui.alerts[0]!.minStock, 3),
+      "R-134a EU",
+      ...(alert ? [alert.position, n(alert.minStock, 3)] : []),
       "Resumen de WAC",
       n(ui.rfc.ze.wac, 2),
     ])
@@ -136,14 +138,14 @@ test.describe("Excel and PDF exports (real data, current month pinned to 2026-12
       6,
     );
     const p = await download(page, () => page.getByTestId("export-pdf").click());
-    expect((await pdfPages(p.buf)).join("\n")).toContain(nMax(ui.purchaseForecast.total));
+    expect((await pdfPages(p.buf)).join("\n")).toContain(n(ui.purchaseForecast.total, 0));
 
     await page.goto("/sales-forecast?year=2026");
     const x2 = await download(page, () => page.getByTestId("export-xlsx").click());
     const ch = (await readWorkbook(x2.buf)).getWorksheet("Por canal")!;
     expect(rowValues(ch, 3)[13]).toBeCloseTo(ui.salesForecast.Integration!, 6);
     const p2 = await download(page, () => page.getByTestId("export-pdf").click());
-    expect((await pdfPages(p2.buf)).join("\n")).toContain(nMax(ui.salesForecast.Integration!));
+    expect((await pdfPages(p2.buf)).join("\n")).toContain(n(ui.salesForecast.Integration!, 0));
   });
 
   test("grids: the Excel holds exactly the rows being shown (search applied)", async ({ page }) => {

@@ -1,5 +1,5 @@
 import { G, Line, Path, Rect, Svg, Text as SvgText } from "@react-pdf/renderer";
-import { PDF } from "./base";
+import { PDF, textWidth } from "./base";
 
 const niceMax = (v: number) => {
   if (v <= 0) return 1;
@@ -9,6 +9,21 @@ const niceMax = (v: number) => {
   return step * p;
 };
 
+/** Left margin of a plot: room for the widest axis label (6 pt) so it never leaves the chart. */
+const axisLeft = (labels: string[]) => Math.max(34, ...labels.map((l) => textWidth(l, 6) + 8));
+
+/** Axis labels of the 3 gridlines; a label equal to the previous one is left out ("0, 1, 1"). */
+const tickLabels = (values: number[], fmt: (v: number) => string) =>
+  values.map((v, i, all) => (i > 0 && fmt(v) === fmt(all[i - 1]!) ? "" : fmt(v)));
+
+/** Shortens a text with "…" until it fits `width` points at `size`. */
+function fitText(text: string, width: number, size: number): string {
+  if (textWidth(text, size) <= width) return text;
+  let s = text;
+  while (s.length > 1 && textWidth(`${s}…`, size) > width) s = s.slice(0, -1);
+  return `${s.trimEnd()}…`;
+}
+
 export interface Legend {
   name: string;
   color: string;
@@ -16,7 +31,7 @@ export interface Legend {
 
 function LegendRow({ items, x, y }: { items: Legend[]; x: number; y: number }) {
   // x offset of every entry = sum of the widths of the previous ones (no mutation during render)
-  const width = (it: Legend) => 16 + it.name.length * 4 + 12;
+  const width = (it: Legend) => 11 + textWidth(it.name, 7) + 12;
   return (
     <G>
       {items.map((it, i) => {
@@ -48,18 +63,22 @@ export function BarsPdf({
   height: number;
   fmt: (v: number) => string;
 }) {
-  const left = 34;
+  const max = niceMax(Math.max(0, ...series.flatMap((s) => s.values)));
+  const ticks = tickLabels(
+    [0, 0.5, 1].map((g) => max * g),
+    fmt,
+  );
+  const left = axisLeft(ticks);
   const bottom = 26;
   const top = 6;
   const plotW = width - left - 4;
   const plotH = height - bottom - top;
-  const max = niceMax(Math.max(0, ...series.flatMap((s) => s.values)));
   const y = (v: number) => top + plotH - (v / max) * plotH;
   const slot = plotW / Math.max(1, labels.length);
-  const barW = Math.min(10, (slot - 4) / series.length);
+  const barW = Math.min(14, (slot - 4) / series.length);
   return (
     <Svg width={width} height={height}>
-      {[0, 0.5, 1].map((g) => (
+      {[0, 0.5, 1].map((g, gi) => (
         <G key={g}>
           <Line
             x1={left}
@@ -76,7 +95,7 @@ export function BarsPdf({
             fill={PDF.muted}
             textAnchor="end"
           >
-            {fmt(max * g)}
+            {ticks[gi]}
           </SvgText>
         </G>
       ))}
@@ -131,11 +150,8 @@ export function LinesPdf({
   fmt: (v: number) => string;
   reference?: { y: number; label: string };
 }) {
-  const left = 34;
   const bottom = 26;
   const top = 6;
-  const plotW = width - left - 8;
-  const plotH = height - bottom - top;
   const all = series
     .flatMap((s) => s.values.filter((v): v is number => v !== null))
     .concat(reference ? [reference.y] : []);
@@ -143,6 +159,10 @@ export function LinesPdf({
   const hi = Math.max(0, ...all);
   const span = niceMax(hi - lo || 1);
   const max = lo + span;
+  const ticks = tickLabels([lo, lo + (max - lo) / 2, max], fmt);
+  const left = axisLeft(ticks);
+  const plotW = width - left - 8;
+  const plotH = height - bottom - top;
   const y = (v: number) => top + plotH - ((v - lo) / (max - lo)) * plotH;
   const x = (i: number) => left + (labels.length <= 1 ? 0 : (i / (labels.length - 1)) * plotW);
   return (
@@ -164,7 +184,7 @@ export function LinesPdf({
             fill={PDF.muted}
             textAnchor="end"
           >
-            {fmt(g)}
+            {ticks[i]}
           </SvgText>
         </G>
       ))}
@@ -204,7 +224,7 @@ export function LinesPdf({
         return <Path key={si} d={d.trim()} stroke={s.color} strokeWidth={1.5} fill="none" />;
       })}
       {labels.map((l, i) =>
-        i % 2 === 0 ? (
+        i % (plotW / Math.max(1, labels.length - 1) < 28 ? 2 : 1) === 0 ? (
           <SvgText
             key={i}
             x={x(i)}
@@ -234,8 +254,8 @@ export function HBarsPdf({
   height: number;
   fmt: (v: number) => string;
 }) {
-  const left = 110;
-  const right = 40;
+  const left = Math.min(200, width * 0.35);
+  const right = Math.max(40, ...data.map((d) => textWidth(fmt(d.value), 7) + 8));
   const row = height / Math.max(1, data.length);
   const max = Math.max(1, ...data.map((d) => d.value));
   const plotW = width - left - right;
@@ -250,7 +270,7 @@ export function HBarsPdf({
             fill={PDF.text}
             textAnchor="end"
           >
-            {d.name.length > 24 ? `${d.name.slice(0, 23)}.` : d.name}
+            {fitText(d.name, left - 8, 7)}
           </SvgText>
           <Rect
             x={left}

@@ -112,7 +112,7 @@ Es la fase más importante: todo lo demás depende de que el motor replique el E
 
 ## Fase 8 – Exportaciones Excel y PDF
 - Excel (`exceljs`, en servidor): botón "Exportar" en cada rejilla y vista, respetando filtros, con formatos numéricos y cabeceras en el idioma del usuario. Exportación completa (todas las tablas en hojas separadas) para admin.
-- PDF (`@react-pdf/renderer`, A4 apaisado): informe de Dashboard (filtros aplicados, KPIs, gráficos, alarmas), informe RFC (stock y WAC por posición) y calendarios de compras y ventas. Cabecera con nombre de la app, fecha/hora de generación y usuario.
+- PDF (`@react-pdf/renderer`, A4 vertical): informe de Dashboard (filtros aplicados, KPIs, gráficos, alarmas), informe RFC (stock y WAC por posición) y calendarios de compras y ventas. Cabecera con nombre de la app, fecha/hora de generación y usuario.
 **Aceptación**: los ficheros se abren correctamente; las cifras coinciden con la pantalla.
 
 ## Fase 9 – Avisos de rotura de stock en la app (sin email) – HECHA

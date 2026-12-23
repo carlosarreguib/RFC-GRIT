@@ -5,9 +5,12 @@ import { kpiList } from "@/lib/view/kpis";
 import type { ExportCtx } from "../context";
 import type { FilterList } from "../filters-text";
 import {
+  chunk,
+  CONTENT_W,
   PDF,
   PdfTable,
   ReportDocument,
+  ROWS_PER_PAGE,
   ReportPage,
   styles,
   type PdfCell,
@@ -15,7 +18,11 @@ import {
 } from "./base";
 import { BarsPdf, HBarsPdf, LinesPdf } from "./charts";
 
-const HALF = 375;
+/** Charts span the content width, two per page. */
+const CHART_W = CONTENT_W;
+const CHART_H = 250;
+/** Decimals of the stock in tonnes in the PDF (the screen keeps 3). */
+const STOCK_DEC = 1;
 
 /** Dashboard report: filters in force, KPIs, charts, stock alarms and the quota / sales tables. */
 export async function dashboardPdf(
@@ -71,7 +78,7 @@ export async function dashboardPdf(
     ...row.closing.map((v): PdfCell =>
       v === null
         ? { text: "·", muted: true }
-        : { text: f.n(v, 3), danger: isNegative(v), muted: v === 0 },
+        : { text: f.n(v, STOCK_DEC), danger: isNegative(v), muted: v === 0 },
     ),
   ]);
   const breakCols: PdfColumn[] = [
@@ -167,7 +174,7 @@ export async function dashboardPdf(
         </Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 4 }}>
           {kpis.map((k) => (
-            <View key={k.id} style={{ width: "25%", paddingRight: 6, paddingBottom: 6 }}>
+            <View key={k.id} style={{ width: "33.33%", paddingRight: 6, paddingBottom: 6 }}>
               <View
                 style={{ borderWidth: 0.5, borderColor: PDF.line, borderRadius: 3, padding: 5 }}
               >
@@ -190,85 +197,84 @@ export async function dashboardPdf(
       </ReportPage>
 
       <ReportPage ctx={ctx} title={title}>
-        <View style={{ flexDirection: "row", gap: 20 }}>
-          <View>
-            {chartTitle(
-              t("dashboard.charts.salesPurchases"),
-              t("dashboard.charts.year", { year: yr }),
-            )}
-            <BarsPdf
-              labels={mlabels}
-              width={HALF}
-              height={210}
-              fmt={n0}
-              series={[
-                {
-                  name: t("dashboard.series.sales"),
-                  color: PDF.series[0],
-                  values: salesPurchases.map((x) => x.salesT),
-                },
-                {
-                  name: t("dashboard.series.purchases"),
-                  color: PDF.series[1],
-                  values: salesPurchases.map((x) => x.purchasesT),
-                },
-              ]}
-            />
-          </View>
-          <View>
-            {chartTitle(t("dashboard.charts.topCustomers"))}
-            <HBarsPdf
-              data={d.topCustomers.map((c) => ({ name: c.customer, value: c.kEur }))}
-              width={HALF}
-              height={210}
-              fmt={n0}
-            />
-          </View>
+        <View>
+          {chartTitle(
+            t("dashboard.charts.salesPurchases"),
+            t("dashboard.charts.year", { year: yr }),
+          )}
+          <BarsPdf
+            labels={mlabels}
+            width={CHART_W}
+            height={CHART_H}
+            fmt={n0}
+            series={[
+              {
+                name: t("dashboard.series.sales"),
+                color: PDF.series[0],
+                values: salesPurchases.map((x) => x.salesT),
+              },
+              {
+                name: t("dashboard.series.purchases"),
+                color: PDF.series[1],
+                values: salesPurchases.map((x) => x.purchasesT),
+              },
+            ]}
+          />
         </View>
-        <View style={{ flexDirection: "row", gap: 20, marginTop: 16 }}>
-          <View>
-            {chartTitle(
-              t("dashboard.charts.quota"),
+        <View style={{ marginTop: 24 }}>
+          {chartTitle(t("dashboard.charts.margin"), t("dashboard.charts.year", { year: yr }))}
+          <BarsPdf
+            labels={mlabels}
+            width={CHART_W}
+            height={CHART_H}
+            fmt={(v) => f.n(v, 0)}
+            series={[
+              {
+                name: t("dashboard.kpi.margin"),
+                color: PDF.series[0],
+                values: d.marginByMonth.map((m) => m.kEur),
+              },
+            ]}
+          />
+        </View>
+      </ReportPage>
+
+      <ReportPage ctx={ctx} title={title}>
+        <View>
+          {chartTitle(t("dashboard.charts.topCustomers"))}
+          <HBarsPdf
+            data={d.topCustomers.map((c) => ({ name: c.customer, value: c.kEur }))}
+            width={CHART_W}
+            height={CHART_H}
+            fmt={n0}
+          />
+        </View>
+        <View style={{ marginTop: 24 }}>
+          {chartTitle(
+            t("dashboard.charts.quota"),
+            d.quota.annualQuota === null
+              ? t("dashboard.charts.noQuota", { year: yr })
+              : t("dashboard.charts.year", { year: yr }),
+          )}
+          <LinesPdf
+            labels={mlabels}
+            width={CHART_W}
+            height={CHART_H}
+            fmt={n0}
+            reference={
               d.quota.annualQuota === null
-                ? t("dashboard.charts.noQuota", { year: yr })
-                : t("dashboard.charts.year", { year: yr }),
-            )}
-            <LinesPdf
-              labels={mlabels}
-              width={HALF}
-              height={190}
-              fmt={n0}
-              reference={
-                d.quota.annualQuota === null
-                  ? undefined
-                  : { y: d.quota.annualQuota, label: t("dashboard.series.annualQuota") }
-              }
-              series={[
-                { name: t("dashboard.series.actual"), color: PDF.series[0], values: quotaActual },
-                {
-                  name: t("dashboard.series.planned"),
-                  color: PDF.series[1],
-                  values: d.quota.months.map((m) => m.cumulative),
-                },
-              ]}
-            />
-          </View>
-          <View>
-            {chartTitle(t("dashboard.charts.margin"), t("dashboard.charts.year", { year: yr }))}
-            <BarsPdf
-              labels={mlabels}
-              width={HALF}
-              height={190}
-              fmt={(v) => f.n(v, 0)}
-              series={[
-                {
-                  name: t("dashboard.kpi.margin"),
-                  color: PDF.series[0],
-                  values: d.marginByMonth.map((m) => m.kEur),
-                },
-              ]}
-            />
-          </View>
+                ? undefined
+                : { y: d.quota.annualQuota, label: t("dashboard.series.annualQuota") }
+            }
+            series={[
+              { name: t("dashboard.series.actual"), color: PDF.series[0], values: quotaActual },
+              {
+                name: t("dashboard.series.planned"),
+                color: PDF.series[1],
+                values: d.quota.months.map((m) => m.cumulative),
+              },
+            ]}
+          />
         </View>
       </ReportPage>
 
@@ -276,8 +282,8 @@ export async function dashboardPdf(
         {chartTitle(t("dashboard.charts.stock"), t("dashboard.charts.stockHint"))}
         <LinesPdf
           labels={stockLabels}
-          width={770}
-          height={170}
+          width={CHART_W}
+          height={CHART_H}
           fmt={(v) => f.n(v, 1)}
           reference={{ y: 0, label: "0" }}
           series={stock.map((s, i) => ({
@@ -290,36 +296,34 @@ export async function dashboardPdf(
         {d.alarms.breaks.length === 0 ? (
           <Text style={{ color: "#047857" }}>{t("dashboard.alarms.none")}</Text>
         ) : (
-          <View style={{ width: 460 }}>
-            <PdfTable
-              columns={breakCols}
-              rows={d.alarms.breaks.map((b) => [
-                { text: b.position, bold: true } as PdfCell,
-                f.month(b.firstBreakMonth),
-                { text: f.n(b.minStock, 3), danger: true } as PdfCell,
-                f.month(b.minMonth),
-              ])}
-            />
-          </View>
+          <PdfTable
+            columns={breakCols}
+            fill={false}
+            fontSize={8}
+            rows={d.alarms.breaks.map((b) => [
+              { text: b.position, bold: true } as PdfCell,
+              f.month(b.firstBreakMonth),
+              { text: f.n(b.minStock, STOCK_DEC), danger: true } as PdfCell,
+              f.month(b.minMonth),
+            ])}
+          />
         )}
       </ReportPage>
 
-      <ReportPage ctx={ctx} title={title}>
-        <Text style={styles.h2}>{t("dashboard.alarms.grid")}</Text>
-        <PdfTable columns={alarmCols} rows={alarmRows} />
-      </ReportPage>
+      {chunk(alarmRows, ROWS_PER_PAGE).map((rows, i) => (
+        <ReportPage key={`a${i}`} ctx={ctx} title={title}>
+          <Text style={styles.h2}>{t("dashboard.alarms.grid")}</Text>
+          <PdfTable columns={alarmCols} rows={rows} />
+        </ReportPage>
+      ))}
 
       <ReportPage ctx={ctx} title={title}>
-        <View style={{ flexDirection: "row", gap: 20 }}>
-          <View style={{ width: 400 }}>
-            <Text style={styles.h2}>{t("dashboard.tables.quota", { year: yr })}</Text>
-            <PdfTable columns={quotaCols} rows={quotaRows} />
-          </View>
-          <View style={{ width: 340 }}>
-            <Text style={styles.h2}>{t("dashboard.tables.sales", { year: yr })}</Text>
-            <PdfTable columns={salesCols} rows={salesRows} />
-          </View>
-        </View>
+        <Text style={styles.h2}>{t("dashboard.tables.quota", { year: yr })}</Text>
+        <PdfTable columns={quotaCols} rows={quotaRows} fontSize={8} />
+        <Text style={[styles.h2, { marginTop: 16 }]}>
+          {t("dashboard.tables.sales", { year: yr })}
+        </Text>
+        <PdfTable columns={salesCols} rows={salesRows} fontSize={8} />
       </ReportPage>
     </ReportDocument>
   );

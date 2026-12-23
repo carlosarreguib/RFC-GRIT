@@ -86,7 +86,8 @@ describe.skipIf(!hasGoldenData)("exports with the real data (DOMAIN_RULES §10)"
     ).toBeCloseTo(4.15, 9);
 
     const text = (await pdfPages(await rfcPdf(r, ctx))).join("\n");
-    for (const s of ["R-134a EU", "-18,500", "-10,800", "-7,200", "-0,165", "4,15", "2,00"])
+    // the PDF shows the stock with 1 decimal (Excel: -18,500 -10,800 -7,200 -0,165)
+    for (const s of ["R-134a EU", "-18,5", "-10,8", "-7,2", "-0,2", "4,15", "2,00"])
       expect(text).toContain(s);
   });
 

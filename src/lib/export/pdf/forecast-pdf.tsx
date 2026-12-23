@@ -1,17 +1,21 @@
-import { renderToBuffer, Text, View } from "@react-pdf/renderer";
+import { renderToBuffer, Text } from "@react-pdf/renderer";
 import type { PurchaseForecastResult, SalesForecastResult } from "@/engine";
 import type { ExportCtx } from "../context";
 import type { FilterList } from "../filters-text";
 import {
-  chunk,
   PDF,
   PdfTable,
   ReportDocument,
   ReportPage,
+  ROWS_PER_PAGE,
   styles,
   type PdfCell,
   type PdfColumn,
+  type PdfRow,
 } from "./base";
+
+/** Decimals of the kg in the PDF tables (the screen and the Excel keep theirs). */
+const KG_DEC = 0;
 
 interface Row {
   label: string;
@@ -71,6 +75,28 @@ function toCells(
     { text: n(r.total), bold: true },
     ...tail.map((text): PdfCell => ({ text })),
   ];
+}
+
+/**
+ * Pages of a calendar table: rows grouped by category, a band opens each category and is
+ * repeated at the top of a page that continues one.
+ */
+function groupedPages(rows: Row[], cells: (r: Row) => PdfCell[]): PdfRow[][] {
+  const pages: PdfRow[][] = [];
+  let page: PdfRow[] = [];
+  let last: string | undefined;
+  for (const r of rows) {
+    const opens = r.group !== last;
+    if (page.length > 0 && page.length + (opens ? 2 : 1) > ROWS_PER_PAGE) {
+      pages.push(page);
+      page = [];
+    }
+    if (opens || page.length === 0) page.push({ group: r.group ?? "" });
+    page.push(cells(r));
+    last = r.group;
+  }
+  pages.push(page);
+  return pages;
 }
 
 const filtersLine = (ctx: ExportCtx, list: FilterList) =>
@@ -133,10 +159,7 @@ export async function purchaseForecastPdf(
     ctx,
     year,
     currentMonth,
-    [
-      { header: t("forecast.f.category"), w: 0.9 },
-      { header: t("forecast.f.product"), w: 1.6 },
-    ],
+    [{ header: t("forecast.f.product"), w: 1.6 }],
     [
       { header: t("forecast.totalKg"), w: 1.3, align: "right" },
       { header: "tCO2eq", w: 1.3, align: "right" },
@@ -153,7 +176,7 @@ export async function purchaseForecastPdf(
         <Text style={styles.h2}>{t("forecast.byOrigin")}</Text>
         <PdfTable
           columns={o.cols}
-          rows={origin.map((r) => toCells(ctx, r, o.phase, [r.label], [], undefined))}
+          rows={origin.map((r) => toCells(ctx, r, o.phase, [r.label], [], KG_DEC))}
         />
         <Text style={{ fontSize: 6.5, color: PDF.muted, marginTop: 2 }}>
           {t("forecast.zeNote")}
@@ -169,22 +192,12 @@ export async function purchaseForecastPdf(
             : t("forecast.quota.annual", { value: f.n(annual, 0) })}
         </Text>
       </ReportPage>
-      {chunk(calRows, 24).map((rows, i) => (
+      {groupedPages(calRows, (r) =>
+        toCells(ctx, r, cc.phase, [r.label], [f.n(r.extra ?? 0, 0)], KG_DEC),
+      ).map((rows, i) => (
         <ReportPage key={i} ctx={ctx} title={title}>
           <Text style={styles.h2}>{t("forecast.byProduct")}</Text>
-          <PdfTable
-            columns={cc.cols}
-            rows={rows.map((r) =>
-              toCells(
-                ctx,
-                r,
-                cc.phase,
-                [r.group ?? "", r.label],
-                [f.n(r.extra ?? 0, 0)],
-                undefined,
-              ),
-            )}
-          />
+          <PdfTable columns={cc.cols} rows={rows} />
         </ReportPage>
       ))}
     </ReportDocument>
@@ -229,10 +242,7 @@ export async function salesForecastPdf(
     ctx,
     year,
     currentMonth,
-    [
-      { header: t("forecast.f.category"), w: 0.9 },
-      { header: t("forecast.productKey"), w: 1.8 },
-    ],
+    [{ header: t("forecast.productKey"), w: 1.8 }],
     [{ header: t("forecast.totalKg"), w: 1.4, align: "right" }],
   );
 
@@ -246,22 +256,17 @@ export async function salesForecastPdf(
         <Text style={styles.h2}>{t("forecast.byChannel")}</Text>
         <PdfTable
           columns={ch.cols}
-          rows={channel.map((r) => toCells(ctx, r, ch.phase, [r.label], [], undefined))}
+          rows={channel.map((r) => toCells(ctx, r, ch.phase, [r.label], [], KG_DEC))}
         />
       </ReportPage>
-      {chunk(calRows, 24).map((rows, i) => (
-        <ReportPage key={i} ctx={ctx} title={title}>
-          <View>
+      {groupedPages(calRows, (r) => toCells(ctx, r, cc.phase, [r.label], [], KG_DEC)).map(
+        (rows, i) => (
+          <ReportPage key={i} ctx={ctx} title={title}>
             <Text style={styles.h2}>{t("forecast.byProductKey")}</Text>
-            <PdfTable
-              columns={cc.cols}
-              rows={rows.map((r) =>
-                toCells(ctx, r, cc.phase, [r.group ?? "", r.label], [], undefined),
-              )}
-            />
-          </View>
-        </ReportPage>
-      ))}
+            <PdfTable columns={cc.cols} rows={rows} />
+          </ReportPage>
+        ),
+      )}
     </ReportDocument>
   );
   return renderToBuffer(doc);

@@ -6,12 +6,16 @@ import {
   chunk,
   PDF,
   PdfTable,
+  ROWS_PER_PAGE,
   ReportDocument,
   ReportPage,
   styles,
   type PdfCell,
   type PdfColumn,
 } from "./base";
+
+/** Decimals of the stock in tonnes in the PDF (the screen and the Excel keep 3). */
+const STOCK_DEC = 1;
 
 /** RFC report: stock (t) and WAC (€/kg) by position over the 12 months of the RFC year. */
 export async function rfcPdf(r: EngineResult, ctx: ExportCtx): Promise<Buffer> {
@@ -35,7 +39,7 @@ export async function rfcPdf(r: EngineResult, ctx: ExportCtx): Promise<Buffer> {
     return [
       { text: row.def.key, bold: total, bg: total ? PDF.band : undefined } as PdfCell,
       ...row.months.map((m) => ({
-        ...num(m.closing, 3),
+        ...num(m.closing, STOCK_DEC),
         bg: total ? PDF.band : undefined,
         bold: total,
       })),
@@ -43,7 +47,7 @@ export async function rfcPdf(r: EngineResult, ctx: ExportCtx): Promise<Buffer> {
         text: row.summary.firstBreakMonth ? f.month(row.summary.firstBreakMonth) : "-",
         bg: total ? PDF.band : undefined,
       },
-      { ...num(row.summary.minStock, 3), bg: total ? PDF.band : undefined },
+      { ...num(row.summary.minStock, STOCK_DEC), bg: total ? PDF.band : undefined },
       {
         text: row.summary.minMonth ? f.month(row.summary.minMonth) : "",
         bg: total ? PDF.band : undefined,
@@ -62,7 +66,7 @@ export async function rfcPdf(r: EngineResult, ctx: ExportCtx): Promise<Buffer> {
   const title = t("rfc.title");
   const doc = (
     <ReportDocument title={`${t("app.name")} - ${title}`} author={ctx.user}>
-      {chunk(stockRows, 26).map((rows, i) => (
+      {chunk(stockRows, ROWS_PER_PAGE).map((rows, i) => (
         <ReportPage key={`s${i}`} ctx={ctx} title={title}>
           <Text style={styles.h1}>{t("rfc.stockSummary")}</Text>
           <Text style={styles.sub}>
@@ -72,12 +76,14 @@ export async function rfcPdf(r: EngineResult, ctx: ExportCtx): Promise<Buffer> {
           <PdfTable columns={stockCols} rows={rows} />
         </ReportPage>
       ))}
-      <ReportPage ctx={ctx} title={title}>
-        <Text style={styles.h1}>{t("rfc.wacSummary")}</Text>
-        <View style={{ marginTop: 4 }}>
-          <PdfTable columns={wacCols} rows={wacRows} />
-        </View>
-      </ReportPage>
+      {chunk(wacRows, ROWS_PER_PAGE).map((rows, i) => (
+        <ReportPage key={`w${i}`} ctx={ctx} title={title}>
+          <Text style={styles.h1}>{t("rfc.wacSummary")}</Text>
+          <View style={{ marginTop: 4 }}>
+            <PdfTable columns={wacCols} rows={rows} />
+          </View>
+        </ReportPage>
+      ))}
     </ReportDocument>
   );
   return renderToBuffer(doc);
