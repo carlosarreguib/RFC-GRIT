@@ -2,6 +2,7 @@ import { calcNumber, calcPercent, calcText } from "@/components/grid/calc-cols";
 import type { ColSpec } from "@/components/grid/col-spec";
 import type { SaleRow } from "@/lib/data/grid-types";
 import { PERMISSIONS, type Role } from "@/lib/permissions";
+import { withProduct } from "@/lib/data/regenerated";
 
 /** Components that have a "% EU" column in the Excel (and here). */
 export const EU_COMPONENTS = [
@@ -72,7 +73,8 @@ export function saleSpecs(role: Role): ColSpec<SaleRow>[] {
       width: 118,
       kind: "combo",
       get: (r) => r.product,
-      set: set("product"),
+      // a regenerated product ("R-xxx Reg") ticks "reclaimed"
+      set: (r, v) => withProduct(r, v as string),
       options: (c) => c.masters.products.map((p) => p.name),
     },
     {

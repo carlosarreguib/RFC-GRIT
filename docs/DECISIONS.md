@@ -93,3 +93,10 @@ Lecciones: `DataSheetGrid` (por defecto) es la variante **estática** y congela 
 - Un cliente de ES/PT puede comprar como Distribution o como Integration, así que el canal deja de depender solo del mercado. Migración `20261222000001`.
 - `sales.channel` (editable en la rejilla de Ventas, junto a Mercado) y `companies.default_channel` (Empresas, columna Canal): al elegir el cliente en una línea se propone su canal; se puede cambiar.
 - Si una línea no tiene canal (pegada desde Excel, creada por una oferta confirmada), el motor usa el canal del mercado. La migración rellenó todas las ventas y empresas existentes con el canal de su mercado, así que las cifras no cambian.
+
+## Productos regenerados "R-xxx Reg" (2026-12-23)
+
+- Los regenerados que se venden son productos propios, separados del virgen porque su coste es distinto: R-448A, R-23, R-134a, R-407C, R-427A, R-507A, R-404A, R-453A, R-410A, R-449A, R-442A, R-407F y R-422D, cada uno como "R-xxx Reg".
+- Copian del virgen categoría, GWP, clase de seguridad y nombre comercial. No copian la receta: cada uno es una **posición de stock propia** (receta 100 % él mismo, sin reparto EU/CN, orden de stock 14–26 tras las 14 posiciones vírgenes), con su stock, su WAC y su línea en el RFC. Tienen su fila Opening de 0 kg a 2027-01-01 pendiente de inventario.
+- Las 772 ventas históricas recicladas de esos 13 productos pasaron a su producto Reg (siguen marcadas como recicladas).
+- Al elegir un producto Reg en las rejillas de compras y ventas se marca "reciclado" (se puede desmarcar); al volver a un producto no Reg se desmarca. Al confirmar una oferta, la venta se crea marcada si el producto es Reg y con el canal por defecto del cliente (`confirm_quote`, migración 20261223000001).

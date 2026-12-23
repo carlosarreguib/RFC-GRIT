@@ -83,6 +83,9 @@ test.describe.serial("guided year close (real data; restored afterwards)", () =>
     page,
   }) => {
     const a = db();
+    // one Opening line per stock position: split EU/CN products have two (EU and CN)
+    const stock = await a.from("products").select("split_eu_cn").eq("is_stock", true);
+    const positions = stock.data!.reduce((n, p) => n + (p.split_eu_cn ? 2 : 1), 0);
     const before = await a.from("purchases").select("id", { count: "exact", head: true });
     const salesBefore = await a.from("sales").select("id", { count: "exact", head: true });
 
@@ -129,14 +132,14 @@ test.describe.serial("guided year close (real data; restored afterwards)", () =>
       .from("purchases")
       .select("qty, price, products(name), origin")
       .eq("source", "Year close");
-    expect(openings.data!.length).toBe(19);
+    expect(openings.data!.length).toBe(positions);
     const r134 = openings.data!.find((o) => o.products!.name === "R-134a" && o.origin === "EU")!;
     expect([r134.qty, r134.price]).toEqual([12345, 6.5]);
     expect(
       (await a.from("quotas").select("quota_tco2eq").eq("year", 2028).single()).data!.quota_tco2eq,
     ).toBe(88000);
     const after = await a.from("purchases").select("id", { count: "exact", head: true });
-    expect(after.count).toBe((before.count ?? 0) + 19);
+    expect(after.count).toBe((before.count ?? 0) + positions);
     const salesAfter = await a.from("sales").select("id", { count: "exact", head: true });
     expect(salesAfter.count).toBe(salesBefore.count);
 
